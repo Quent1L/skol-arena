@@ -349,9 +349,9 @@ function sumPairDeltas(input: MultiSideMmrInput): Map<string, PairTotals> {
  * rank is a draw), on the MMR everyone brought into the match. A player's delta is
  * the average over their N−1 duels, so a 1v1v1 risks what a duel risks.
  *
- * The placement multiplier and the MMR floor apply once, on that average. The
- * rounding of the average can leave a point or two unbalanced per match: like the
- * placement multiplier, a bounded breach of conservation.
+ * The placement multiplier and the MMR floor apply once, on that average. The averages
+ * are rounded together (`roundPreservingSum`) so the match stays zero-sum: rounding
+ * each one alone would mint or burn a point whenever the remainders do not cancel out.
  */
 export function calculateMultiSideMmr(input: MultiSideMmrInput): PlayerMmrDelta[] {
   const { sides } = input;
@@ -368,19 +368,40 @@ export function calculateMultiSideMmr(input: MultiSideMmrInput): PlayerMmrDelta[
 
   const duels = sides.length - 1;
   const totals = duels > 0 ? sumPairDeltas(input) : new Map<string, PairTotals>();
-  return sides.flatMap((side) =>
-    side.players.map((player) => {
-      const t = totals.get(player.id) ?? { delta: 0, share: 0, kEffective: 0 };
-      const multiplier = player.isPlacement ? PLACEMENT_MULTIPLIER : 1;
-      const average = (value: number) => (duels > 0 ? value / duels : 0);
-      const newMmr = Math.max(MIN_MMR, player.mmr + Math.round(average(t.delta)) * multiplier);
-      return {
-        playerId: player.id,
-        mmrDelta: newMmr - player.mmr,
-        newMmr,
-        share: average(t.share),
-        kEffective: average(t.kEffective) * multiplier,
-      };
-    }),
-  );
+  const average = (value: number) => (duels > 0 ? value / duels : 0);
+  const players = sides.flatMap((side) => side.players);
+  const totalOf = (player: EnginePlayer) => totals.get(player.id) ?? { delta: 0, share: 0, kEffective: 0 };
+  const rounded = roundPreservingSum(players.map((player) => average(totalOf(player).delta)));
+  return players.map((player, index) => {
+    const t = totalOf(player);
+    const multiplier = player.isPlacement ? PLACEMENT_MULTIPLIER : 1;
+    const newMmr = Math.max(MIN_MMR, player.mmr + rounded[index]! * multiplier);
+    return {
+      playerId: player.id,
+      mmrDelta: newMmr - player.mmr,
+      newMmr,
+      share: average(t.share),
+      kEffective: average(t.kEffective) * multiplier,
+    };
+  });
+}
+
+/**
+ * Rounds every value to an integer so that the rounded values add up to the rounded
+ * sum of the originals (largest remainder method): the values that lost the most to
+ * flooring get the leftover points, ties going to the first listed.
+ */
+export function roundPreservingSum(values: readonly number[]): number[] {
+  const floors = values.map(Math.floor);
+  const target = Math.round(values.reduce((sum, v) => sum + v, 0));
+  let leftover = target - floors.reduce((sum, v) => sum + v, 0);
+  const byRemainder = values
+    .map((v, i) => i)
+    .sort((a, b) => values[b]! - floors[b]! - (values[a]! - floors[a]!) || a - b);
+  for (const index of byRemainder) {
+    if (leftover <= 0) break;
+    floors[index]! += 1;
+    leftover -= 1;
+  }
+  return floors;
 }

@@ -120,11 +120,17 @@ risk of a duel: the winner of a three-player match between equals gains what a d
 worth (+16 at K-factor 32), the last loses what a duel loss costs (−16), and the middle one,
 who won one duel and lost the other, does not move.
 
-Two details follow from that:
+A few details follow from that:
 
-- The placement multiplier and the MMR floor apply once, to the averaged delta.
-- The average is rounded per player, so a match of three sides or more can leave a point or
-  two unbalanced. Like placement, it is a bounded exception to the invariant below.
+- Everything a duel uses still applies inside each one: the expected score, the effective K
+  (score gap, MMR multiplier), the split between teammates and the MMR floor, which each
+  duel settles as a two-side match does.
+- The placement multiplier applies once, to the averaged delta.
+- The averages are rounded **together**, by the largest-remainder method: every player gets
+  their average rounded down, and the leftover points go to those who lost the most in
+  that rounding. Rounding each average on its own would mint or burn a point whenever the
+  remainders do not cancel out — the more sides, the more often. Rounded together, the
+  match adds up to exactly zero.
 
 A match with exactly two sides goes through the two-side calculation untouched: allowing
 more sides changes nothing for the duels of the season.
@@ -258,6 +264,8 @@ Baseline: K-factor 32, two players at 1000, MMR multiplier 1, placement over.
 | 1v1, counts-for-MMR off        | 0                | 0 / 0         |
 | 1v1, 900 beats 1400            | 32               | +30 / −30     |
 | 1v1, draw 1000 against 1400    | 32               | +13 / −13     |
+| 1v1v1, finishing order a, b, c | 32 per duel      | +16 / 0 / −16 |
+| 1v1v1, a and b tied first      | 32 per duel      | +8 / +8 / −16 |
 
 A draw is a real Elo result: the underdog gains MMR, the favourite loses some.
 
@@ -267,14 +275,12 @@ A draw is a real Elo result: the underdog gains MMR, the favourite loses some.
 Σ delta(side A) + Σ delta(side B) = 0
 ```
 
-Exact, with two deliberate exceptions:
+For a match of three sides or more, read it as the sum over every side. It is exact, with
+one deliberate exception:
 
 1. **Placement.** A player in placement has their delta doubled after the split, so a
    rookie converges twice as fast without their opponents risking double. The injection is
    bounded by `placementMatches × K` per player and disappears once placement is over.
-2. **Matches of three sides or more.** Each player's averaged delta is rounded on its own,
-   which can leave a point or two per match unbalanced (see above). Two-side matches are
-   not concerned.
 
 **The MMR floor of 1 is not an exception.** A player cannot pay more than they own, and
 what they cannot pay is withheld from the winners rather than created — see the settlement
