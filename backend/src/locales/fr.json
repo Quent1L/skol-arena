@@ -2,6 +2,7 @@
   "notifications": {
     "DATE_TBD": "À définir",
     "NO_TEAMMATES": "Aucun",
+    "MATCH_SIDE_COUNT": "{{count}} camps",
     "UNKNOWN_PLAYER": "Joueur inconnu",
     "SOME_PLAYER": "Un joueur",
     "BADGE_AWARDED_TITLE": "Nouveau badge débloqué !",

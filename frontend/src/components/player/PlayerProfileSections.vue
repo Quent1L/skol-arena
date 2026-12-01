@@ -32,7 +32,7 @@
     <div class="space-y-1">
       <div
         v-for="format in formatStats"
-        :key="formatLabel(format)"
+        :key="[format.teamSize, ...format.opponentSizes].join('v')"
         class="grid grid-cols-[4rem_1fr_3rem_3rem] items-center text-xs px-3 py-1.5 rounded-lg bg-gray-700/50"
         data-test="format-row"
       >
@@ -71,6 +71,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { compactMatchFormat } from '@skol-arena/shared/types/index'
 import type {
   PlayerFormatStat,
   PlayerOutcomeTypeStat,
@@ -97,8 +98,10 @@ defineProps<{
 
 const { t } = useI18n()
 
-/** "2v1", or "1v1v1" for an N-way match: the player's side first. */
+/** "2v1", "1v1v1" or "8×1" for an N-way match: the player's side first. */
 function formatLabel(format: PlayerFormatStat): string {
-  return [format.teamSize, ...format.opponentSizes].join('v')
+  return compactMatchFormat([format.teamSize, ...format.opponentSizes], (count) =>
+    t('matchFormat.sideCount', { count }),
+  )
 }
 </script>

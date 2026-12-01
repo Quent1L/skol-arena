@@ -3098,7 +3098,8 @@
   "matchFormat": {
     "exact": "{size} contre {size}",
     "range": "{min} contre {min} à {max} contre {max}",
-    "sides": "2 à {max} camps"
+    "sides": "2 à {max} camps",
+    "sideCount": "{count} camps"
   },
   "tournamentSettingsTab": {
     "intro": "Comment cette compétition est configurée : format des matchs, points, validation des résultats.",

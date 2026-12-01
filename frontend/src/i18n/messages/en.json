@@ -3098,7 +3098,8 @@
   "matchFormat": {
     "exact": "{size} vs {size}",
     "range": "{min} vs {min} to {max} vs {max}",
-    "sides": "2 to {max} sides"
+    "sides": "2 to {max} sides",
+    "sideCount": "{count} sides"
   },
   "tournamentSettingsTab": {
     "intro": "How this competition is set up: match format, points, result validation.",

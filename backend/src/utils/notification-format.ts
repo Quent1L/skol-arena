@@ -1,3 +1,4 @@
+import { compactMatchFormatString } from "@skol-arena/shared/types/index";
 import i18next from "../config/i18n";
 
 /**
@@ -50,6 +51,11 @@ export function localizeNotificationParams(
 
   if ("matchDate" in params) {
     resolved.matchDate = formatMatchDate(params.matchDate, lng, timeZone);
+  }
+  if ("matchFormat" in params) {
+    resolved.matchFormat = compactMatchFormatString(params.matchFormat, (count) =>
+      i18next.t("notifications.MATCH_SIDE_COUNT", { lng, count }),
+    );
   }
   if ("teammates" in params && !params.teammates) {
     resolved.teammates = i18next.t("notifications.NO_TEAMMATES", { lng });
