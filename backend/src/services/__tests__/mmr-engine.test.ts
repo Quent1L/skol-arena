@@ -2,6 +2,7 @@ import { describe, it, expect } from "bun:test";
 import {
   calculateMatchMmr,
   calculateMultiSideMmr,
+  roundPreservingSum,
   calculateScoreMultiplier,
   MIN_MMR,
   type EnginePlayer,
@@ -532,5 +533,24 @@ describe("calculateMultiSideMmr", () => {
     expect(deltaOf(results, "a1")).toBe(16);
     expect(deltaOf(results, "c2")).toBe(-16);
     expect(totalDelta(results)).toBe(0);
+  });
+
+  it("stays zero-sum on eight sides of uneven ratings", () => {
+    // Each player's average over 7 duels rounds on its own: the remainders used to add
+    // up to a minted or burned point. Several line-ups, so at least one has remainders.
+    for (let shift = 0; shift < 20; shift++) {
+      const sides = Array.from({ length: 8 }, (_, i) =>
+        ranked([p(`p${i}`, 900 + ((i * 37 + shift * 11) % 230))], i + 1),
+      );
+      expect(totalDelta(calculateMultiSideMmr({ ...base, sides }))).toBe(0);
+    }
+  });
+});
+
+describe("roundPreservingSum", () => {
+  it("keeps the rounded total equal to the rounded sum", () => {
+    expect(roundPreservingSum([0.4, 0.4, 0.4, -1.2])).toEqual([1, 0, 0, -1]);
+    expect(roundPreservingSum([2.5, -2.5])).toEqual([3, -3]);
+    expect(roundPreservingSum([3, -1, -2])).toEqual([3, -1, -2]);
   });
 });
