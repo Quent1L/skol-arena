@@ -28,6 +28,7 @@
     <MmrExplainerCard
       v-if="store.tournament.mode === 'ranked'"
       :tournament-id="store.tournamentId"
+      :max-sides-per-match="store.tournament.maxSidesPerMatch"
     />
   </div>
 </template>
