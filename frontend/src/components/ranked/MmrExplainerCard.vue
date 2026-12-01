@@ -91,6 +91,23 @@
         </div>
       </div>
 
+      <!-- Matches of three sides or more -->
+      <div
+        v-if="isNway"
+        class="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-700/40 rounded-lg"
+        data-test="mmr-nway"
+      >
+        <i class="fa fa-ranking-star text-violet-500 w-4 shrink-0 text-sm text-center" />
+        <div>
+          <span class="font-medium text-gray-700 dark:text-gray-300 text-sm">{{
+            t('mmrExplainerCard.nway')
+          }}</span>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+            {{ t('mmrExplainerCard.nwayDesc') }}
+          </p>
+        </div>
+      </div>
+
       <!-- Team split -->
       <div
         v-if="hasTeamMode"
@@ -142,6 +159,14 @@
             </p>
           </div>
 
+          <div v-if="isNway" class="bg-gray-50 dark:bg-gray-700/40 rounded-lg p-3">
+            <p class="font-medium text-gray-700 dark:text-gray-300 mb-1">
+              {{ t('mmrExplainerCard.nway') }}
+            </p>
+            <p class="text-xs leading-relaxed">{{ t('mmrExplainerCard.nwayDetail') }}</p>
+            <p class="text-xs leading-relaxed mt-2">{{ t('mmrExplainerCard.nwayRecord') }}</p>
+          </div>
+
           <div
             v-if="(rankedConfig?.placementMatches ?? 0) > 0"
             class="bg-gray-50 dark:bg-gray-700/40 rounded-lg p-3"
@@ -189,7 +214,13 @@ type SeasonWithFullDiscipline = RankedSeason & {
   discipline?: { id: string; name: string; teamInteractionMode?: string | null } | null
 }
 
-const props = defineProps<{ tournamentId: string }>()
+const props = defineProps<{
+  tournamentId: string
+  /** More than 2 lets a match oppose several sides, priced as duels averaged. */
+  maxSidesPerMatch?: number
+}>()
+
+const isNway = computed(() => (props.maxSidesPerMatch ?? 2) > 2)
 
 const loading = ref(true)
 const rankedConfig = ref<{ baseMmr: number; kFactor: number; placementMatches: number } | null>(
