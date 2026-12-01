@@ -15,6 +15,7 @@ import {
   disciplines,
   fairPlayVotes,
   matches,
+  matchSides,
   mvpVotes,
   outcomeTypes,
   playerMmr,
@@ -119,6 +120,7 @@ describe("initializeDemoDataIfRequested", () => {
       "championship/flex/open",
       "championship/static/ongoing",
       "ranked/flex/ongoing",
+      "ranked/flex/ongoing",
     ]);
 
     // Something for the visitor to confirm, and a dispute.
@@ -138,7 +140,7 @@ describe("initializeDemoDataIfRequested", () => {
     expect(withReason[0]!.n).toBeGreaterThan(0);
 
     // The ladder was computed by the engine, not left at the base rating.
-    const ranked = rows.find((t) => t.mode === "ranked")!;
+    const ranked = rows.find((t) => t.mode === "ranked" && t.maxSidesPerMatch === 2)!;
     const ladder = await testDb.select().from(playerMmr).where(eq(playerMmr.seasonId, ranked.id));
     expect(ladder).toHaveLength(DEMO_PEOPLE.length);
     expect(new Set(ladder.map((p) => p.currentMmr)).size).toBeGreaterThan(1);
@@ -147,8 +149,22 @@ describe("initializeDemoDataIfRequested", () => {
     const tiers = await testDb.select().from(rankTiers).where(eq(rankTiers.seasonId, ranked.id));
     expect(tiers.map((t) => t.nameKey).sort()).toEqual(["CHALLENGER", "CONFIRMED", "EXPERT", "LEGEND", "ROOKIE"]);
 
+    // The kart season shows N-way matches: 3+ sides, each with its placement, rated by the engine.
+    const kart = rows.find((t) => t.mode === "ranked" && t.maxSidesPerMatch > 2)!;
+    const kartSides = await testDb
+      .select({ matchId: matchSides.matchId, rank: matchSides.rank })
+      .from(matchSides)
+      .innerJoin(matches, eq(matches.id, matchSides.matchId))
+      .where(eq(matches.tournamentId, kart.id));
+    const sidesPerMatch = new Map<string, number>();
+    for (const { matchId } of kartSides) sidesPerMatch.set(matchId, (sidesPerMatch.get(matchId) ?? 0) + 1);
+    expect([...sidesPerMatch.values()].some((n) => n > 2)).toBe(true);
+    expect(kartSides.every((s) => s.rank !== null)).toBe(true);
+    const kartLadder = await testDb.select().from(playerMmr).where(eq(playerMmr.seasonId, kart.id));
+    expect(new Set(kartLadder.map((p) => p.currentMmr)).size).toBeGreaterThan(1);
+
     // Fair-play everywhere it is on, MVP in the team league.
-    expect(await testDb.select().from(tournamentVoteConfigs)).toHaveLength(3);
+    expect(await testDb.select().from(tournamentVoteConfigs)).toHaveLength(4);
     const [{ n: fairPlay }] = (await testDb.select({ n: count() }).from(fairPlayVotes)) as [{ n: number }];
     const [{ n: mvp }] = (await testDb.select({ n: count() }).from(mvpVotes)) as [{ n: number }];
     expect(fairPlay).toBeGreaterThan(0);

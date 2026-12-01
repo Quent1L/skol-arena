@@ -44,6 +44,7 @@ import {
   outcomeOf,
   playBracketRound,
   type BracketResult,
+  type MatchInput,
   type MatchStatus,
   type SeededDiscipline,
   type TournamentRow,
@@ -54,6 +55,10 @@ import {
   DEMO_PASSWORD,
   DEMO_PEOPLE,
   FORFEIT_REASONS,
+  KART_OUTCOMES,
+  KART_RACE_POINTS,
+  KART_RACES_PER_GRAND_PRIX,
+  KART_RACING,
   POOL,
   POOL_FOUL_REASONS,
   POOL_OUTCOMES,
@@ -419,12 +424,16 @@ async function createRankedSeason(ctx: DemoContext, pool: SeededDiscipline): Pro
     row,
     DEMO_PEOPLE.map((p) => idOf(ctx, p.key)),
   );
+  await addRankedConfig(seasonId);
+  return seasonId;
+}
+
+async function addRankedConfig(seasonId: string): Promise<void> {
   await db
     .insert(rankedSeasonConfigs)
     .values({ tournamentId: seasonId, baseMmr: 1000, kFactor: 32, placementMatches: 5 });
   // The default ladder: tiers named by key, so they follow the visitor's language.
   await rankedSeasonRepository.initDefaultTiers(seasonId, 1000);
-  return seasonId;
 }
 
 /** Ranked pairings, oldest first, then a few for the admin inside the last days. */
@@ -490,6 +499,99 @@ async function seedRankedSeason(ctx: DemoContext, pool: SeededDiscipline): Promi
   await enableVotes(seasonId, { fairPlayEnabled: true });
   await seedVotes(seasonId, voteOptions(ctx, ["sofia", "lucas"], "ethan"));
   return matchIds.length;
+}
+
+// ---------------------------------------------------------------------------
+// Kart ranked season: N-way matches
+// ---------------------------------------------------------------------------
+
+const KART_DRIVER_KEYS = [DEMO_ADMIN_KEY, "liam", "ava", "sofia", "noah", "maya", "ethan", "chloe", "lucas", "hana"];
+
+async function createKartSeason(ctx: DemoContext, kart: SeededDiscipline): Promise<string> {
+  const row = baseRow(ctx, kart, {
+    name: "Kart Ranked Season",
+    description:
+      "Three or four drivers per Grand Prix. Your rating moves with every rival you finish ahead of, or behind.",
+    mode: "ranked",
+    validationMode: "none",
+    maxSidesPerMatch: 4,
+    minScore: 0,
+    maxScore: KART_RACE_POINTS[0] * KART_RACES_PER_GRAND_PRIX,
+    startDate: dateStr(daysAgo(ctx, 40)),
+    endDate: dateStr(daysAgo(ctx, -30)),
+    createdAt: daysAgo(ctx, 42),
+  });
+  const seasonId = await createCompetition(
+    row,
+    KART_DRIVER_KEYS.map((key) => idOf(ctx, key)),
+  );
+  await addRankedConfig(seasonId);
+  return seasonId;
+}
+
+/** Each driver's Grand Prix total: four races ordered by strength plus luck. */
+function grandPrixTotals(ctx: DemoContext, drivers: string[]): number[] {
+  const totals = drivers.map(() => 0);
+  for (let race = 0; race < KART_RACES_PER_GRAND_PRIX; race++) {
+    const pace = drivers.map((d) => (ctx.strength.get(d) ?? 0.5) + ctx.random.next() * 0.6);
+    const order = drivers.map((_, i) => i).sort((a, b) => pace[b]! - pace[a]!);
+    order.forEach((driver, place) => (totals[driver]! += KART_RACE_POINTS[place]!));
+  }
+  // No shared places: a tie on points goes to whoever was listed first, one point down for the other.
+  const order = drivers.map((_, i) => i).sort((a, b) => totals[b]! - totals[a]!);
+  for (let i = 1; i < order.length; i++) {
+    const above = totals[order[i - 1]!]!;
+    if (totals[order[i]!]! >= above) totals[order[i]!] = above - 1;
+  }
+  return totals;
+}
+
+type GrandPrix = { seasonId: string; drivers: string[]; playedAt: Date };
+
+function kartGrandPrix(
+  ctx: DemoContext,
+  kart: SeededDiscipline,
+  { seasonId, drivers, playedAt }: GrandPrix,
+): MatchInput {
+  const totals = grandPrixTotals(ctx, drivers);
+  const forfeit = ctx.random.next() < 0.05;
+  // A no-show scores nothing; the others still raced.
+  if (forfeit) totals[drivers.length - 1] = 0;
+  const outcome = forfeit ? KART_OUTCOMES.forfeit : KART_OUTCOMES.standard;
+  return {
+    tournamentId: seasonId,
+    sides: drivers.map((d, i) => ({ playerIds: [d], score: totals[i]! })),
+    outcomeTypeId: outcomeOf(kart, outcome).id,
+    outcomeReasonId: forfeit ? reasonOf(kart, outcome, FORFEIT_REASONS.noShow) : undefined,
+    playedAt,
+    reportedBy: drivers[0],
+  };
+}
+
+/** About 45 Grand Prix over 40 evenings, then a few recent ones with the admin. */
+function kartSchedule(ctx: DemoContext): { drivers: string[]; playedAt: Date }[] {
+  const ids = KART_DRIVER_KEYS.map((key) => idOf(ctx, key));
+  const pick = (count: number, pool: string[]) => ctx.random.shuffle([...pool]).slice(0, count);
+  const schedule = Array.from({ length: 45 }, (_, i) => ({
+    drivers: pick(ctx.random.int(3, 4), ids),
+    playedAt: eveningOf(ctx, 39 - Math.floor((i / 45) * 37)),
+  }));
+  const others = ids.filter((id) => id !== adminId(ctx));
+  for (const hours of [60, 30, 8]) {
+    schedule.push({ drivers: [adminId(ctx), ...pick(ctx.random.int(2, 3), others)], playedAt: hoursAgo(ctx, hours) });
+  }
+  return schedule;
+}
+
+async function seedKartSeason(ctx: DemoContext, kart: SeededDiscipline): Promise<number> {
+  const seasonId = await createKartSeason(ctx, kart);
+  const schedule = kartSchedule(ctx);
+  for (const { drivers, playedAt } of schedule) {
+    await insertMatch(kartGrandPrix(ctx, kart, { seasonId, drivers, playedAt }));
+  }
+  await computeSeasonStandings(seasonId);
+  await enableVotes(seasonId, { fairPlayEnabled: true });
+  return schedule.length;
 }
 
 // ---------------------------------------------------------------------------
@@ -654,14 +756,16 @@ export async function seedDemoData(now: Date = new Date()): Promise<DemoSummary>
   const pool = await createDiscipline(POOL);
   const tableFootball = await createDiscipline(TABLE_FOOTBALL);
   const darts = await createDiscipline(DARTS);
+  const kart = await createDiscipline(KART_RACING);
 
   let matches = 0;
   matches += await seedSpringLeague(ctx, pool);
   matches += await seedPoolLeague(ctx, pool);
   matches += await seedRankedSeason(ctx, pool);
+  matches += await seedKartSeason(ctx, kart);
   matches += await seedCup(ctx, pool);
   matches += await seedDoublesLeague(ctx, tableFootball);
   await seedDartsOpen(ctx, darts);
 
-  return { players: DEMO_PEOPLE.length, competitions: 6, matches };
+  return { players: DEMO_PEOPLE.length, competitions: 7, matches };
 }
