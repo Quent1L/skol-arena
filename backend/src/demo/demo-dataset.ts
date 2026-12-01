@@ -121,3 +121,21 @@ export const DARTS: DisciplineDef = {
     { name: "Forfeit", scoreCountsForMmr: false, reasons: [FORFEIT_REASONS.noShow, FORFEIT_REASONS.withdrawal] },
   ],
 };
+
+export const KART_OUTCOMES = { standard: "Standard finish", forfeit: "Forfeit" } as const;
+
+/** Points per finishing place in one race; a Grand Prix is four races. */
+export const KART_RACE_POINTS = [15, 12, 10, 8] as const;
+export const KART_RACES_PER_GRAND_PRIX = 4;
+
+/** The free-for-all discipline: three or four drivers per race, ranked by their points. */
+export const KART_RACING: DisciplineDef = {
+  name: "Kart racing",
+  icon: "fa fa-flag-checkered",
+  scoreInstructions: "Grand Prix of 4 races. Report each driver's points total: the highest total finishes first.",
+  teamInteractionMode: "INDIVIDUAL",
+  outcomes: [
+    { name: KART_OUTCOMES.standard, isDefault: true },
+    { name: KART_OUTCOMES.forfeit, scoreCountsForMmr: false, reasons: [FORFEIT_REASONS.noShow] },
+  ],
+};

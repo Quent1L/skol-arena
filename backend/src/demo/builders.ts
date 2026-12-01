@@ -8,7 +8,13 @@
  * the data is what the app would have produced by hand.
  */
 import { and, eq } from "drizzle-orm";
-import { FAIR_PLAY_TAGS } from "@skol-arena/shared/types/index";
+import {
+  FAIR_PLAY_TAGS,
+  ranksFromScores,
+  resolveRanks,
+  winnerSideFromRanks,
+  winnerSideToPosition,
+} from "@skol-arena/shared/types/index";
 import { db } from "../config/database";
 import {
   user,
@@ -216,7 +222,8 @@ export type MatchSideInput = {
 
 export type MatchInput = {
   tournamentId: string;
-  sides: [MatchSideInput, MatchSideInput];
+  /** Two or more; position = index + 1. */
+  sides: MatchSideInput[];
   outcomeTypeId: string;
   outcomeReasonId?: string;
   playedAt: Date;
@@ -229,15 +236,15 @@ export type MatchInput = {
   validationTimerHours?: number;
 };
 
-function winnerOf(input: MatchInput): "A" | "B" | null {
-  if (input.winnerSide !== undefined) return input.winnerSide;
-  const [a, b] = input.sides.map((s) => s.score ?? 0);
-  if (a! > b!) return "A";
-  return b! > a! ? "B" : null;
+/** Rank per side position: the explicit winner pick if any, else the scores. */
+function ranksOf(input: MatchInput): Map<number, number> {
+  const sides = input.sides.map((side, index) => ({ position: index + 1, score: side.score }));
+  if (input.winnerSide !== undefined) return resolveRanks(sides, winnerSideToPosition(input.winnerSide));
+  return ranksFromScores(sides);
 }
 
-function sidePositionOf(input: MatchInput, playerId: string): 1 | 2 {
-  return input.sides[0].playerIds.includes(playerId) ? 1 : 2;
+function sidePositionOf(input: MatchInput, playerId: string): number {
+  return input.sides.findIndex((s) => s.playerIds.includes(playerId)) + 1;
 }
 
 async function insertMatchRow(input: MatchInput, matchId: string, reportedBy: string) {
@@ -248,7 +255,7 @@ async function insertMatchRow(input: MatchInput, matchId: string, reportedBy: st
     tournamentId: input.tournamentId,
     status,
     playedAt: input.playedAt,
-    winnerSide: winnerOf(input),
+    winnerSide: winnerSideFromRanks(ranksOf(input)),
     outcomeTypeId: input.outcomeTypeId,
     outcomeReasonId: input.outcomeReasonId ?? null,
     createdBy: reportedBy,
@@ -258,6 +265,7 @@ async function insertMatchRow(input: MatchInput, matchId: string, reportedBy: st
 }
 
 async function insertSides(input: MatchInput, matchId: string) {
+  const ranks = ranksOf(input);
   for (const [index, side] of input.sides.entries()) {
     // The real lookup: a flex composition or a static team that already played
     // reuses its entry, exactly like a match entered through the app.
@@ -267,7 +275,13 @@ async function insertSides(input: MatchInput, matchId: string) {
       side.teamId ? undefined : side.playerIds,
     );
     if (!entry) throw new Error("Entry lookup returned nothing");
-    await db.insert(matchSides).values({ matchId, entryId: entry.id, position: index + 1, score: side.score });
+    await db.insert(matchSides).values({
+      matchId,
+      entryId: entry.id,
+      position: index + 1,
+      score: side.score,
+      rank: ranks.get(index + 1),
+    });
   }
 }
 
@@ -297,7 +311,7 @@ async function insertConfirmations(input: MatchInput, matchId: string, reportedB
   if (input.status !== "disputed") return;
 
   const reporterSide = sidePositionOf(input, reportedBy);
-  const contester = input.sides[reporterSide === 1 ? 1 : 0].playerIds[0]!;
+  const contester = input.sides.find((_, index) => index + 1 !== reporterSide)!.playerIds[0]!;
   await db.insert(matchConfirmations).values({
     matchId,
     playerId: contester,
