@@ -287,7 +287,10 @@ const scoreColorClass = computed(() => {
 })
 
 const formatBadge = computed(() => {
-  if (isNway.value) return matchFormatLabel(props.entry.sides, leftSide.value?.position)
+  if (isNway.value) {
+    const sidesLabel = (count: number) => t('matchFormat.sideCount', { count })
+    return matchFormatLabel(props.entry.sides, sidesLabel, leftSide.value?.position)
+  }
   const a = leftSide.value?.players.length ?? '?'
   const b = rightSide.value?.players.length ?? '?'
   return `${a}v${b}`

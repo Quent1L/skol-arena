@@ -75,6 +75,13 @@ describe('useNotificationText', () => {
     expect(message).toContain('⚔️ Opponents: Titi')
   })
 
+  it('compacts the format of a match with many sides', () => {
+    const params = { ...makeNotif().translationParams, matchFormat: '1v1v1v1v1v1v1v1' }
+    expect(render(makeNotif({ translationParams: params })).title).toBe(
+      'Toto vous a ajouté dans un match 8×1',
+    )
+  })
+
   it('formats an ISO matchDate in the device timezone', () => {
     // vitest.config pins TZ, so this asserts the instant is rendered locally, not raw
     const expected = new Intl.DateTimeFormat('fr', {

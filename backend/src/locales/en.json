@@ -2,6 +2,7 @@
   "notifications": {
     "DATE_TBD": "To be defined",
     "NO_TEAMMATES": "None",
+    "MATCH_SIDE_COUNT": "{{count}} sides",
     "UNKNOWN_PLAYER": "Unknown player",
     "SOME_PLAYER": "A player",
     "BADGE_AWARDED_TITLE": "New badge unlocked!",

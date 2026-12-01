@@ -1,4 +1,4 @@
-import { countFirstPlaces, classifyRank } from '@skol-arena/shared/types/index'
+import { countFirstPlaces, classifyRank, compactMatchFormat } from '@skol-arena/shared/types/index'
 
 /**
  * Display helpers for the sides of a match of any size. A duel keeps its A-versus-B
@@ -37,9 +37,10 @@ export function placementOutcome(
   return isDraw ? 'DRAW' : 'LOSS'
 }
 
-/** "2v2", "1v1v1"…: one figure per side, the given side first. */
+/** "2v2", "1v1v1", "8×1"…: the given side first, see `compactMatchFormat`. */
 export function matchFormatLabel(
   sides: readonly { position: number; players: readonly unknown[] }[],
+  sidesLabel: (count: number) => string,
   firstPosition?: number,
 ): string {
   const ordered = [...sides].sort((a, b) => {
@@ -47,5 +48,8 @@ export function matchFormatLabel(
     if (b.position === firstPosition) return 1
     return a.position - b.position
   })
-  return ordered.map((side) => side.players.length).join('v')
+  return compactMatchFormat(
+    ordered.map((side) => side.players.length),
+    sidesLabel,
+  )
 }

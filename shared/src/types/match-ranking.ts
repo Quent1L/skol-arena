@@ -124,3 +124,21 @@ export function hasContiguousPositions(positions: number[]): boolean {
   const sorted = [...positions].sort((a, b) => a - b);
   return sorted.every((position, index) => position === index + 1);
 }
+
+/** Past this many sides, "1v1v1v1…" stops being readable and the format goes compact. */
+const LONGHAND_MAX_SIDES = 3;
+
+/**
+ * The format of a match from its side sizes: "1v1", "2v2v2"; from four sides "8×1" when
+ * every side has the same size, else the caller's localized "N sides" label.
+ */
+export function compactMatchFormat(sizes: readonly number[], sidesLabel: (count: number) => string): string {
+  if (sizes.length <= LONGHAND_MAX_SIDES) return sizes.join("v");
+  return sizes.every((size) => size === sizes[0]) ? `${sizes.length}×${sizes[0]}` : sidesLabel(sizes.length);
+}
+
+/** Same, from a stored "1v2v1v1" string; anything else is returned untouched. */
+export function compactMatchFormatString(raw: unknown, sidesLabel: (count: number) => string): unknown {
+  if (typeof raw !== "string" || !/^\d+(v\d+)+$/.test(raw)) return raw;
+  return compactMatchFormat(raw.split("v").map(Number), sidesLabel);
+}
