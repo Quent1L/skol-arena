@@ -15,6 +15,8 @@ const PLAYER_NAME_PARAMS = [
   'disputerName',
   'proposerName',
   'authorName',
+  'challengerName',
+  'actorName',
 ]
 
 type Params = Record<string, unknown> | null | undefined

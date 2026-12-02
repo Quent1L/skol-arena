@@ -105,3 +105,140 @@ export const defaultStakeError = {
   ...vmsg("validation.challengeDefaultStakeNotAllowed"),
   path: ["challengeDefaultStake"],
 };
+
+// ============================================
+// API
+// ============================================
+
+export const createChallengeSchema = z
+  .object({
+    /** One opponent in 1v1, two in 2v2. */
+    opponentIds: z.array(z.uuid()).min(1).max(2),
+    /** The challenger's teammate, 2v2 only. */
+    partnerId: z.uuid().nullish(),
+    format: challengeFormatSchema,
+    stake: challengeStakeValueSchema,
+    message: z.string().trim().max(CHALLENGE_MESSAGE_MAX).nullish(),
+  })
+  .meta({ id: "CreateChallengeInput" });
+export type CreateChallengeInput = z.infer<typeof createChallengeSchema>;
+
+export const challengeEligibilityQuerySchema = z.object({
+  /** Comma-separated player ids. Left out, only the challenger's own blockers are checked. */
+  opponents: z.string().optional(),
+  partner: z.uuid().optional(),
+});
+
+export const challengeListQuerySchema = z.object({
+  section: z.enum(["to_answer", "ongoing", "finished"]),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+  offset: z.coerce.number().int().min(0).default(0),
+});
+export type ChallengeListQuery = z.infer<typeof challengeListQuerySchema>;
+
+/** Why a challenge cannot be sent or accepted (spec §3), one per broken rule. */
+export const challengeBlockerSchema = z
+  .enum([
+    "disabled",
+    "uneven_sides",
+    "not_participant",
+    "in_placement",
+    "quota_used",
+    "too_many_active",
+    "duplicate",
+    "pending_sent",
+  ])
+  .meta({ id: "ChallengeBlocker" });
+export type ChallengeBlocker = z.infer<typeof challengeBlockerSchema>;
+
+export const challengeTermsSchema = z
+  .object({
+    format: challengeFormatSchema,
+    stake: z.number().int(),
+    winProbabilityA: z.number(),
+    stakeA: z.number().int(),
+    stakeB: z.number().int(),
+  })
+  .meta({ id: "ChallengeTerms" });
+export type ChallengeTermsView = z.infer<typeof challengeTermsSchema>;
+
+export const challengeEligibilitySchema = z
+  .object({
+    blockers: z.array(z.object({ blocker: challengeBlockerSchema, playerIds: z.array(z.string()) })),
+    /** Terms for every allowed format and stake, priced on current MMR. Empty without opponents. */
+    terms: z.array(challengeTermsSchema),
+  })
+  .meta({ id: "ChallengeEligibility" });
+export type ChallengeEligibility = z.infer<typeof challengeEligibilitySchema>;
+
+export const challengeParticipantSchema = z
+  .object({
+    id: z.string(),
+    displayName: z.string(),
+    shortName: z.string(),
+    side: challengeSideSchema,
+    response: challengeResponseSchema,
+    respondedAt: z.date().nullable(),
+    /** Set when an admin accepted on the player's behalf. */
+    acceptedByAdmin: z.object({ id: z.string(), displayName: z.string() }).nullable(),
+  })
+  .meta({ id: "ChallengeParticipant" });
+export type ChallengeParticipant = z.infer<typeof challengeParticipantSchema>;
+
+export const clientChallengeSchema = z
+  .object({
+    id: z.string(),
+    tournamentId: z.string(),
+    challengerId: z.string(),
+    format: challengeFormatSchema,
+    stake: z.number().int(),
+    shieldMinGain: z.number().int(),
+    message: z.string().nullable(),
+    status: challengeStatusSchema,
+    createdAt: z.date(),
+    respondBy: z.date(),
+    acceptedAt: z.date().nullable(),
+    deadline: z.date().nullable(),
+    participants: z.array(challengeParticipantSchema),
+    /** Frozen at acceptance (and refined by replays); priced on current MMR while pending. */
+    stakeA: z.number().int(),
+    stakeB: z.number().int(),
+    winProbabilityA: z.number(),
+    winsA: z.number().int(),
+    winsB: z.number().int(),
+    winnerSide: challengeSideSchema.nullable(),
+    shieldTotal: z.number().int(),
+    decidedAt: z.date().nullable(),
+  })
+  .meta({ id: "Challenge" });
+export type ClientChallenge = z.infer<typeof clientChallengeSchema>;
+
+export const challengeMatchSchema = z
+  .object({
+    id: z.string(),
+    playedAt: z.date(),
+    status: z.string(),
+    winnerSide: challengeSideSchema.nullable(),
+  })
+  .meta({ id: "ChallengeMatch" });
+
+export const challengeDetailSchema = clientChallengeSchema
+  .extend({ matches: z.array(challengeMatchSchema), canManage: z.boolean() })
+  .meta({ id: "ChallengeDetail" });
+export type ChallengeDetail = z.infer<typeof challengeDetailSchema>;
+
+export const paginatedChallengesSchema = z
+  .object({ data: z.array(clientChallengeSchema), hasMore: z.boolean() })
+  .meta({ id: "PaginatedChallenges" });
+export type PaginatedChallenges = z.infer<typeof paginatedChallengesSchema>;
+
+export const challengeSummarySchema = z
+  .object({
+    enabled: z.boolean(),
+    /** Invitations awaiting my answer: the badge on the Matches tab. */
+    toAnswerCount: z.number().int(),
+    /** What stops me from sending a challenge right now, whoever the opponent. */
+    blockers: z.array(challengeBlockerSchema),
+  })
+  .meta({ id: "ChallengeSummary" });
+export type ChallengeSummary = z.infer<typeof challengeSummarySchema>;

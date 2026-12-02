@@ -1,0 +1,348 @@
+import { and, asc, desc, eq, gt, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm";
+import type { ChallengeResponse, ChallengeSide, ChallengeStoredStatus } from "@skol-arena/shared/types/index";
+import { db } from "../config/database";
+import {
+  appUsers,
+  challengeParticipants,
+  challengeResults,
+  challenges,
+  matches,
+  matchSides,
+  playerMmr,
+  tournamentEntryPlayers,
+  tournamentParticipants,
+} from "../db/schema";
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+export type Executor = typeof db | Tx;
+
+export type ChallengeRow = typeof challenges.$inferSelect;
+export type ChallengeResultRow = typeof challengeResults.$inferSelect;
+
+export interface ParticipantRow {
+  challengeId: string;
+  playerId: string;
+  side: ChallengeSide;
+  response: ChallengeResponse;
+  respondedAt: Date | null;
+  respondedBy: string | null;
+  displayName: string;
+  shortName: string | null;
+  respondedByName: string | null;
+}
+
+export interface ChallengeWithParticipants {
+  challenge: ChallengeRow;
+  participants: ParticipantRow[];
+  result: ChallengeResultRow | null;
+}
+
+const respondedByUser = sql<
+  string | null
+>`(select display_name from app_users where id = ${challengeParticipants.respondedBy})`;
+
+/** A pending challenge still waiting for answers: past `respond_by` it has lapsed. */
+const isLivePending = (now: Date) => and(eq(challenges.status, "pending"), gt(challenges.respondBy, now));
+
+/** An accepted challenge whose series is neither decided nor past its deadline. */
+const isActive = (now: Date) =>
+  and(eq(challenges.status, "accepted"), gt(challenges.deadline, now), isNull(challengeResults.winnerSide));
+
+const isFinished = (now: Date) =>
+  and(
+    eq(challenges.status, "accepted"),
+    or(sql`${challengeResults.winnerSide} is not null`, lte(challenges.deadline, now)),
+  );
+
+export const challengeRepository = {
+  /** Serialises every write of a tournament's challenges: quotas and limits are checked then consumed. */
+  async lockTournament(tx: Tx, tournamentId: string): Promise<void> {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`challenge:${tournamentId}`}))`);
+  },
+
+  async insert(
+    tx: Tx,
+    data: typeof challenges.$inferInsert,
+    participants: { playerId: string; side: ChallengeSide; response: ChallengeResponse }[],
+  ): Promise<ChallengeRow> {
+    const [row] = await tx.insert(challenges).values(data).returning();
+    const now = new Date();
+    await tx.insert(challengeParticipants).values(
+      participants.map((p) => ({
+        challengeId: row.id,
+        ...p,
+        respondedAt: p.response === "accepted" ? now : null,
+      })),
+    );
+    return row;
+  },
+
+  async getById(id: string, ex: Executor = db): Promise<ChallengeWithParticipants | null> {
+    const [row] = await ex
+      .select({ challenge: challenges, result: challengeResults })
+      .from(challenges)
+      .leftJoin(challengeResults, eq(challengeResults.challengeId, challenges.id))
+      .where(eq(challenges.id, id));
+    if (!row) return null;
+    const participants = await this.getParticipants([id], ex);
+    return { challenge: row.challenge, result: row.result, participants };
+  },
+
+  async getParticipants(challengeIds: string[], ex: Executor = db): Promise<ParticipantRow[]> {
+    if (challengeIds.length === 0) return [];
+    return await ex
+      .select({
+        challengeId: challengeParticipants.challengeId,
+        playerId: challengeParticipants.playerId,
+        side: challengeParticipants.side,
+        response: challengeParticipants.response,
+        respondedAt: challengeParticipants.respondedAt,
+        respondedBy: challengeParticipants.respondedBy,
+        displayName: appUsers.displayName,
+        shortName: appUsers.shortName,
+        respondedByName: respondedByUser,
+      })
+      .from(challengeParticipants)
+      .innerJoin(appUsers, eq(appUsers.id, challengeParticipants.playerId))
+      .where(inArray(challengeParticipants.challengeId, challengeIds))
+      .orderBy(asc(challengeParticipants.side), asc(appUsers.displayName));
+  },
+
+  /** `challengeId:playerId` pairs whose answer is still awaited on a live invitation. */
+  async getAwaitedAnswers(pairs: { challengeId: string; playerId: string }[]): Promise<Set<string>> {
+    if (pairs.length === 0) return new Set();
+    const rows = await db
+      .select({ challengeId: challengeParticipants.challengeId, playerId: challengeParticipants.playerId })
+      .from(challengeParticipants)
+      .innerJoin(challenges, eq(challenges.id, challengeParticipants.challengeId))
+      .where(
+        and(
+          inArray(
+            challengeParticipants.challengeId,
+            pairs.map((p) => p.challengeId),
+          ),
+          eq(challengeParticipants.response, "pending"),
+          isLivePending(new Date()),
+        ),
+      );
+    return new Set(rows.map((r) => `${r.challengeId}:${r.playerId}`));
+  },
+
+  /** How many challenges each player had accepted in the given quota week. */
+  async countQuotaUsed(ex: Executor, tournamentId: string, playerIds: string[], week: string) {
+    return await countByPlayer(
+      ex,
+      playerIds,
+      and(eq(challenges.tournamentId, tournamentId), eq(challenges.status, "accepted"), eq(challenges.quotaWeek, week)),
+    );
+  },
+
+  async countActive(ex: Executor, tournamentId: string, playerIds: string[], now: Date) {
+    return await countByPlayer(ex, playerIds, and(eq(challenges.tournamentId, tournamentId), isActive(now)));
+  },
+
+  /** Live pending and active challenges involving any of the players, with their sides. */
+  async getOpenInvolving(ex: Executor, tournamentId: string, playerIds: string[], now: Date) {
+    const ids = await ex
+      .selectDistinct({ id: challenges.id })
+      .from(challenges)
+      .innerJoin(challengeParticipants, eq(challengeParticipants.challengeId, challenges.id))
+      .leftJoin(challengeResults, eq(challengeResults.challengeId, challenges.id))
+      .where(
+        and(
+          eq(challenges.tournamentId, tournamentId),
+          inArray(challengeParticipants.playerId, playerIds),
+          or(isLivePending(now), isActive(now)),
+        ),
+      );
+    return await this.getParticipants(
+      ids.map((r) => r.id),
+      ex,
+    );
+  },
+
+  async hasPendingSent(ex: Executor, tournamentId: string, challengerId: string, now: Date): Promise<boolean> {
+    const [row] = await ex
+      .select({ id: challenges.id })
+      .from(challenges)
+      .where(
+        and(eq(challenges.tournamentId, tournamentId), eq(challenges.challengerId, challengerId), isLivePending(now)),
+      )
+      .limit(1);
+    return !!row;
+  },
+
+  /** Season matches played so far by each player; a player with no row has played none. */
+  async getMatchesPlayed(ex: Executor, seasonId: string, playerIds: string[]): Promise<Map<string, number>> {
+    const rows = await ex
+      .select({
+        playerId: playerMmr.playerId,
+        played: sql<number>`${playerMmr.wins} + ${playerMmr.losses} + ${playerMmr.draws}`,
+      })
+      .from(playerMmr)
+      .where(and(eq(playerMmr.seasonId, seasonId), inArray(playerMmr.playerId, playerIds)));
+    return new Map(rows.map((r) => [r.playerId, Number(r.played)]));
+  },
+
+  async getActiveParticipants(ex: Executor, tournamentId: string, playerIds: string[]): Promise<Set<string>> {
+    const rows = await ex
+      .select({ userId: tournamentParticipants.userId })
+      .from(tournamentParticipants)
+      .where(
+        and(
+          eq(tournamentParticipants.tournamentId, tournamentId),
+          inArray(tournamentParticipants.userId, playerIds),
+          eq(tournamentParticipants.status, "active"),
+        ),
+      );
+    return new Set(rows.map((r) => r.userId));
+  },
+
+  async getCurrentMmrs(ex: Executor, seasonId: string, playerIds: string[]): Promise<Map<string, number>> {
+    const rows = await ex
+      .select({ playerId: playerMmr.playerId, mmr: playerMmr.currentMmr })
+      .from(playerMmr)
+      .where(and(eq(playerMmr.seasonId, seasonId), inArray(playerMmr.playerId, playerIds)));
+    return new Map(rows.map((r) => [r.playerId, r.mmr]));
+  },
+
+  async setResponse(tx: Tx, challengeId: string, playerId: string, response: ChallengeResponse, by: string | null) {
+    await tx
+      .update(challengeParticipants)
+      .set({ response, respondedAt: new Date(), respondedBy: by })
+      .where(and(eq(challengeParticipants.challengeId, challengeId), eq(challengeParticipants.playerId, playerId)));
+  },
+
+  async update(ex: Executor, challengeId: string, data: Partial<typeof challenges.$inferInsert>) {
+    await ex.update(challenges).set(data).where(eq(challenges.id, challengeId));
+  },
+
+  async closeMany(tx: Tx, ids: string[], status: ChallengeStoredStatus) {
+    if (ids.length === 0) return;
+    await tx.update(challenges).set({ status, closedAt: new Date() }).where(inArray(challenges.id, ids));
+  },
+
+  async upsertResult(ex: Executor, row: typeof challengeResults.$inferInsert) {
+    await ex
+      .insert(challengeResults)
+      .values(row)
+      .onConflictDoUpdate({ target: challengeResults.challengeId, set: { ...row, updatedAt: new Date() } });
+  },
+
+  /** Live invitations in the tournament still awaiting this player's answer. */
+  async listToAnswer(tournamentId: string, playerId: string, now: Date) {
+    return await listWhere(
+      and(
+        eq(challenges.tournamentId, tournamentId),
+        isLivePending(now),
+        sql`exists (select 1 from challenge_participants cp where cp.challenge_id = ${challenges.id}
+          and cp.player_id = ${playerId} and cp.response = 'pending')`,
+      ),
+      [desc(challenges.createdAt)],
+    );
+  },
+
+  async countToAnswer(tournamentId: string, playerId: string, now: Date): Promise<number> {
+    return (await this.listToAnswer(tournamentId, playerId, now)).length;
+  },
+
+  /** Every active challenge of the tournament plus the live invitations, whoever plays them. */
+  async listOngoing(tournamentId: string, now: Date) {
+    return await listWhere(and(eq(challenges.tournamentId, tournamentId), or(isLivePending(now), isActive(now))), [
+      desc(challenges.createdAt),
+    ]);
+  },
+
+  async listFinished(tournamentId: string, now: Date, limit: number, offset: number) {
+    return await listWhere(
+      and(eq(challenges.tournamentId, tournamentId), isFinished(now)),
+      [desc(sql`coalesce(${challengeResults.decidedAt}, ${challenges.deadline})`), desc(challenges.id)],
+      limit,
+      offset,
+    );
+  },
+
+  /** Pending challenges past their answer delay, for the sweep to close. */
+  async listLapsed(now: Date): Promise<ChallengeRow[]> {
+    return await db
+      .select()
+      .from(challenges)
+      .where(and(eq(challenges.status, "pending"), lte(challenges.respondBy, now)));
+  },
+
+  /** Accepted challenges past their deadline, undecided, whose players were not told yet. */
+  async listExpiredUnnotified(now: Date): Promise<ChallengeRow[]> {
+    const rows = await db
+      .select({ challenge: challenges })
+      .from(challenges)
+      .leftJoin(challengeResults, eq(challengeResults.challengeId, challenges.id))
+      .where(
+        and(
+          eq(challenges.status, "accepted"),
+          lte(challenges.deadline, now),
+          isNull(challengeResults.winnerSide),
+          isNull(challenges.expiryNotifiedAt),
+        ),
+      );
+    return rows.map((r) => r.challenge);
+  },
+
+  /**
+   * Matches linked to the challenge, oldest first, with their winner expressed as a challenge
+   * side: the challenger's side is A whatever position it took in the match.
+   */
+  async getLinkedMatches(challengeId: string, challengerId: string, ex: Executor = db) {
+    const rows = await ex
+      .select({
+        id: matches.id,
+        playedAt: matches.playedAt,
+        status: matches.status,
+        winnerSide: matches.winnerSide,
+        challengerPosition: matchSides.position,
+      })
+      .from(matches)
+      .innerJoin(matchSides, eq(matchSides.matchId, matches.id))
+      .innerJoin(
+        tournamentEntryPlayers,
+        and(eq(tournamentEntryPlayers.entryId, matchSides.entryId), eq(tournamentEntryPlayers.playerId, challengerId)),
+      )
+      .where(eq(matches.challengeId, challengeId))
+      .orderBy(asc(matches.playedAt), asc(matches.id));
+    return rows.map((r) => ({
+      id: r.id,
+      playedAt: r.playedAt,
+      status: r.status,
+      winnerSide: toChallengeSide(r.winnerSide, r.challengerPosition),
+    }));
+  },
+};
+
+/** Match winner ('A' = position 1) seen from the challenge: A is the challenger's side. */
+export function toChallengeSide(matchWinner: string | null, challengerPosition: number): ChallengeSide | null {
+  if (matchWinner !== "A" && matchWinner !== "B") return null;
+  const winnerPosition = matchWinner === "A" ? 1 : 2;
+  return winnerPosition === challengerPosition ? "A" : "B";
+}
+
+async function countByPlayer(ex: Executor, playerIds: string[], where: SQL | undefined): Promise<Map<string, number>> {
+  if (playerIds.length === 0) return new Map();
+  const rows = await ex
+    .select({ playerId: challengeParticipants.playerId, n: sql<number>`count(*)` })
+    .from(challengeParticipants)
+    .innerJoin(challenges, eq(challenges.id, challengeParticipants.challengeId))
+    .leftJoin(challengeResults, eq(challengeResults.challengeId, challenges.id))
+    .where(and(inArray(challengeParticipants.playerId, playerIds), where))
+    .groupBy(challengeParticipants.playerId);
+  return new Map(rows.map((r) => [r.playerId, Number(r.n)]));
+}
+
+async function listWhere(where: SQL | undefined, orderBy: SQL[], limit?: number, offset?: number) {
+  const query = db
+    .select({ challenge: challenges, result: challengeResults })
+    .from(challenges)
+    .leftJoin(challengeResults, eq(challengeResults.challengeId, challenges.id))
+    .where(where)
+    .orderBy(...orderBy);
+  const rows = limit === undefined ? await query : await query.limit(limit).offset(offset ?? 0);
+  return rows;
+}

@@ -63,7 +63,7 @@ export function localizeNotificationParams(
   if ("opponents" in params && !params.opponents) {
     resolved.opponents = i18next.t("notifications.UNKNOWN_PLAYER", { lng });
   }
-  for (const key of ["creatorName", "reporterName", "disputerName", "proposerName"]) {
+  for (const key of ["creatorName", "reporterName", "disputerName", "proposerName", "challengerName", "actorName"]) {
     if (key in params && !params[key]) {
       resolved[key] = i18next.t("notifications.SOME_PLAYER", { lng });
     }

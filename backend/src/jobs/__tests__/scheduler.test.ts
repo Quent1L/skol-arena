@@ -10,6 +10,8 @@ const pruneNotificationsJob = mock(async () => ({ deleted: 0 }));
 mock.module("../prune-notifications.job", () => ({ pruneNotificationsJob }));
 const rolloverRankedSeasonsJob = mock(async () => ({}));
 mock.module("../rollover-ranked-seasons.job", () => ({ rolloverRankedSeasonsJob }));
+const challengeSweepJob = mock(async () => {});
+mock.module("../challenge-sweep.job", () => ({ challengeSweepJob }));
 
 const pool = { name: "pool" };
 mock.module("../../config/database", () => ({ getPool: () => pool }));
@@ -42,9 +44,15 @@ beforeEach(() => {
 });
 
 describe("startJobScheduler", () => {
-  it("registers the four schedules", () => {
+  it("registers the five schedules", () => {
     startJobScheduler();
-    expect(registered.map((j) => j.pattern)).toEqual(["0 * * * *", "30 * * * *", "0 3 * * *", "30 3 * * *"]);
+    expect(registered.map((j) => j.pattern)).toEqual([
+      "0 * * * *",
+      "30 * * * *",
+      "15 * * * *",
+      "0 3 * * *",
+      "30 3 * * *",
+    ]);
   });
 
   it("stops every schedule", () => {
@@ -56,6 +64,7 @@ describe("startJobScheduler", () => {
     ["0 * * * *", 1, autoFinalizeMatchesJob],
     ["30 * * * *", 3, rolloverRankedSeasonsJob],
     ["30 3 * * *", 2, pruneNotificationsJob],
+    ["15 * * * *", 4, challengeSweepJob],
   ])("runs %s under advisory lock %i", async (pattern, lockKey, task) => {
     startJobScheduler();
 
@@ -68,17 +77,20 @@ describe("startJobScheduler", () => {
     expect(task).toHaveBeenCalled();
   });
 
-  it.each(["0 * * * *", "30 * * * *", "30 3 * * *"])("survives a skipped or failing run of %s", async (pattern) => {
-    startJobScheduler();
+  it.each(["0 * * * *", "30 * * * *", "15 * * * *", "30 3 * * *"])(
+    "survives a skipped or failing run of %s",
+    async (pattern) => {
+      startJobScheduler();
 
-    withAdvisoryLock.mockImplementationOnce(async () => ({ ran: false }));
-    await job(pattern).run();
+      withAdvisoryLock.mockImplementationOnce(async () => ({ ran: false }));
+      await job(pattern).run();
 
-    withAdvisoryLock.mockImplementationOnce(async () => {
-      throw new Error("db down");
-    });
-    await expect(job(pattern).run()).resolves.toBeUndefined();
-  });
+      withAdvisoryLock.mockImplementationOnce(async () => {
+        throw new Error("db down");
+      });
+      await expect(job(pattern).run()).resolves.toBeUndefined();
+    },
+  );
 
   it("enqueues the nightly badge reconciliation without forcing it", async () => {
     startJobScheduler();

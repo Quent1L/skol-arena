@@ -28,7 +28,31 @@
     "ANNOUNCEMENT_TITLE": "📢 {{title}}",
     "ANNOUNCEMENT_MESSAGE": "{{body}}",
     "FAIR_PLAY_ALERT_TITLE": "Fair-play alert: {{playerName}}",
-    "FAIR_PLAY_ALERT_MESSAGE": "⚖️ {{tournamentName}}\n{{playerName}} received {{count}} 👎 fair-play votes over the last 30 days."
+    "FAIR_PLAY_ALERT_MESSAGE": "⚖️ {{tournamentName}}\n{{playerName}} received {{count}} 👎 fair-play votes over the last 30 days.",
+    "CHALLENGE_RECEIVED_TITLE": "⚔️ {{challengerName}} challenges you",
+    "CHALLENGE_RECEIVED_MESSAGE": "{{format}} · stake {{stake}} in {{tournamentName}}. Accept or decline before it expires.",
+    "CHALLENGE_ACCEPTED_BY_ADMIN_TITLE": "Challenge accepted for you",
+    "CHALLENGE_ACCEPTED_BY_ADMIN_MESSAGE": "{{actorName}} accepted {{challengerName}}'s challenge for you ({{format}}, stake {{stake}}).",
+    "CHALLENGE_ACCEPTED_TITLE": "Challenge on",
+    "CHALLENGE_ACCEPTED_MESSAGE": "Everyone accepted {{challengerName}}'s challenge ({{format}}, stake {{stake}}). Time to play!",
+    "CHALLENGE_DECLINED_TITLE": "Challenge declined",
+    "CHALLENGE_DECLINED_MESSAGE": "{{actorName}} declined {{challengerName}}'s challenge.",
+    "CHALLENGE_LAPSED_TITLE": "Challenge unanswered",
+    "CHALLENGE_LAPSED_MESSAGE": "{{challengerName}}'s challenge ({{format}}) was not accepted by everyone in time.",
+    "CHALLENGE_AUTO_CANCELLED_TITLE": "Challenge cancelled",
+    "CHALLENGE_AUTO_CANCELLED_MESSAGE": "{{challengerName}}'s challenge is cancelled: a player has already used this week's challenge.",
+    "CHALLENGE_WITHDRAWN_TITLE": "Challenge withdrawn",
+    "CHALLENGE_WITHDRAWN_MESSAGE": "{{challengerName}} withdrew the challenge.",
+    "CHALLENGE_ADMIN_CANCELLED_TITLE": "Challenge cancelled by an admin",
+    "CHALLENGE_ADMIN_CANCELLED_MESSAGE": "{{actorName}} cancelled {{challengerName}}'s challenge. This week's challenge is given back.",
+    "CHALLENGE_COMPLETED_TITLE": "Series over",
+    "CHALLENGE_COMPLETED_MESSAGE": "{{challengerName}}'s challenge ({{format}}) is over. See the result.",
+    "CHALLENGE_EXPIRED_TITLE": "Challenge expired",
+    "CHALLENGE_EXPIRED_MESSAGE": "{{challengerName}}'s challenge was not finished in time: no stake, no shield.",
+    "CHALLENGE_MATCH_CANCELLED_TITLE": "Challenge match cancelled",
+    "CHALLENGE_MATCH_CANCELLED_MESSAGE": "{{actorName}} cancelled a match of {{challengerName}}'s challenge. The series score is recalculated.",
+    "CHALLENGE_MATCH_RESTORED_TITLE": "Challenge match restored",
+    "CHALLENGE_MATCH_RESTORED_MESSAGE": "{{actorName}} restored a match of {{challengerName}}'s challenge."
   },
   "emails": {
     "password_reset_subject": "Password Reset",
@@ -243,7 +267,8 @@
     "MATCH_FINALIZED": "Result finalized.",
     "RESULT_CORRECTED": "{{authorName}} corrected the result: {{previousScore}} → {{newScore}}.",
     "RESULT_CORRECTED_BY_ADMIN": "{{authorName}} (organizer) corrected the result: {{previousScore}} → {{newScore}}.",
-    "MATCH_CANCELLED": "{{authorName}} cancelled the match."
+    "MATCH_CANCELLED": "{{authorName}} cancelled the match.",
+    "MATCH_RESTORED": "{{authorName}} restored the match."
   },
   "messages": {
     "MATCH_DELETED": "Match deleted successfully",

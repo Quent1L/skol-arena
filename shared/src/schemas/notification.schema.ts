@@ -30,6 +30,7 @@ export const CreateNotificationSchema = z.object({
   requiresAction: z.boolean().default(false),
   matchId: z.uuid().optional(),
   announcementId: z.uuid().optional(),
+  challengeId: z.uuid().optional(),
 });
 
 export const RegisterDeviceSchema = z.object({

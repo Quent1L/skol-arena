@@ -33,6 +33,7 @@ async function insertChunk(chunk: CreateNotification[]) {
           requiresAction: data.requiresAction,
           matchId: data.matchId,
           announcementId: data.announcementId,
+          challengeId: data.challengeId,
         })),
       )
       .returning();
@@ -74,6 +75,7 @@ export const notificationRepository = {
           requiresAction: data.requiresAction,
           matchId: data.matchId,
           announcementId: data.announcementId,
+          challengeId: data.challengeId,
         })
         .returning();
 
@@ -122,7 +124,9 @@ export const notificationRepository = {
       .select({
         id: notifications.id,
         type: notifications.type,
+        userId: notifications.userId,
         matchId: notifications.matchId,
+        challengeId: notifications.challengeId,
         titleKey: notifications.titleKey,
         messageKey: notifications.messageKey,
         translationParams: notifications.translationParams,
@@ -152,7 +156,9 @@ export const notificationRepository = {
         id: notifications.id,
         type: notifications.type,
         requiresAction: notifications.requiresAction,
+        userId: notifications.userId,
         matchId: notifications.matchId,
+        challengeId: notifications.challengeId,
       })
       .from(notifications)
       .innerJoin(

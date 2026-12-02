@@ -224,7 +224,7 @@ export const notificationService = {
     const last = page.at(-1)!;
 
     return {
-      data: page.map(({ matchId: _matchId, ...n }) => ({
+      data: page.map(({ matchId: _matchId, challengeId: _challengeId, userId: _userId, ...n }) => ({
         ...n,
         actionResolved: n.requiresAction && !pending.has(n.id),
         createdAt: n.createdAt.toISOString(),

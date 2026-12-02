@@ -1,0 +1,188 @@
+import { describe, it, expect, beforeAll, beforeEach, afterAll } from "bun:test";
+import { createTestDatabase, closeTestDatabase } from "../../../config/test-database";
+import type { PgliteDatabase } from "drizzle-orm/pglite";
+import * as schema from "../../../db/schema";
+
+// Initialize the test database BEFORE any imports that use `db`.
+const testDb: PgliteDatabase<typeof schema> = await createTestDatabase();
+
+import { challengeService } from "../../challenge.service";
+import {
+  appUsers,
+  challenges,
+  notifications,
+  playerMmr,
+  rankedSeasonConfigs,
+  tournamentParticipants,
+  tournaments,
+  user as betterAuthUser,
+} from "../../../db/schema";
+import { eq } from "drizzle-orm";
+
+describe("Challenge lifecycle (integration)", () => {
+  let adminId: string;
+  let seasonId: string;
+  let [ann, bob, cid, dan, eve] = ["", "", "", "", ""];
+
+  async function createPlayer(name: string, role: "player" | "super_admin" = "player") {
+    const suffix = `${name}-${crypto.randomUUID()}`;
+    const [authUser] = await testDb
+      .insert(betterAuthUser)
+      .values({ id: `auth-${suffix}`, name, email: `${suffix}@example.com`, emailVerified: true })
+      .returning();
+    const [appUser] = await testDb
+      .insert(appUsers)
+      .values({ displayName: name, shortName: name.slice(0, 3), externalId: authUser.id, role })
+      .returning();
+    return appUser.id;
+  }
+
+  async function enrol(playerId: string, mmr: number, played = 10) {
+    await testDb.insert(tournamentParticipants).values({ tournamentId: seasonId, userId: playerId });
+    await testDb
+      .insert(playerMmr)
+      .values({ seasonId, playerId, currentMmr: mmr, matchesPlayed: played, wins: played, losses: 0, draws: 0 });
+  }
+
+  const send = (from: string, opponents: string[], partnerId?: string) =>
+    challengeService.create(seasonId, from, { opponentIds: opponents, partnerId, format: "bo3", stake: 40 });
+
+  beforeAll(async () => {
+    adminId = await createPlayer("Admin", "super_admin");
+    [ann, bob, cid, dan, eve] = await Promise.all(["Ann", "Bob", "Cid", "Dan", "Eve"].map((n) => createPlayer(n)));
+    const [season] = await testDb
+      .insert(tournaments)
+      .values({
+        name: `Challenges ${crypto.randomUUID()}`,
+        mode: "ranked",
+        teamMode: "flex",
+        minTeamSize: 1,
+        maxTeamSize: 2,
+        startDate: "2026-01-01",
+        endDate: "2026-12-31",
+        status: "ongoing",
+        createdBy: adminId,
+      })
+      .returning();
+    seasonId = season.id;
+    await testDb
+      .insert(rankedSeasonConfigs)
+      .values({ tournamentId: seasonId, placementMatches: 5, challengeEnabled: true });
+    await enrol(ann, 1200);
+    await enrol(bob, 1000);
+    await enrol(cid, 1000);
+    await enrol(dan, 1000);
+    await enrol(eve, 1000, 2); // still in placement
+  });
+
+  beforeEach(async () => {
+    await testDb.delete(challenges);
+  });
+
+  afterAll(async () => {
+    await closeTestDatabase();
+  });
+
+  it("prices the invitation on current MMR and refuses a second pending challenge", async () => {
+    const sent = await send(ann, [bob]);
+    expect(sent.status).toBe("pending");
+    // 1200 vs 1000 is ~76% per match: the spec's Bo3 example, 6 / 34.
+    expect([sent.stakeA, sent.stakeB]).toEqual([6, 34]);
+    await expect(send(ann, [cid])).rejects.toMatchObject({ code: "CHALLENGE_PENDING_SENT" });
+  });
+
+  it("goes active on the last answer, consumes the quota and cancels the other invitations", async () => {
+    const first = await send(ann, [bob]);
+    const other = await send(cid, [bob]);
+    const accepted = await challengeService.accept(first.id, bob);
+
+    expect(accepted.status).toBe("active");
+    expect(accepted.deadline!.getTime() - accepted.acceptedAt!.getTime()).toBe(14 * 86_400_000);
+    expect((await challengeService.getDetail(other.id, cid)).status).toBe("auto_cancelled");
+    // Bob's weekly challenge is spent: nobody can challenge him again this week.
+    await expect(send(dan, [bob])).rejects.toMatchObject({ code: "CHALLENGE_QUOTA_USED" });
+  });
+
+  it("needs the partner's answer in 2v2 and records an admin acceptance", async () => {
+    const sent = await send(ann, [cid, dan], bob);
+    await challengeService.accept(sent.id, cid);
+    await challengeService.accept(sent.id, dan);
+    expect((await challengeService.getDetail(sent.id, ann)).status).toBe("pending");
+
+    const done = await challengeService.acceptOnBehalf(sent.id, adminId, bob);
+    expect(done.status).toBe("active");
+    expect(done.participants.find((p) => p.id === bob)?.acceptedByAdmin?.id).toBe(adminId);
+    const told = await testDb.select().from(notifications).where(eq(notifications.challengeId, sent.id));
+    expect(told.some((n) => n.userId === bob && n.titleKey.includes("ACCEPTED_BY_ADMIN"))).toBe(true);
+  });
+
+  it("refuses uneven sides, players in placement and duplicates", async () => {
+    await expect(send(ann, [bob, cid])).rejects.toMatchObject({ code: "CHALLENGE_INVALID_SIDES" });
+    await expect(send(ann, [eve])).rejects.toMatchObject({ code: "CHALLENGE_PLAYER_IN_PLACEMENT" });
+    await send(ann, [bob]);
+    await expect(send(bob, [ann])).rejects.toMatchObject({ code: "CHALLENGE_ALREADY_EXISTS" });
+  });
+
+  it("closes on decline and on withdraw, and only the right people may do either", async () => {
+    const declined = await send(ann, [bob]);
+    await expect(challengeService.decline(declined.id, ann)).rejects.toMatchObject({ code: "CHALLENGE_NOT_ALLOWED" });
+    expect((await challengeService.decline(declined.id, bob)).status).toBe("declined");
+
+    const withdrawn = await send(ann, [bob]);
+    await expect(challengeService.withdraw(withdrawn.id, bob)).rejects.toMatchObject({
+      code: "CHALLENGE_NOT_ALLOWED",
+    });
+    expect((await challengeService.withdraw(withdrawn.id, ann)).status).toBe("withdrawn");
+  });
+
+  it("gives the quota back when an admin cancels an accepted challenge", async () => {
+    const sent = await send(ann, [bob]);
+    await challengeService.accept(sent.id, bob);
+    await expect(challengeService.adminCancel(sent.id, ann)).rejects.toMatchObject({ code: "CHALLENGE_NOT_ALLOWED" });
+    expect((await challengeService.adminCancel(sent.id, adminId)).status).toBe("admin_cancelled");
+
+    const again = await send(dan, [bob]);
+    expect((await challengeService.accept(again.id, bob)).status).toBe("active");
+  });
+
+  it("lapses past the answer delay, on read and through the sweep", async () => {
+    const sent = await send(ann, [bob]);
+    await testDb
+      .update(challenges)
+      .set({ respondBy: new Date(Date.now() - 1000) })
+      .where(eq(challenges.id, sent.id));
+    expect((await challengeService.getDetail(sent.id, ann)).status).toBe("lapsed");
+    await expect(challengeService.accept(sent.id, bob)).rejects.toMatchObject({ code: "CHALLENGE_NOT_PENDING" });
+
+    await challengeService.sweep();
+    const [row] = await testDb.select().from(challenges).where(eq(challenges.id, sent.id));
+    expect(row.status).toBe("lapsed");
+  });
+
+  it("links a match only between the challenge's sides, inside its window, while it is active", async () => {
+    const sent = await send(ann, [bob]);
+    const linkable = (sides: string[][], playedAt: Date, requireActive = true) =>
+      challengeService.assertMatchLinkable(sent.id, seasonId, sides, { playedAt, requireActive });
+
+    await expect(linkable([[ann], [bob]], new Date())).rejects.toMatchObject({ code: "CHALLENGE_MATCH_MISMATCH" });
+    const accepted = await challengeService.accept(sent.id, bob);
+    const during = new Date(accepted.acceptedAt!.getTime() + 60_000);
+
+    await expect(linkable([[bob], [ann]], during)).resolves.toBeUndefined();
+    await expect(linkable([[ann], [cid]], during)).rejects.toMatchObject({ code: "CHALLENGE_MATCH_MISMATCH" });
+    const before = new Date(accepted.acceptedAt!.getTime() - 60_000);
+    await expect(linkable([[ann], [bob]], before)).rejects.toMatchObject({ code: "CHALLENGE_MATCH_MISMATCH" });
+    const after = new Date(accepted.deadline!.getTime() + 60_000);
+    await expect(linkable([[ann], [bob]], after, false)).rejects.toMatchObject({ code: "CHALLENGE_MATCH_MISMATCH" });
+  });
+
+  it("lists invitations to answer, ongoing and finished challenges", async () => {
+    const sent = await send(ann, [bob]);
+    const toAnswer = await challengeService.list(seasonId, bob, { section: "to_answer", limit: 20, offset: 0 });
+    expect(toAnswer.data.map((c) => c.id)).toEqual([sent.id]);
+    const ongoing = await challengeService.list(seasonId, eve, { section: "ongoing", limit: 20, offset: 0 });
+    expect(ongoing.data.map((c) => c.id)).toEqual([sent.id]);
+    expect((await challengeService.getSummary(seasonId, bob)).toAnswerCount).toBe(1);
+    expect((await challengeService.getSummary(seasonId, ann)).blockers).toEqual(["pending_sent"]);
+  });
+});
