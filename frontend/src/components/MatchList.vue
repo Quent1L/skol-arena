@@ -76,7 +76,6 @@
             :placeholder="t('matchList.filterByPlayerPlaceholder')"
             size="xl"
             class="min-w-64"
-            :ui="{ tagsInput: 'focus-visible:outline-none' }"
           />
         </div>
 
