@@ -1,6 +1,7 @@
-import { and, asc, desc, eq, gt, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm";
 import type { ChallengeResponse, ChallengeSide, ChallengeStoredStatus } from "@skol-arena/shared/types/index";
 import { db } from "../config/database";
+import type { LedgerChallenge } from "../services/challenge-ledger";
 import {
   appUsers,
   challengeParticipants,
@@ -260,6 +261,44 @@ export const challengeRepository = {
       limit,
       offset,
     );
+  },
+
+  /** Accepted challenges of a season with their sides, as the MMR replay consumes them. */
+  async listAcceptedForReplay(seasonId: string): Promise<LedgerChallenge[]> {
+    const rows = await db
+      .select()
+      .from(challenges)
+      .where(and(eq(challenges.tournamentId, seasonId), eq(challenges.status, "accepted")));
+    const participants = await this.getParticipants(rows.map((r) => r.id));
+    const sideOf = (id: string, side: ChallengeSide) =>
+      participants.filter((p) => p.challengeId === id && p.side === side).map((p) => p.playerId);
+    return rows.map((r) => ({
+      id: r.id,
+      format: r.format,
+      stake: r.stake,
+      shieldMinGain: r.shieldMinGain,
+      acceptedAt: r.acceptedAt!,
+      deadline: r.deadline!,
+      sideA: sideOf(r.id, "A"),
+      sideB: sideOf(r.id, "B"),
+    }));
+  },
+
+  /** Whether a change from `from` onwards can reach a challenge's stake or series. */
+  async hasLiveChallengeSince(seasonId: string, from: Date): Promise<boolean> {
+    const [row] = await db
+      .select({ id: challenges.id })
+      .from(challenges)
+      .where(
+        and(eq(challenges.tournamentId, seasonId), eq(challenges.status, "accepted"), gte(challenges.deadline, from)),
+      )
+      .limit(1);
+    return !!row;
+  },
+
+  async getResults(challengeIds: string[]): Promise<ChallengeResultRow[]> {
+    if (challengeIds.length === 0) return [];
+    return await db.select().from(challengeResults).where(inArray(challengeResults.challengeId, challengeIds));
   },
 
   /** Pending challenges past their answer delay, for the sweep to close. */

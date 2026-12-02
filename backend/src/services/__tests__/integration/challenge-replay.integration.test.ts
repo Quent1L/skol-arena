@@ -1,0 +1,172 @@
+import { describe, it, expect, beforeAll, afterAll } from "bun:test";
+import { createTestDatabase, closeTestDatabase } from "../../../config/test-database";
+import type { PgliteDatabase } from "drizzle-orm/pglite";
+import * as schema from "../../../db/schema";
+
+// Initialize the test database BEFORE any imports that use `db`.
+const testDb: PgliteDatabase<typeof schema> = await createTestDatabase();
+
+import { mmrCalculationService } from "../../mmr-calculation.service";
+import {
+  appUsers,
+  challengeParticipants,
+  challengeResults,
+  challenges,
+  matches,
+  matchSides,
+  mmrHistory,
+  playerMmr,
+  rankedSeasonConfigs,
+  tournamentEntries,
+  tournamentEntryPlayers,
+  tournaments,
+  user as betterAuthUser,
+} from "../../../db/schema";
+import { eq } from "drizzle-orm";
+
+const ACCEPTED = new Date("2026-06-01T10:00:00Z");
+const hoursAfter = (h: number) => new Date(ACCEPTED.getTime() + h * 3_600_000);
+
+describe("Challenges in the MMR replay (integration)", () => {
+  let seasonId: string;
+  let challengeId: string;
+  let [ann, bob] = ["", ""];
+  const matchIds: string[] = [];
+
+  async function createPlayer(name: string) {
+    const suffix = `${name}-${crypto.randomUUID()}`;
+    const [authUser] = await testDb
+      .insert(betterAuthUser)
+      .values({ id: `auth-${suffix}`, name, email: `${suffix}@example.com`, emailVerified: true })
+      .returning();
+    const [appUser] = await testDb
+      .insert(appUsers)
+      .values({ displayName: name, shortName: name.slice(0, 3), externalId: authUser.id })
+      .returning();
+    return appUser.id;
+  }
+
+  async function entryOf(playerId: string) {
+    const [entry] = await testDb
+      .insert(tournamentEntries)
+      .values({ tournamentId: seasonId, entryType: "PLAYER" })
+      .returning();
+    await testDb.insert(tournamentEntryPlayers).values({ entryId: entry.id, playerId });
+    return entry.id;
+  }
+
+  /** A finalized 1v1 of the series, Bob on position 1 to check sides are matched by player. */
+  async function playGame(hours: number, annWins: boolean) {
+    const [match] = await testDb
+      .insert(matches)
+      .values({
+        tournamentId: seasonId,
+        status: "finalized",
+        winnerSide: annWins ? "B" : "A",
+        playedAt: hoursAfter(hours),
+        challengeId,
+      })
+      .returning();
+    await testDb.insert(matchSides).values([
+      { matchId: match.id, entryId: await entryOf(bob), position: 1, rank: annWins ? 2 : 1 },
+      { matchId: match.id, entryId: await entryOf(ann), position: 2, rank: annWins ? 1 : 2 },
+    ]);
+    matchIds.push(match.id);
+    await mmrCalculationService.processMatchFinalization(match.id);
+    return match.id;
+  }
+
+  const historyOf = async (matchId: string) =>
+    await testDb.select().from(mmrHistory).where(eq(mmrHistory.matchId, matchId));
+  const mmrs = async () => {
+    const rows = await testDb.select().from(playerMmr).where(eq(playerMmr.seasonId, seasonId));
+    return {
+      ann: rows.find((r) => r.playerId === ann)!.currentMmr,
+      bob: rows.find((r) => r.playerId === bob)!.currentMmr,
+    };
+  };
+  const cache = async () =>
+    (await testDb.select().from(challengeResults).where(eq(challengeResults.challengeId, challengeId)))[0];
+
+  beforeAll(async () => {
+    [ann, bob] = [await createPlayer("Ann"), await createPlayer("Bob")];
+    const [season] = await testDb
+      .insert(tournaments)
+      .values({
+        name: `Challenge replay ${crypto.randomUUID()}`,
+        mode: "ranked",
+        teamMode: "flex",
+        minTeamSize: 1,
+        maxTeamSize: 1,
+        startDate: "2026-01-01",
+        endDate: "2026-12-31",
+        status: "ongoing",
+        createdBy: ann,
+      })
+      .returning();
+    seasonId = season.id;
+    await testDb
+      .insert(rankedSeasonConfigs)
+      .values({ tournamentId: seasonId, kFactor: 32, placementMatches: 0, challengeEnabled: true });
+    const [challenge] = await testDb
+      .insert(challenges)
+      .values({
+        tournamentId: seasonId,
+        challengerId: ann,
+        format: "bo3",
+        stake: 40,
+        shieldMinGain: 5,
+        status: "accepted",
+        respondBy: hoursAfter(48),
+        acceptedAt: ACCEPTED,
+        deadline: hoursAfter(24 * 14),
+        quotaWeek: "2026-06-01",
+      })
+      .returning();
+    challengeId = challenge.id;
+    await testDb.insert(challengeParticipants).values([
+      { challengeId, playerId: ann, side: "A", response: "accepted" },
+      { challengeId, playerId: bob, side: "B", response: "accepted" },
+    ]);
+  });
+
+  afterAll(async () => {
+    await closeTestDatabase();
+  });
+
+  it("settles the stake on the deciding match and stays zero-sum", async () => {
+    await playGame(1, true);
+    await playGame(2, false);
+    expect((await cache()).winnerSide).toBeNull();
+    const decider = await playGame(3, true);
+
+    const rows = await historyOf(decider);
+    const annRow = rows.find((r) => r.playerId === ann)!;
+    // Equal MMR at acceptance: the stake splits 20 / 20.
+    expect(annRow.challengeDelta).toBe(20);
+    expect(rows.find((r) => r.playerId === bob)!.challengeDelta).toBe(-20);
+    const { ann: a, bob: b } = await mmrs();
+    expect(a + b).toBe(2000);
+    expect(await cache()).toMatchObject({ winsA: 2, winsB: 1, winnerSide: "A", deciderMatchId: decider, stakeA: 20 });
+  });
+
+  it("reopens the series when the decider is cancelled, and settles again once restored", async () => {
+    const decider = matchIds[2];
+    const settled = await mmrs();
+    await testDb.update(matches).set({ status: "cancelled" }).where(eq(matches.id, decider));
+    await mmrCalculationService.cascadeRecalculateAfterCancellation(decider, seasonId, hoursAfter(3));
+    expect(await cache()).toMatchObject({ winsA: 1, winsB: 1, winnerSide: null });
+    expect((await mmrs()).ann).toBeLessThan(settled.ann);
+
+    await testDb.update(matches).set({ status: "finalized" }).where(eq(matches.id, decider));
+    await mmrCalculationService.processMatchFinalization(decider);
+    expect(await cache()).toMatchObject({ winnerSide: "A", deciderMatchId: decider });
+    expect(await mmrs()).toEqual(settled);
+  });
+
+  it("lands on the same MMR through the deterministic season replay", async () => {
+    const before = await mmrs();
+    await mmrCalculationService.recalculateSeasonMmrDeterministic(seasonId);
+    expect(await mmrs()).toEqual(before);
+  });
+});

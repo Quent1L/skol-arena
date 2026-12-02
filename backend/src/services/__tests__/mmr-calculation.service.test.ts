@@ -80,6 +80,16 @@ mock.module("../../repository/mmr-seed.repository", () => ({
   mmrSeedRepository: mockMmrSeedRepo,
 }));
 
+// No challenge in these seasons: the cascade stays incremental and the replay settles nothing.
+mock.module("../../repository/challenge.repository", () => ({
+  challengeRepository: {
+    hasLiveChallengeSince: mock(() => Promise.resolve(false)),
+    listAcceptedForReplay: mock(() => Promise.resolve([])),
+    getResults: mock(() => Promise.resolve([])),
+    upsertResult: mock(() => Promise.resolve()),
+  },
+}));
+
 // The season ruleset the replays price against. `discipline: null` keeps the
 // interaction mode at the engine default, as an unset discipline would.
 mock.module("../../repository/tournament-ruleset.repository", () => ({

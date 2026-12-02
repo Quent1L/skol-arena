@@ -33,6 +33,19 @@ export interface CreateMmrHistoryData {
   winStreakAfter: number;
   lossStreakAfter: number;
   matchesPlayedAfter: number;
+  /** Part of mmrDelta coming from a challenge settled on this match. */
+  challengeDelta?: number;
+  shieldDelta?: number;
+}
+
+/** One history row as the animation events copy it: the delta and its challenge breakdown. */
+export interface HistoryDeltaRow {
+  matchId: string;
+  mmrBefore: number;
+  mmrAfter: number;
+  mmrDelta: number;
+  challengeDelta: number;
+  shieldDelta: number;
 }
 
 export interface SeasonMmrStatsRow {
@@ -162,6 +175,8 @@ export class PlayerMmrRepository {
         kEffective: mmrHistory.kEffective,
         opponentAvgMmr: mmrHistory.opponentAvgMmr,
         isPlacement: mmrHistory.isPlacement,
+        challengeDelta: mmrHistory.challengeDelta,
+        shieldDelta: mmrHistory.shieldDelta,
         match: {
           id: matches.id,
           playedAt: matches.playedAt,
@@ -214,6 +229,8 @@ export class PlayerMmrRepository {
         kEffective: mmrHistory.kEffective,
         opponentAvgMmr: mmrHistory.opponentAvgMmr,
         isPlacement: mmrHistory.isPlacement,
+        challengeDelta: mmrHistory.challengeDelta,
+        shieldDelta: mmrHistory.shieldDelta,
         match: {
           id: matches.id,
           playedAt: matches.playedAt,
@@ -228,11 +245,8 @@ export class PlayerMmrRepository {
 
   // Multi-player variant of getMmrHistoryOrdered: one query for a whole cascade.
   // Returns playerId -> history rows (ascending by playedAt).
-  async getMmrHistoryOrderedForPlayers(
-    seasonId: string,
-    playerIds: string[],
-  ): Promise<Map<string, { matchId: string; mmrBefore: number; mmrAfter: number; mmrDelta: number }[]>> {
-    const result = new Map<string, { matchId: string; mmrBefore: number; mmrAfter: number; mmrDelta: number }[]>();
+  async getMmrHistoryOrderedForPlayers(seasonId: string, playerIds: string[]): Promise<Map<string, HistoryDeltaRow[]>> {
+    const result = new Map<string, HistoryDeltaRow[]>();
     if (playerIds.length === 0) return result;
     const rows = await db
       .select({
@@ -241,6 +255,8 @@ export class PlayerMmrRepository {
         mmrBefore: mmrHistory.mmrBefore,
         mmrAfter: mmrHistory.mmrAfter,
         mmrDelta: mmrHistory.mmrDelta,
+        challengeDelta: mmrHistory.challengeDelta,
+        shieldDelta: mmrHistory.shieldDelta,
       })
       .from(mmrHistory)
       .innerJoin(matches, eq(mmrHistory.matchId, matches.id))
@@ -248,7 +264,8 @@ export class PlayerMmrRepository {
       .orderBy(asc(matches.playedAt));
     for (const r of rows) {
       const list = result.get(r.playerId) ?? [];
-      list.push({ matchId: r.matchId, mmrBefore: r.mmrBefore, mmrAfter: r.mmrAfter, mmrDelta: r.mmrDelta });
+      const { playerId: _playerId, ...row } = r;
+      list.push(row);
       result.set(r.playerId, list);
     }
     return result;
@@ -451,7 +468,7 @@ export class PlayerMmrRepository {
       limit: pageSize,
       // outcomeTypeId travels alone: what it was worth comes from the season's
       // ruleset snapshot, so the live outcome_types row is never joined here.
-      columns: { id: true, playedAt: true, winnerSide: true, outcomeTypeId: true },
+      columns: { id: true, playedAt: true, winnerSide: true, outcomeTypeId: true, challengeId: true },
       with: {
         sides: {
           orderBy: (s, { asc }) => [asc(s.position)],
