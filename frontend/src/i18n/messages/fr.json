@@ -366,6 +366,25 @@
   "breadcrumbMenu": {
     "home": "Accueil"
   },
+  "challengeConfigSection": {
+    "title": "Défis",
+    "intro": "Les joueurs peuvent se défier sur une série avec une mise en points de MMR, répartie selon les chances de chaque camp.",
+    "enabled": "Activer les défis",
+    "formats": "Formats autorisés",
+    "stakes": "Mises autorisées",
+    "stakesHelp": "Tape une mise puis Entrée",
+    "defaultStake": "Mise présélectionnée",
+    "responseDelayHours": "Délai pour accepter (heures)",
+    "durationDays": "Délai pour jouer (jours)",
+    "maxActive": "Défis en cours max. par joueur",
+    "shieldMinGain": "Gain minimum du gagnant (bouclier)",
+    "shieldMinGainHelp": "Gagner un défi rapporte toujours au moins ce nombre de points"
+  },
+  "challengeFormat": {
+    "bo1": "Bo1",
+    "bo3": "Bo3",
+    "bo5": "Bo5"
+  },
   "common": {
     "actions": "Actions",
     "back": "Retour",
@@ -2869,7 +2888,8 @@
     "announcementBodyMax": "Le message ne peut pas dépasser 2000 caractères",
     "announcementTournamentRequired": "Choisis le tournoi concerné",
     "announcementChannelRequired": "Choisis au moins un mode de diffusion",
-    "announcementExpiryPast": "La date de fin doit être dans le futur"
+    "announcementExpiryPast": "La date de fin doit être dans le futur",
+    "challengeDefaultStakeNotAllowed": "La mise par défaut doit faire partie des mises autorisées"
   },
   "rulesFacts": {
     "playerId": "Joueur concerné",

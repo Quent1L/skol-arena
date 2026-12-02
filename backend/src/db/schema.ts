@@ -20,6 +20,10 @@ import {
 } from "drizzle-orm/pg-core";
 import { relations, sql } from "drizzle-orm";
 import type {
+  ChallengeFormat,
+  ChallengeResponse,
+  ChallengeSide,
+  ChallengeStoredStatus,
   SeasonAutomationMode,
   StandingsPointsSource,
   TierScalingMode,
@@ -230,6 +234,8 @@ export const notificationTypeEnum = pgEnum("notification_type", [
   "MATCH_RESULT_CORRECTED",
   "ANNOUNCEMENT",
   "FAIR_PLAY_ALERT",
+  "CHALLENGE_RECEIVED",
+  "CHALLENGE_UPDATED",
 ]);
 
 export const announcementAudienceEnum = pgEnum("announcement_audience", ["all", "tournament"]);
@@ -580,6 +586,9 @@ export const matches = pgTable(
       onDelete: "restrict",
     }),
     winnerSide: varchar("winner_side", { length: 1 }),
+    // Set when the match counts for a challenge series. Whether it actually weighs on the
+    // series (played before the decision and the deadline) is settled by the MMR replay.
+    challengeId: uuid("challenge_id").references((): AnyPgColumn => challenges.id, { onDelete: "set null" }),
     createdBy: uuid("created_by").references(() => appUsers.id, {
       onDelete: "set null",
     }),
@@ -823,6 +832,18 @@ export const rankedSeasonConfigs = pgTable("ranked_season_configs", {
   sourceMmrSeasonId: uuid("source_mmr_season_id").references(() => tournaments.id, {
     onDelete: "set null",
   }),
+  challengeEnabled: boolean("challenge_enabled").notNull().default(false),
+  challengeFormats: text("challenge_formats")
+    .array()
+    .$type<ChallengeFormat[]>()
+    .notNull()
+    .default(["bo1", "bo3", "bo5"]),
+  challengeStakes: integer("challenge_stakes").array().notNull().default([30, 40, 50]),
+  challengeDefaultStake: integer("challenge_default_stake").notNull().default(40),
+  challengeResponseDelayHours: integer("challenge_response_delay_hours").notNull().default(48),
+  challengeDurationDays: integer("challenge_duration_days").notNull().default(14),
+  challengeMaxActive: integer("challenge_max_active").notNull().default(2),
+  challengeShieldMinGain: integer("challenge_shield_min_gain").notNull().default(5),
 });
 
 /**
@@ -900,6 +921,9 @@ export const mmrHistory = pgTable(
     winStreakAfter: integer("win_streak_after").notNull().default(0),
     lossStreakAfter: integer("loss_streak_after").notNull().default(0),
     matchesPlayedAfter: integer("matches_played_after").notNull().default(0),
+    // Part of mmrDelta that comes from a challenge settled on this match (stake, then shield).
+    challengeDelta: integer("challenge_delta").notNull().default(0),
+    shieldDelta: integer("shield_delta").notNull().default(0),
   },
   (table) => [
     unique().on(table.seasonId, table.playerId, table.matchId),
@@ -936,6 +960,88 @@ export const rankTiers = pgTable(
 
 export const mmrAnimationEventTypeEnum = pgEnum("mmr_animation_event_type", ["provisional", "official"]);
 
+// ********************************************************************
+// [Start] Challenges (ranked only)
+// ***************************************************************
+
+export const challenges = pgTable(
+  "challenges",
+  {
+    id: uuid("id").primaryKey().defaultRandom().$defaultFn(newId),
+    tournamentId: uuid("tournament_id")
+      .notNull()
+      .references(() => tournaments.id, { onDelete: "cascade" }),
+    challengerId: uuid("challenger_id")
+      .notNull()
+      .references(() => appUsers.id, { onDelete: "cascade" }),
+    format: text("format").$type<ChallengeFormat>().notNull(),
+    stake: integer("stake").notNull(),
+    // Snapshot of the season's shieldMinGain when the challenge was sent: the terms are known upfront.
+    shieldMinGain: integer("shield_min_gain").notNull(),
+    message: varchar("message", { length: 140 }),
+    // After 'accepted', active / completed / expired is derived from the matches and the deadline.
+    status: text("status").$type<ChallengeStoredStatus>().notNull().default("pending"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    respondBy: timestamp("respond_by", { withTimezone: true }).notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    deadline: timestamp("deadline", { withTimezone: true }),
+    // Monday (app timezone) of the acceptance week: the quota it consumed.
+    quotaWeek: date("quota_week"),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    closedBy: uuid("closed_by").references(() => appUsers.id, { onDelete: "set null" }),
+    // Set once the "challenge expired" notification went out, so the hourly sweep sends it once.
+    expiryNotifiedAt: timestamp("expiry_notified_at", { withTimezone: true }),
+  },
+  (t) => [index("idx_challenges_tournament_status").on(t.tournamentId, t.status, t.createdAt)],
+);
+
+export const challengeParticipants = pgTable(
+  "challenge_participants",
+  {
+    challengeId: uuid("challenge_id")
+      .notNull()
+      .references(() => challenges.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id")
+      .notNull()
+      .references(() => appUsers.id, { onDelete: "cascade" }),
+    // A = the challenger's side.
+    side: varchar("side", { length: 1 }).$type<ChallengeSide>().notNull(),
+    response: text("response").$type<ChallengeResponse>().notNull().default("pending"),
+    respondedAt: timestamp("responded_at", { withTimezone: true }),
+    // An admin when they accepted on the player's behalf.
+    respondedBy: uuid("responded_by").references(() => appUsers.id, { onDelete: "set null" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.challengeId, t.playerId] }),
+    index("idx_challenge_participants_player").on(t.playerId),
+  ],
+);
+
+/**
+ * Cache of what the MMR replay settled for an accepted challenge. Never a source of truth:
+ * every replay rewrites it from the match history.
+ */
+export const challengeResults = pgTable("challenge_results", {
+  challengeId: uuid("challenge_id")
+    .primaryKey()
+    .references(() => challenges.id, { onDelete: "cascade" }),
+  // What side A wins (and B loses) if A takes the series; stakeB the other way round.
+  stakeA: integer("stake_a").notNull(),
+  stakeB: integer("stake_b").notNull(),
+  winProbabilityA: real("win_probability_a").notNull(),
+  winsA: integer("wins_a").notNull().default(0),
+  winsB: integer("wins_b").notNull().default(0),
+  winnerSide: varchar("winner_side", { length: 1 }).$type<ChallengeSide>(),
+  deciderMatchId: uuid("decider_match_id").references(() => matches.id, { onDelete: "set null" }),
+  shieldTotal: integer("shield_total").notNull().default(0),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+// ********************************************************************
+// [End] Challenges
+// ***************************************************************
+
 export const mmrAnimationEvents = pgTable(
   "mmr_animation_events",
   {
@@ -961,6 +1067,9 @@ export const mmrAnimationEvents = pgTable(
     // Full mmrDelta as of the player's last view of this match (0 = never seen).
     // Baseline for displayDelta; advanced to mmrDelta when the event is viewed.
     seenDelta: integer("seen_delta").default(0),
+    // Breakdown of mmrDelta copied from mmr_history: challenge stake and shield, 0 elsewhere.
+    challengeDelta: integer("challenge_delta").notNull().default(0),
+    shieldDelta: integer("shield_delta").notNull().default(0),
     tierBeforeLevel: integer("tier_before_level"),
     tierAfterLevel: integer("tier_after_level"),
     tierBeforeName: text("tier_before_name"),
@@ -1299,6 +1408,8 @@ export const notifications = pgTable(
     announcementId: uuid("announcement_id").references(() => announcements.id, {
       onDelete: "cascade",
     }),
+    // Set on challenge notifications: an invitation stays actionable while its answer is pending.
+    challengeId: uuid("challenge_id").references(() => challenges.id, { onDelete: "cascade" }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .defaultNow()
@@ -1315,6 +1426,7 @@ export const notifications = pgTable(
     index("notifications_user_created_idx").on(t.userId, t.createdAt.desc(), t.id.desc()),
     index("notifications_match_idx").on(t.matchId),
     index("notifications_announcement_idx").on(t.announcementId),
+    index("notifications_challenge_idx").on(t.challengeId),
   ],
 );
 
@@ -1653,6 +1765,10 @@ export const matchesRelations = relations(matches, ({ one, many }) => ({
     fields: [matches.outcomeReasonId],
     references: [outcomeReasons.id],
   }),
+  challenge: one(challenges, {
+    fields: [matches.challengeId],
+    references: [challenges.id],
+  }),
   sides: many(matchSides),
   playerPoints: many(matchPlayerPoints),
   result: one(matchResults, {
@@ -1811,6 +1927,23 @@ export const rankedSeasonConfigsRelations = relations(rankedSeasonConfigs, ({ on
     fields: [rankedSeasonConfigs.tournamentId],
     references: [tournaments.id],
   }),
+}));
+
+export const challengesRelations = relations(challenges, ({ one, many }) => ({
+  tournament: one(tournaments, { fields: [challenges.tournamentId], references: [tournaments.id] }),
+  challenger: one(appUsers, { fields: [challenges.challengerId], references: [appUsers.id] }),
+  participants: many(challengeParticipants),
+  result: one(challengeResults, { fields: [challenges.id], references: [challengeResults.challengeId] }),
+  matches: many(matches),
+}));
+
+export const challengeParticipantsRelations = relations(challengeParticipants, ({ one }) => ({
+  challenge: one(challenges, { fields: [challengeParticipants.challengeId], references: [challenges.id] }),
+  player: one(appUsers, { fields: [challengeParticipants.playerId], references: [appUsers.id] }),
+}));
+
+export const challengeResultsRelations = relations(challengeResults, ({ one }) => ({
+  challenge: one(challenges, { fields: [challengeResults.challengeId], references: [challenges.id] }),
 }));
 
 export const playerMmrRelations = relations(playerMmr, ({ one }) => ({

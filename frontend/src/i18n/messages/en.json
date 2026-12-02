@@ -366,6 +366,25 @@
   "breadcrumbMenu": {
     "home": "Home"
   },
+  "challengeConfigSection": {
+    "title": "Challenges",
+    "intro": "Players can challenge each other to a series with an MMR stake, split according to each side's odds.",
+    "enabled": "Enable challenges",
+    "formats": "Allowed formats",
+    "stakes": "Allowed stakes",
+    "stakesHelp": "Type a stake then press Enter",
+    "defaultStake": "Preselected stake",
+    "responseDelayHours": "Time to accept (hours)",
+    "durationDays": "Time to play (days)",
+    "maxActive": "Max challenges in progress per player",
+    "shieldMinGain": "Winner's minimum gain (shield)",
+    "shieldMinGainHelp": "Winning a challenge always earns at least this many points"
+  },
+  "challengeFormat": {
+    "bo1": "Bo1",
+    "bo3": "Bo3",
+    "bo5": "Bo5"
+  },
   "common": {
     "actions": "Actions",
     "back": "Back",
@@ -2869,7 +2888,8 @@
     "announcementBodyMax": "The message cannot exceed 2000 characters",
     "announcementTournamentRequired": "Choose the tournament to address",
     "announcementChannelRequired": "Choose at least one way to deliver it",
-    "announcementExpiryPast": "The end date must be in the future"
+    "announcementExpiryPast": "The end date must be in the future",
+    "challengeDefaultStakeNotAllowed": "The default stake must be one of the allowed stakes"
   },
   "rulesFacts": {
     "playerId": "Player concerned",

@@ -237,6 +237,8 @@
           </div>
         </section>
 
+        <ChallengeConfigSection v-model:state="state" />
+
         <ScoreConstraintsSection v-model:state="state" />
 
         <ValidationModeSection v-model:state="state" />
@@ -283,6 +285,8 @@ import {
   renderSeasonName,
   SEASON_NUMBER_PLACEHOLDER,
   resolveVoteConfig,
+  CHALLENGE_FORMATS,
+  type ChallengeConfig,
 } from '@skol-arena/shared/types/index'
 import { useRankedService } from '@/composables/ranked/ranked.service'
 import { useFormReferences } from '@/composables/useFormReferences'
@@ -292,6 +296,7 @@ import GeneralInfoSection from '@/components/forms/sections/GeneralInfoSection.v
 import ScoreConstraintsSection from '@/components/forms/sections/ScoreConstraintsSection.vue'
 import ValidationModeSection from '@/components/forms/sections/ValidationModeSection.vue'
 import VoteConfigSection from '@/components/forms/sections/VoteConfigSection.vue'
+import ChallengeConfigSection from '@/components/forms/sections/ChallengeConfigSection.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -454,7 +459,24 @@ const sourceTierOptions = computed(() =>
     }),
 )
 
+/** Mirrors the column defaults of ranked_season_configs. */
+function challengeConfigOf(config: Partial<ChallengeConfig> | null | undefined): ChallengeConfig {
+  return {
+    challengeEnabled: config?.challengeEnabled ?? false,
+    challengeFormats: [...(config?.challengeFormats ?? CHALLENGE_FORMATS)],
+    challengeStakes: [...(config?.challengeStakes ?? [30, 40, 50])],
+    challengeDefaultStake: config?.challengeDefaultStake ?? 40,
+    challengeResponseDelayHours: config?.challengeResponseDelayHours ?? 48,
+    challengeDurationDays: config?.challengeDurationDays ?? 14,
+    challengeMaxActive: config?.challengeMaxActive ?? 2,
+    challengeShieldMinGain: config?.challengeShieldMinGain ?? 5,
+  }
+}
+
 const fieldLabels: Record<string, string> = {
+  challengeStakes: t('challengeConfigSection.stakes'),
+  challengeDefaultStake: t('challengeConfigSection.defaultStake'),
+  challengeFormats: t('challengeConfigSection.formats'),
   name: t('rankedSeasonFormView.fieldName'),
   disciplineId: t('rankedSeasonFormView.fieldDisciplineId'),
   startDate: t('rankedSeasonFormView.fieldStartDate'),
@@ -545,6 +567,7 @@ onMounted(async () => {
         sourceTierSeasonId: s.rankedConfig?.sourceTierSeasonId ?? null,
         tierScalingMode: s.rankedConfig?.tierScalingMode ?? 'keep',
         sourceMmrSeasonId: s.rankedConfig?.sourceMmrSeasonId ?? null,
+        ...challengeConfigOf(s.rankedConfig),
         validationMode: (s.validationMode ?? 'strict') as 'none' | 'auto' | 'strict' | 'admin',
         validationTimerHours: s.validationTimerHours ?? null,
         voteConfig: resolveVoteConfig(s.voteConfig),
@@ -581,6 +604,7 @@ onMounted(async () => {
       sourceMmrSeasonId: null,
       tierScalingMode: 'keep',
       allowAsymmetricMatches: false,
+      ...challengeConfigOf(null),
       scoreEnabled: true,
       allowDraw: true,
       validationMode: 'strict',

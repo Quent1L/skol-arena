@@ -27,6 +27,7 @@ import {
   sideOutcome,
 } from "@skol-arena/shared/types/index";
 import type {
+  ChallengeConfig,
   CreateRankedSeasonInput,
   UpdateRankedSeasonInput,
   CreateRankTierInput,
@@ -389,6 +390,26 @@ function currentSeasonValue(season: SeasonWithConfig, field: string): unknown {
   }
 }
 
+const CHALLENGE_CONFIG_KEYS = [
+  "challengeEnabled",
+  "challengeFormats",
+  "challengeStakes",
+  "challengeDefaultStake",
+  "challengeResponseDelayHours",
+  "challengeDurationDays",
+  "challengeMaxActive",
+  "challengeShieldMinGain",
+] as const satisfies readonly (keyof ChallengeConfig)[];
+
+/** The challenge settings an input carries. They never change what a past match was worth. */
+function pickChallengeConfig(input: Partial<ChallengeConfig>): Partial<ChallengeConfig> {
+  const picked: Record<string, unknown> = {};
+  for (const key of CHALLENGE_CONFIG_KEYS) {
+    if (input[key] !== undefined) picked[key] = input[key];
+  }
+  return picked as Partial<ChallengeConfig>;
+}
+
 /** `null` and `undefined` both mean "not set" across the form, the API and the row. */
 function isSameSeasonValue(submitted: unknown, current: unknown): boolean {
   if (submitted == null && current == null) return true;
@@ -452,6 +473,7 @@ export class RankedSeasonService {
         sourceTierSeasonId: input.sourceTierSeasonId ?? null,
         tierScalingMode: input.tierScalingMode ?? "keep",
         sourceMmrSeasonId: input.sourceMmrSeasonId ?? null,
+        ...pickChallengeConfig(input),
       },
     );
 
@@ -763,6 +785,16 @@ export class RankedSeasonService {
     });
   }
 
+  /** The form sends only changed fields, so a new default stake is checked against the stored stakes. */
+  private async assertDefaultStakeAllowed(id: string, update: Partial<ChallengeConfig>): Promise<void> {
+    const current = await rankedSeasonRepository.getConfigByTournamentId(id);
+    const stakes = update.challengeStakes ?? current?.challengeStakes ?? [];
+    const defaultStake = update.challengeDefaultStake ?? current?.challengeDefaultStake;
+    if (defaultStake === undefined || !stakes.includes(defaultStake)) {
+      throw new BadRequestError(ErrorCode.CHALLENGE_DEFAULT_STAKE_NOT_ALLOWED);
+    }
+  }
+
   /** @returns whether the change alters what past matches were worth. */
   private async applyConfigUpdate(id: string, input: UpdateRankedSeasonInput): Promise<boolean> {
     const configUpdate: Record<string, unknown> = {};
@@ -775,6 +807,11 @@ export class RankedSeasonService {
     if (input.sourceTierSeasonId !== undefined) configUpdate.sourceTierSeasonId = input.sourceTierSeasonId;
     if (input.tierScalingMode !== undefined) configUpdate.tierScalingMode = input.tierScalingMode;
     if (input.sourceMmrSeasonId !== undefined) configUpdate.sourceMmrSeasonId = input.sourceMmrSeasonId;
+    const challengeUpdate = pickChallengeConfig(input);
+    if (challengeUpdate.challengeStakes || challengeUpdate.challengeDefaultStake !== undefined) {
+      await this.assertDefaultStakeAllowed(id, challengeUpdate);
+    }
+    Object.assign(configUpdate, challengeUpdate);
 
     if (Object.keys(configUpdate).length === 0) return false;
 

@@ -194,6 +194,17 @@ export class RankedSeasonRolloverService {
       sourceMmrSeasonId: automation.carryMmr ? season.id : null,
       sourceTierSeasonId: automation.carryTiers ? season.id : null,
       tierScalingMode: automation.tierScalingMode,
+      // The next season keeps the same challenge rules.
+      ...(config && {
+        challengeEnabled: config.challengeEnabled,
+        challengeFormats: config.challengeFormats,
+        challengeStakes: config.challengeStakes,
+        challengeDefaultStake: config.challengeDefaultStake,
+        challengeResponseDelayHours: config.challengeResponseDelayHours,
+        challengeDurationDays: config.challengeDurationDays,
+        challengeMaxActive: config.challengeMaxActive,
+        challengeShieldMinGain: config.challengeShieldMinGain,
+      }),
       ...(voteConfig && { voteConfig }),
     };
   }

@@ -1,5 +1,6 @@
 import { eq, and, inArray, asc, isNull, sql, count } from "drizzle-orm";
 import type {
+  ChallengeConfig,
   CreateRankTierInput,
   UpdateRankTierInput,
   TierScalingMode,
@@ -63,7 +64,7 @@ export interface CreateRankedSeasonData {
   createdBy: string;
 }
 
-export interface CreateRankedConfigData {
+interface CreateRankedConfigBase {
   baseMmr: number;
   kFactor: number;
   placementMatches: number;
@@ -74,6 +75,8 @@ export interface CreateRankedConfigData {
   tierScalingMode?: TierScalingMode;
   sourceMmrSeasonId?: string | null;
 }
+
+export type CreateRankedConfigData = CreateRankedConfigBase & Partial<ChallengeConfig>;
 
 export interface InsertRankTierData {
   level: number;
@@ -86,7 +89,7 @@ export interface InsertRankTierData {
   iconClass?: string | null;
 }
 
-export interface UpdateRankedConfigData {
+interface UpdateRankedConfigBase {
   baseMmr?: number;
   kFactor?: number;
   placementMatches?: number;
@@ -97,6 +100,8 @@ export interface UpdateRankedConfigData {
   tierScalingMode?: TierScalingMode;
   sourceMmrSeasonId?: string | null;
 }
+
+export type UpdateRankedConfigData = UpdateRankedConfigBase & Partial<ChallengeConfig>;
 
 export class RankedSeasonRepository {
   async create(tournamentData: CreateRankedSeasonData, configData: CreateRankedConfigData) {

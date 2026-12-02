@@ -13,6 +13,12 @@ import {
   scoreRangeError,
   maxSidesPerMatchSchema,
 } from "./season-form";
+import {
+  challengeConfigInputFields,
+  challengeConfigOutputFields,
+  defaultStakeError,
+  defaultStakePredicate,
+} from "./challenge";
 
 // ============================================
 // Types and interfaces for Ranked mode
@@ -51,6 +57,7 @@ export const rankedSeasonConfigSchema = z
     tierScalingMode: z.enum(["keep", "percentile"]),
     /** Season the MMR is carried over from. Null = last finished season. */
     sourceMmrSeasonId: z.string().nullish(),
+    ...challengeConfigOutputFields,
   })
   .meta({ id: "RankedSeasonConfig" });
 
@@ -469,6 +476,7 @@ const rankedSeasonExtraFields = {
   sourceTierSeasonId: z.uuid().nullable().optional(),
   tierScalingMode: z.enum(["keep", "percentile"]),
   sourceMmrSeasonId: z.uuid().nullable().optional(),
+  ...challengeConfigInputFields,
 };
 
 export const baseRankedSeasonFormSchema = baseSeasonFormSchema.extend(rankedSeasonExtraFields);
@@ -483,14 +491,17 @@ export const baseRankedSeasonUpdateFormSchema = baseSeasonUpdateFormSchema.exten
   sourceTierSeasonId: z.uuid().nullable().optional(),
   tierScalingMode: z.enum(["keep", "percentile"]).optional(),
   sourceMmrSeasonId: z.uuid().nullable().optional(),
+  ...challengeConfigInputFields,
 });
 
 export const createRankedSeasonFormSchema = baseRankedSeasonFormSchema
+  .refine(defaultStakePredicate, defaultStakeError)
   .refine(dateRangePredicate, dateRangeError)
   .refine(teamSizePredicate, teamSizeError)
   .refine(scoreRangePredicate, scoreRangeError);
 
 export const updateRankedSeasonFormSchema = baseRankedSeasonUpdateFormSchema
+  .refine(defaultStakePredicate, defaultStakeError)
   .refine(dateRangePredicate, dateRangeError)
   .refine(teamSizePredicate, teamSizeError)
   .refine(scoreRangePredicate, scoreRangeError);
@@ -534,6 +545,7 @@ export const createRankedSeasonSchema = z
     validationTimerHours: z.number().int().min(1).max(168).nullable().optional(),
     voteConfig: voteConfigInputSchema.optional(),
   })
+  .refine(defaultStakePredicate, defaultStakeError)
   .refine(dateRangePredicate, dateRangeError)
   .refine(teamSizePredicate, teamSizeError)
   .refine(scoreRangePredicate, scoreRangeError);
@@ -568,10 +580,12 @@ export const updateRankedSeasonSchema = z
     sourceTierSeasonId: z.uuid().nullable().optional(),
     tierScalingMode: z.enum(["keep", "percentile"]).optional(),
     sourceMmrSeasonId: z.uuid().nullable().optional(),
+    ...challengeConfigInputFields,
     validationMode: validationModeSchema.optional(),
     validationTimerHours: z.number().int().min(1).max(168).nullable().optional(),
     voteConfig: voteConfigInputSchema.optional(),
   })
+  .refine(defaultStakePredicate, defaultStakeError)
   .refine(teamSizePredicate, teamSizeError);
 
 // ============================================
