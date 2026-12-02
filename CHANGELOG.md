@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.6.1](https://github.com/Quent1L/skol-arena/compare/2.6.0...2.6.1) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **deps:** bump prosemirror overrides past the paste XSS ([a4ec56e](https://github.com/Quent1L/skol-arena/commit/a4ec56e28996b1e4d8845ca74d28473e5a169a8b))
+* **match:** reveal match page panels top to bottom ([864990c](https://github.com/Quent1L/skol-arena/commit/864990c428a049987d80dd756d7dcefa9d541a0c))
+* **ui:** let components drop the global focus outline ([51bcbc7](https://github.com/Quent1L/skol-arena/commit/51bcbc70a252c7777c925eb6213fe03fca879ee3))
+* **votes:** count the players of the week on the calendar week ([745cab6](https://github.com/Quent1L/skol-arena/commit/745cab6e89cb948b7d51dae343b94e1561604684))
+
 ## [2.6.0](https://github.com/Quent1L/skol-arena/compare/2.5.0...2.6.0) (2026-11-22)
 
 ### ✨ New Features
