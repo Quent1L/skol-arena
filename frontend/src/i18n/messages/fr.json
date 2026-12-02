@@ -460,7 +460,8 @@
         "title": "Accepter à sa place ?",
         "message": "Accepte pour {name} uniquement si le défi a été convenu de vive voix. L'action est journalisée et {name} est notifié."
       }
-    }
+    },
+    "matchNotCounted": "Ne compte pas pour le défi"
   },
   "challengeFormat": {
     "bo1": "Bo1",

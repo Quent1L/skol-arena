@@ -460,7 +460,8 @@
         "title": "Accept on their behalf?",
         "message": "Only accept for {name} if the challenge was agreed in person. The action is logged and {name} is notified."
       }
-    }
+    },
+    "matchNotCounted": "Does not count for the challenge"
   },
   "challengeFormat": {
     "bo1": "Bo1",

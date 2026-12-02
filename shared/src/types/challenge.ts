@@ -125,7 +125,10 @@ export type CreateChallengeInput = z.infer<typeof createChallengeSchema>;
 
 export const challengeEligibilityQuerySchema = z.object({
   /** Comma-separated player ids. Left out, only the challenger's own blockers are checked. */
-  opponents: z.string().optional(),
+  opponents: z
+    .string()
+    .regex(/^[0-9a-f-]{36}(,[0-9a-f-]{36}){0,1}$/i)
+    .optional(),
   partner: z.uuid().optional(),
 });
 

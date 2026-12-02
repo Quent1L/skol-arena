@@ -122,9 +122,18 @@
             </div>
 
             <ChallengeButton
-              v-if="props.canChallenge && player.player && player.player.id !== props.currentUserId"
+              v-if="
+                props.canChallenge &&
+                props.tournamentId &&
+                player.player &&
+                player.player.id !== props.currentUserId
+              "
               compact
-              :player="{ id: player.player.id, displayName: player.player.displayName }"
+              :player="{
+                id: player.player.id,
+                displayName: player.player.displayName,
+                tournamentId: props.tournamentId,
+              }"
             />
 
             <!-- LP / MMR + streak. Streaks describe the player's state right now, so

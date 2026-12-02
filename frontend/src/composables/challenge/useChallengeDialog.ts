@@ -3,6 +3,8 @@ import { ref } from 'vue'
 export interface ChallengeTarget {
   id: string
   displayName: string
+  /** The season challenged in: a kept-alive page of another season must not open it. */
+  tournamentId: string
 }
 
 // One challenge dialog per page, opened from wherever a "Challenge" button sits.

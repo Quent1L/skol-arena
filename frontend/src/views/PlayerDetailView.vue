@@ -68,8 +68,12 @@
         </div>
         <div class="ml-auto shrink-0 flex items-center gap-2">
           <ChallengeButton
-            v-if="canChallenge && player"
-            :player="{ id: player.id, displayName: player.displayName }"
+            v-if="canChallenge && player && challengeSeasonId"
+            :player="{
+              id: player.id,
+              displayName: player.displayName,
+              tournamentId: challengeSeasonId,
+            }"
             :blockers="challengeSummary?.blockers"
           />
           <div v-if="canCompare" class="hidden md:block">

@@ -1,6 +1,6 @@
 <template>
   <CreateChallengeModal
-    v-if="target && currentUserId"
+    v-if="target && target.tournamentId === tournamentId && currentUserId"
     :open="!!target"
     :tournament-id="tournamentId"
     :opponent-id="target.id"

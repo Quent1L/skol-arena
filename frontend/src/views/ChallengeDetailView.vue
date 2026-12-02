@@ -227,9 +227,22 @@ function responseClass(response: ChallengeParticipant['response']): string {
   return response === 'declined' ? 'text-red-400' : 'text-amber-400'
 }
 
+/** Played inside the window and no later than the decider: what the replay counted. */
+function countsForSeries(m: ChallengeDetail['matches'][number]): boolean {
+  const c = challenge.value!
+  const at = new Date(m.playedAt).getTime()
+  const end = c.decidedAt ?? c.deadline
+  return (
+    !!c.acceptedAt &&
+    at >= new Date(c.acceptedAt).getTime() &&
+    (!end || at <= new Date(end).getTime())
+  )
+}
+
 function matchOutcome(m: ChallengeDetail['matches'][number]): string {
   if (m.status === 'cancelled') return t('challengeDetailView.matchCancelled')
-  if (!m.winnerSide) return t('challengeDetailView.matchPending')
+  if (m.status !== 'finalized' || !m.winnerSide) return t('challengeDetailView.matchPending')
+  if (!countsForSeries(m)) return t('challengeDetailView.matchNotCounted')
   const winners = challenge.value!.participants.filter((p) => p.side === m.winnerSide)
   return t('challengeDetailView.matchWonBy', {
     names: winners.map((p) => p.displayName).join(' / '),

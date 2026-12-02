@@ -176,6 +176,7 @@
       v-model:challenge-id="challengeIdModel"
       :tournament-id="tournamentId"
       :sides="sidesModel"
+      :played-at="playedAt ?? null"
     />
 
     <div v-if="validationMessages.length > 0" class="flex flex-col gap-2">
@@ -254,6 +255,8 @@ interface Props {
   teams?: ClientTeam[]
   /** Offer "counts for the challenge": a new match only, an edit cannot change it. */
   allowChallengeLink?: boolean
+  /** Match date, for the challenge window. */
+  playedAt?: Date | null
 }
 
 interface Emits {

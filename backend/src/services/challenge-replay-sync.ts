@@ -10,7 +10,9 @@ const sameResult = (a: LedgerResult, b: Partial<LedgerResult> | undefined) =>
   a.winsB === b.winsB &&
   a.winnerSide === b.winnerSide &&
   a.shieldTotal === b.shieldTotal &&
-  a.deciderMatchId === b.deciderMatchId;
+  a.deciderMatchId === b.deciderMatchId &&
+  Math.abs(a.winProbabilityA - (b.winProbabilityA ?? -1)) < 1e-6 &&
+  (a.decidedAt?.getTime() ?? null) === (b.decidedAt?.getTime() ?? null);
 
 /**
  * Writes what a replay settled into the challenge_results cache. A series the replay has just

@@ -51,7 +51,7 @@ function mountBoard(props: Record<string, unknown> = {}) {
 
 describe('RankedLeaderboard', () => {
   it("offers a challenge on the other players' rows, not on mine, only when allowed", () => {
-    const allowed = mountBoard({ canChallenge: true, currentUserId: 'u1' })
+    const allowed = mountBoard({ canChallenge: true, currentUserId: 'u1', tournamentId: 't1' })
     expect(allowed.findAll('[data-test="challenge-button"]')).toHaveLength(1)
     expect(
       mountBoard({ currentUserId: 'u1' }).findAll('[data-test="challenge-button"]'),

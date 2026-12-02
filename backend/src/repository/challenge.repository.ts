@@ -10,6 +10,8 @@ import {
   matches,
   matchSides,
   playerMmr,
+  rankedSeasonConfigs,
+  seasonMmrSeeds,
   tournamentEntryPlayers,
   tournamentParticipants,
 } from "../db/schema";
@@ -199,12 +201,30 @@ export const challengeRepository = {
     return new Set(rows.map((r) => r.userId));
   },
 
+  /**
+   * Each player's MMR now; a player who has not played yet holds their entry MMR (the
+   * carried-over seed, else the season's base), exactly as the replay prices them.
+   */
   async getCurrentMmrs(ex: Executor, seasonId: string, playerIds: string[]): Promise<Map<string, number>> {
+    if (playerIds.length === 0) return new Map();
     const rows = await ex
       .select({ playerId: playerMmr.playerId, mmr: playerMmr.currentMmr })
       .from(playerMmr)
       .where(and(eq(playerMmr.seasonId, seasonId), inArray(playerMmr.playerId, playerIds)));
-    return new Map(rows.map((r) => [r.playerId, r.mmr]));
+    const mmrs = new Map(rows.map((r) => [r.playerId, r.mmr]));
+    const missing = playerIds.filter((id) => !mmrs.has(id));
+    if (missing.length === 0) return mmrs;
+    const seeds = await ex
+      .select({ playerId: seasonMmrSeeds.playerId, mmr: seasonMmrSeeds.seedMmr })
+      .from(seasonMmrSeeds)
+      .where(and(eq(seasonMmrSeeds.seasonId, seasonId), inArray(seasonMmrSeeds.playerId, missing)));
+    const [config] = await ex
+      .select({ baseMmr: rankedSeasonConfigs.baseMmr })
+      .from(rankedSeasonConfigs)
+      .where(eq(rankedSeasonConfigs.tournamentId, seasonId));
+    const seedOf = new Map(seeds.map((r) => [r.playerId, r.mmr]));
+    for (const id of missing) mmrs.set(id, seedOf.get(id) ?? config?.baseMmr ?? 1000);
+    return mmrs;
   },
 
   async setResponse(tx: Tx, challengeId: string, playerId: string, response: ChallengeResponse, by: string | null) {
@@ -331,6 +351,9 @@ export const challengeRepository = {
           lte(challenges.deadline, now),
           isNull(challengeResults.winnerSide),
           isNull(challenges.expiryNotifiedAt),
+          // A match played before the deadline may still decide the series once validated.
+          sql`not exists (select 1 from matches m where m.challenge_id = ${challenges.id}
+            and m.played_at <= ${challenges.deadline} and m.status not in ('finalized', 'cancelled'))`,
         ),
       );
     return rows.map((r) => r.challenge);

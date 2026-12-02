@@ -10,6 +10,7 @@ import { challengeService } from "../../challenge.service";
 import {
   appUsers,
   challenges,
+  matches,
   notifications,
   playerMmr,
   rankedSeasonConfigs,
@@ -174,6 +175,37 @@ describe("Challenge lifecycle (integration)", () => {
     await expect(linkable([[ann], [bob]], before)).rejects.toMatchObject({ code: "CHALLENGE_MATCH_MISMATCH" });
     const after = new Date(accepted.deadline!.getTime() + 60_000);
     await expect(linkable([[ann], [bob]], after, false)).rejects.toMatchObject({ code: "CHALLENGE_MATCH_MISMATCH" });
+  });
+
+  it("prices a player who has not played yet at the season's base MMR, not 0", async () => {
+    const fred = await createPlayer("Fred");
+    await testDb.insert(tournamentParticipants).values({ tournamentId: seasonId, userId: fred });
+    const { terms } = await challengeService.getEligibility(seasonId, ann, [fred]);
+    // Ann 1200 vs Fred at baseMmr 1000: the spec's 76% favourite, 6 / 34 over a Bo3 of 40.
+    expect(terms.find((x) => x.format === "bo3" && x.stake === 40)).toMatchObject({ stakeA: 6, stakeB: 34 });
+  });
+
+  it("does not announce an expired series while a match played in time awaits validation", async () => {
+    const sent = await send(ann, [bob]);
+    await challengeService.accept(sent.id, bob);
+    const [m] = await testDb
+      .insert(matches)
+      .values({ tournamentId: seasonId, status: "reported", playedAt: new Date(), challengeId: sent.id })
+      .returning();
+    await testDb
+      .update(challenges)
+      .set({ deadline: new Date(Date.now() + 1000) })
+      .where(eq(challenges.id, sent.id));
+    const later = new Date(Date.now() + 60_000);
+
+    await challengeService.sweep(later);
+    let [row] = await testDb.select().from(challenges).where(eq(challenges.id, sent.id));
+    expect(row.expiryNotifiedAt).toBeNull();
+
+    await testDb.update(matches).set({ status: "cancelled" }).where(eq(matches.id, m.id));
+    await challengeService.sweep(later);
+    [row] = await testDb.select().from(challenges).where(eq(challenges.id, sent.id));
+    expect(row.expiryNotifiedAt).not.toBeNull();
   });
 
   it("lists invitations to answer, ongoing and finished challenges", async () => {

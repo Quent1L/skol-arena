@@ -427,6 +427,11 @@ function assertTeamSizeRange(season: SeasonWithConfig, input: UpdateRankedSeason
 export class RankedSeasonService {
   async createSeason(input: CreateRankedSeasonInput, createdBy: string) {
     await this.assertCanManage(createdBy);
+    // Without a default stake the column default (40) applies: it must be an allowed stake too.
+    const stakes = input.challengeStakes;
+    if (stakes && !stakes.includes(input.challengeDefaultStake ?? 40)) {
+      throw new BadRequestError(ErrorCode.CHALLENGE_DEFAULT_STAKE_NOT_ALLOWED);
+    }
     return await this.runCreateSeason(input, createdBy);
   }
 

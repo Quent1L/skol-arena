@@ -124,6 +124,7 @@
             v-model:rank-per-side="formState.rankPerSide"
             v-model:linked-challenge-id="formState.challengeId"
             :allow-challenge-link="!isEditMode"
+            :played-at="formState.playedAt"
             :tournament-id="props.tournamentId"
             :player-names="playersMap"
             :teams="teams"
