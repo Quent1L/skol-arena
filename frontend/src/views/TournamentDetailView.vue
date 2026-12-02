@@ -122,6 +122,7 @@
                 "
               >
                 {{ tab.label }}
+                <UBadge v-if="tab.badge" color="error" size="sm" :label="String(tab.badge)" />
               </button>
               <div
                 class="absolute bottom-0 h-0.5 bg-primary-600 dark:bg-primary-400 transition-all duration-300 ease-out"
@@ -189,6 +190,13 @@
 
     <RewindLauncher v-model:open="showRewind" :season-id="tournamentId" />
 
+    <ChallengeDialogHost
+      v-if="store.canChallenge"
+      :tournament-id="tournamentId"
+      :current-user-id="store.appUser?.id"
+      :allow-doubles="(store.tournament?.maxTeamSize ?? 1) >= 2"
+    />
+
     <TournamentAnnouncementsModal
       v-if="store.canManageTournament"
       v-model:open="store.announcementsOpen"
@@ -254,6 +262,9 @@ const BadgeRevealAnimation = defineAsyncComponent(
   () => import('@/components/ranked/BadgeRevealAnimation.vue'),
 )
 const RewindLauncher = defineAsyncComponent(() => import('@/components/rewind/RewindLauncher.vue'))
+const ChallengeDialogHost = defineAsyncComponent(
+  () => import('@/components/challenge/ChallengeDialogHost.vue'),
+)
 import { useRewindService } from '@/composables/ranked/rewind.service'
 
 // Kept alive behind a match or a player page (AppWrapper's <KeepAlive>).
@@ -327,7 +338,11 @@ const visibleTabs = computed(() => {
   if (mode === 'ranked')
     tabs.push({ value: 'standings', label: t('tournamentDetailView.tabs.standings') })
   tabs.push(
-    { value: 'matches', label: t('tournamentDetailView.tabs.matches') },
+    {
+      value: 'matches',
+      label: t('tournamentDetailView.tabs.matches'),
+      badge: store.challengeSummary?.toAnswerCount || undefined,
+    },
     { value: 'stats', label: t('tournamentDetailView.tabs.stats') },
   )
   return tabs

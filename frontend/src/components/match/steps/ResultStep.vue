@@ -171,6 +171,13 @@
       </div>
     </div>
 
+    <ChallengeLinkCheckbox
+      v-if="isRanked && allowChallengeLink"
+      v-model:challenge-id="challengeIdModel"
+      :tournament-id="tournamentId"
+      :sides="sidesModel"
+    />
+
     <div v-if="validationMessages.length > 0" class="flex flex-col gap-2">
       <UAlert
         v-for="msg in validationMessages"
@@ -207,6 +214,7 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import RankingInput from '@/components/match/steps/RankingInput.vue'
+import ChallengeLinkCheckbox from '@/components/challenge/ChallengeLinkCheckbox.vue'
 import { firstPlaceCount, isCompleteRanking, type RankMap } from '@/composables/match/match-ranking'
 import { outcomeTypeApi } from '@/composables/outcome-type.api'
 import { outcomeReasonApi } from '@/composables/outcome-reason.api'
@@ -244,6 +252,8 @@ interface Props {
   standings?: PlayerStandings | null
   /** Static team mode: sides carry a `teamId`, names and members come from here. */
   teams?: ClientTeam[]
+  /** Offer "counts for the challenge": a new match only, an edit cannot change it. */
+  allowChallengeLink?: boolean
 }
 
 interface Emits {
@@ -260,6 +270,8 @@ const winnerModel = defineModel<number | null>('winner', { default: null })
 const outcomeTypeIdModel = defineModel<string | null>('outcomeTypeId', { default: null })
 const outcomeReasonIdModel = defineModel<string | null>('outcomeReasonId', { default: null })
 const scorePerSideModel = defineModel<Record<number, number>>('scorePerSide', { required: true })
+/** The challenge the match counts for; undefined until a matching challenge is found. */
+const challengeIdModel = defineModel<string | null | undefined>('linkedChallengeId')
 /** Placement of each side; only read with three sides or more. */
 const rankPerSideModel = defineModel<RankMap>('rankPerSide', { default: () => ({}) })
 

@@ -27,6 +27,7 @@
       :show-mode-toggle="store.tournament!.validationMode !== 'none'"
       :show-season-stats="store.tournament!.status === 'finished'"
       :tournament-id="store.tournamentId"
+      :can-challenge="store.canChallenge"
       @load-provisional="store.loadProvisionalLeaderboard()"
       @load-season-stats="store.loadSeasonMmrLeaderboard()"
     />

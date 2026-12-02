@@ -1,0 +1,42 @@
+<template>
+  <div class="relative flex min-w-0 flex-1 flex-col items-center gap-1">
+    <div v-if="isWinner" class="absolute -top-6 left-1/2 -translate-x-1/2">
+      <i class="fa fa-trophy shrink-0 text-xs text-yellow-500"></i>
+    </div>
+    <PlayerAvatarStack :players="players" size="md" />
+    <span
+      v-for="player in players"
+      :key="player.id"
+      class="font-label max-w-full min-w-0 truncate text-center font-semibold tracking-tight text-highlighted"
+      >{{ player.displayName }}</span
+    >
+    <span class="font-headline text-xs font-black tabular-nums" data-test="challenge-side-stakes">
+      <template v-if="applied !== null">
+        <span :class="applied >= 0 ? 'text-emerald-400' : 'text-red-400'">{{
+          formatSigned(applied)
+        }}</span>
+      </template>
+      <template v-else-if="showStakes">
+        <span class="text-emerald-400">{{ formatSigned(stakes.win) }}</span>
+        <span class="text-muted"> / </span>
+        <span class="text-red-400">{{ formatSigned(-stakes.lose) }}</span>
+      </template>
+    </span>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { ChallengeSide, ClientChallenge } from '@skol-arena/shared/types/index'
+import PlayerAvatarStack from '@/components/PlayerAvatarStack.vue'
+import { appliedStake, formatSigned, playersOf, sideStakes } from '@/utils/challenge-display'
+
+const props = defineProps<{ challenge: ClientChallenge; side: ChallengeSide }>()
+
+const players = computed(() => playersOf(props.challenge, props.side))
+const stakes = computed(() => sideStakes(props.challenge, props.side))
+const applied = computed(() => appliedStake(props.challenge, props.side))
+const isWinner = computed(() => props.challenge.winnerSide === props.side)
+// An expired challenge settled nothing: no amount to show.
+const showStakes = computed(() => ['pending', 'active'].includes(props.challenge.status))
+</script>

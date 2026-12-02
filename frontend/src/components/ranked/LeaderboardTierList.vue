@@ -121,6 +121,12 @@
               </div>
             </div>
 
+            <ChallengeButton
+              v-if="props.canChallenge && player.player && player.player.id !== props.currentUserId"
+              compact
+              :player="{ id: player.player.id, displayName: player.player.displayName }"
+            />
+
             <!-- LP / MMR + streak. Streaks describe the player's state right now, so
                  they are meaningless next to a season-wide aggregate. -->
             <div class="text-right shrink-0">
@@ -183,6 +189,7 @@ import { useServerLabels } from '@/i18n/serverLabels'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import PlacementPlayersList from '@/components/ranked/PlacementPlayersList.vue'
 import InactivePlayersList from '@/components/ranked/InactivePlayersList.vue'
+import ChallengeButton from '@/components/challenge/ChallengeButton.vue'
 import RecentFormBadges from '@/components/player/RecentFormBadges.vue'
 import {
   TIER_BAR_CLASS as TIER_BAR,
@@ -206,6 +213,8 @@ const props = defineProps<{
   isRecalculating?: boolean
   /** Matches needed to be ranked. 0 disables the placement section entirely. */
   placementMatches?: number
+  /** Show a "Challenge" button on the other players' rows. */
+  canChallenge?: boolean
 }>()
 
 const isSeasonMode = computed(() => props.metric !== 'current')

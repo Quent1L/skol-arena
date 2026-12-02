@@ -101,7 +101,7 @@ export const challengeService = {
     const season = await requireSeason(tournamentId);
     const sides = { A: partnerId ? [userId, partnerId] : [userId], B: opponentIds };
     const blockers = await findBlockers(db, season, sides, new Date(), { challengerId: userId });
-    return { blockers, terms: await this.priceAll(season, sides) };
+    return { blockers, terms: await this.priceAll(season, sides), defaultStake: season.config.challengeDefaultStake };
   },
 
   /** Every allowed format x stake, priced on current MMR (spec §9.2). */

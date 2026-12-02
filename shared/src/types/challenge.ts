@@ -167,6 +167,8 @@ export const challengeEligibilitySchema = z
     blockers: z.array(z.object({ blocker: challengeBlockerSchema, playerIds: z.array(z.string()) })),
     /** Terms for every allowed format and stake, priced on current MMR. Empty without opponents. */
     terms: z.array(challengeTermsSchema),
+    /** The season's preselected stake. */
+    defaultStake: z.number().int(),
   })
   .meta({ id: "ChallengeEligibility" });
 export type ChallengeEligibility = z.infer<typeof challengeEligibilitySchema>;

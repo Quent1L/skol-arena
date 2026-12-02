@@ -366,6 +366,46 @@
   "breadcrumbMenu": {
     "home": "Home"
   },
+  "challengeActions": {
+    "accept": "Accept",
+    "decline": "Decline",
+    "withdraw": "Withdraw the challenge",
+    "cancel": "Cancel the challenge",
+    "done": {
+      "accept": "Challenge accepted",
+      "decline": "Challenge declined",
+      "withdraw": "Challenge withdrawn",
+      "cancel": "Challenge cancelled",
+      "create": "Challenge sent"
+    }
+  },
+  "challengeBlocker": {
+    "disabled": "Challenges are not enabled",
+    "uneven_sides": "Two equal sides of 1 or 2 players are needed",
+    "not_participant": "A player does not take part in the season",
+    "in_placement": "In placement",
+    "quota_used": "This week's challenge already used",
+    "too_many_active": "Too many challenges in progress",
+    "duplicate": "A challenge between these sides already exists",
+    "pending_sent": "A sent challenge is already waiting for an answer"
+  },
+  "challengeButton": {
+    "label": "Challenge"
+  },
+  "challengeCard": {
+    "header": "Challenge · {format} · stake {stake}",
+    "pendingBadge": "Pending",
+    "footer": {
+      "pending": "Pending · {answered}/{total} answers · expires in {left}",
+      "active": "{score} · {left} left",
+      "completed": "Over {score} · {date}",
+      "expired": "Expired {score} · nothing at stake"
+    },
+    "left": {
+      "days": "{n} d",
+      "hours": "{n} h"
+    }
+  },
   "challengeConfigSection": {
     "title": "Challenges",
     "intro": "Players can challenge each other to a series with an MMR stake, split according to each side's odds.",
@@ -385,10 +425,85 @@
     "lost": "Challenge lost",
     "shield": "Shield"
   },
+  "challengeDetailView": {
+    "back": "Challenges",
+    "odds": "Your odds",
+    "shield": "Shield",
+    "shieldValue": "Winning earns at least {n} points",
+    "shieldApplied": "Shield applied",
+    "matchesCountNormally": "Every match of the series also counts as usual.",
+    "participants": "Participants",
+    "challenger": "challenger",
+    "acceptFor": "Accept for them",
+    "series": "Matches of the series",
+    "respondBy": "Time to accept",
+    "deadline": "Deadline",
+    "acceptedByAdmin": "Accepted by {name}, admin",
+    "response": {
+      "pending": "Pending",
+      "accepted": "Accepted",
+      "declined": "Declined"
+    },
+    "matchCancelled": "Cancelled",
+    "matchPending": "Awaiting validation",
+    "matchWonBy": "Won by {names}",
+    "confirm": {
+      "withdraw": {
+        "title": "Withdraw the challenge?",
+        "message": "The challenge will be cancelled for every participant."
+      },
+      "cancel": {
+        "title": "Cancel the challenge?",
+        "message": "No match was played: the challenge is cancelled and everyone gets this week's challenge back."
+      },
+      "acceptFor": {
+        "title": "Accept on their behalf?",
+        "message": "Only accept for {name} if the challenge was agreed in person. The action is logged and {name} is notified."
+      }
+    }
+  },
   "challengeFormat": {
     "bo1": "Bo1",
     "bo3": "Bo3",
     "bo5": "Bo5"
+  },
+  "challengeLinkCheckbox": {
+    "label": "Counts for the challenge ({format}, {score})"
+  },
+  "challengeList": {
+    "toAnswer": "Waiting for your answer",
+    "ongoing": "In progress",
+    "finished": "Finished",
+    "noOngoing": "No challenge in progress.",
+    "noFinished": "No finished challenge yet.",
+    "loadMore": "Show more"
+  },
+  "challengeRulesCard": {
+    "title": "Challenges",
+    "formats": "Formats",
+    "stakes": "Stakes",
+    "defaultStake": "({n} by default)",
+    "quota": "Quota",
+    "quotaValue": "{n} challenge per week, sent or received (resets on Monday)",
+    "maxActive": "Challenges in progress",
+    "maxActiveValue": "{n} at most",
+    "toAccept": "Time to accept",
+    "hours": "{n} h",
+    "toPlay": "Time to play",
+    "daysAfter": "{n} days after acceptance",
+    "points": "Points",
+    "pointsValue": "Every match counts as usual. The stake is split according to each side's odds. Winning a challenge always earns at least {n} points.",
+    "learnMore": "Learn more",
+    "explainSplit": "The stake is not fixed: the side most likely to win the series wins little and risks a lot, the underdog the other way round. On average, nobody gains from it.",
+    "example": "Example: in a {format} with a stake of {stake}, a favourite with {odds}% odds wins {favWin} by taking the challenge and loses {favLose} by losing it. The underdog wins {favLose} or loses {favWin}.",
+    "explainShield": "Shield: if the matches of the series cost the winner points, they still end at +{n}; the difference is taken from the losing side."
+  },
+  "challengeStatus": {
+    "declined": "Declined",
+    "lapsed": "Unanswered",
+    "withdrawn": "Withdrawn",
+    "auto_cancelled": "Cancelled automatically",
+    "admin_cancelled": "Cancelled by an admin"
   },
   "common": {
     "actions": "Actions",
@@ -502,6 +617,18 @@
     "weekdayThursday": "Thursday",
     "weekdayTuesday": "Tuesday",
     "weekdayWednesday": "Wednesday"
+  },
+  "createChallengeModal": {
+    "title": "Challenge {name}",
+    "partner": "Your partner",
+    "secondOpponent": "Second opponent",
+    "format": "Format",
+    "stake": "Stake",
+    "ifYouWin": "If you win:",
+    "ifYouLose": "if you lose:",
+    "plusMatches": "On top of the usual points of each match.",
+    "message": "Message (optional)",
+    "send": "Send the challenge"
   },
   "createMatchView": {
     "errorSummary": "Error",
@@ -749,7 +876,8 @@
     "draw": "Draw",
     "loss": "Loss",
     "vs": "VS",
-    "win": "Win"
+    "win": "Win",
+    "challenge": "Challenge"
   },
   "matchConfirmation": {
     "acceptBtn": "Accept",
@@ -836,6 +964,10 @@
     "unknown": "Unknown",
     "unknownPlayer": "Unknown player",
     "winner": "Winner"
+  },
+  "matchesSubTabs": {
+    "matches": "Matches",
+    "challenges": "Challenges"
   },
   "matchFormStepperDesktop": {
     "completeMatch": "Complete match",
@@ -1730,7 +1862,8 @@
     "rewinds": "My Rewinds",
     "adminAnnouncements": "Announcements",
     "adminAnnouncementsBreadcrumb": "Announcements",
-    "fairPlayAdmin": "Fair-play"
+    "fairPlayAdmin": "Fair-play",
+    "challengeDetail": "Challenge"
   },
   "rulesContent": {
     "noRules": "No rules available."

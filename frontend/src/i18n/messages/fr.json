@@ -366,6 +366,46 @@
   "breadcrumbMenu": {
     "home": "Accueil"
   },
+  "challengeActions": {
+    "accept": "Accepter",
+    "decline": "Refuser",
+    "withdraw": "Retirer le défi",
+    "cancel": "Annuler le défi",
+    "done": {
+      "accept": "Défi accepté",
+      "decline": "Défi refusé",
+      "withdraw": "Défi retiré",
+      "cancel": "Défi annulé",
+      "create": "Défi envoyé"
+    }
+  },
+  "challengeBlocker": {
+    "disabled": "Les défis ne sont pas activés",
+    "uneven_sides": "Il faut deux camps égaux de 1 ou 2 joueurs",
+    "not_participant": "Un joueur ne participe pas à la saison",
+    "in_placement": "En placement",
+    "quota_used": "Défi de la semaine déjà utilisé",
+    "too_many_active": "Trop de défis en cours",
+    "duplicate": "Un défi entre ces camps existe déjà",
+    "pending_sent": "Un défi envoyé attend déjà une réponse"
+  },
+  "challengeButton": {
+    "label": "Défier"
+  },
+  "challengeCard": {
+    "header": "Défi · {format} · mise {stake}",
+    "pendingBadge": "En attente",
+    "footer": {
+      "pending": "En attente · {answered}/{total} réponses · expire dans {left}",
+      "active": "{score} · reste {left}",
+      "completed": "Terminé {score} · {date}",
+      "expired": "Expiré {score} · sans enjeu"
+    },
+    "left": {
+      "days": "{n} j",
+      "hours": "{n} h"
+    }
+  },
   "challengeConfigSection": {
     "title": "Défis",
     "intro": "Les joueurs peuvent se défier sur une série avec une mise en points de MMR, répartie selon les chances de chaque camp.",
@@ -385,10 +425,85 @@
     "lost": "Défi perdu",
     "shield": "Bouclier"
   },
+  "challengeDetailView": {
+    "back": "Défis",
+    "odds": "Tes chances",
+    "shield": "Bouclier",
+    "shieldValue": "Gagner rapporte au moins {n} points",
+    "shieldApplied": "Bouclier appliqué",
+    "matchesCountNormally": "Chaque match de la série compte aussi normalement.",
+    "participants": "Participants",
+    "challenger": "challenger",
+    "acceptFor": "Accepter pour lui",
+    "series": "Matchs de la série",
+    "respondBy": "Pour accepter",
+    "deadline": "Échéance",
+    "acceptedByAdmin": "Accepté par {name}, admin",
+    "response": {
+      "pending": "En attente",
+      "accepted": "Accepté",
+      "declined": "Refusé"
+    },
+    "matchCancelled": "Annulé",
+    "matchPending": "En attente de validation",
+    "matchWonBy": "Gagné par {names}",
+    "confirm": {
+      "withdraw": {
+        "title": "Retirer le défi ?",
+        "message": "Le défi sera annulé pour tous les participants."
+      },
+      "cancel": {
+        "title": "Annuler le défi ?",
+        "message": "Aucun match n'a été joué : le défi est annulé et le quota de la semaine est rendu à chacun."
+      },
+      "acceptFor": {
+        "title": "Accepter à sa place ?",
+        "message": "Accepte pour {name} uniquement si le défi a été convenu de vive voix. L'action est journalisée et {name} est notifié."
+      }
+    }
+  },
   "challengeFormat": {
     "bo1": "Bo1",
     "bo3": "Bo3",
     "bo5": "Bo5"
+  },
+  "challengeLinkCheckbox": {
+    "label": "Compte pour le défi ({format}, {score})"
+  },
+  "challengeList": {
+    "toAnswer": "À toi de répondre",
+    "ongoing": "En cours",
+    "finished": "Terminés",
+    "noOngoing": "Aucun défi en cours.",
+    "noFinished": "Aucun défi terminé pour l'instant.",
+    "loadMore": "Voir plus"
+  },
+  "challengeRulesCard": {
+    "title": "Défis",
+    "formats": "Formats",
+    "stakes": "Mises",
+    "defaultStake": "({n} par défaut)",
+    "quota": "Quota",
+    "quotaValue": "{n} défi par semaine, qu'on défie ou qu'on soit défié (remise à zéro le lundi)",
+    "maxActive": "Défis en cours",
+    "maxActiveValue": "{n} maximum",
+    "toAccept": "Pour accepter",
+    "hours": "{n} h",
+    "toPlay": "Pour jouer",
+    "daysAfter": "{n} jours après acceptation",
+    "points": "Points",
+    "pointsValue": "Chaque match compte normalement. La mise est répartie selon les chances de chaque camp. Gagner un défi rapporte toujours au moins {n} points.",
+    "learnMore": "En savoir plus",
+    "explainSplit": "La mise n'est pas fixe : celui qui a le plus de chances de gagner la série gagne peu et risque beaucoup, l'outsider l'inverse. En moyenne, personne n'y gagne.",
+    "example": "Exemple : en {format} avec une mise de {stake}, un favori à {odds} % de chances gagne {favWin} s'il remporte le défi et perd {favLose} s'il le perd. L'outsider, lui, gagne {favLose} ou perd {favWin}.",
+    "explainShield": "Bouclier : si les matchs de la série ont coûté des points au gagnant, il finit quand même à +{n}, la différence est prise au camp perdant."
+  },
+  "challengeStatus": {
+    "declined": "Refusé",
+    "lapsed": "Sans réponse",
+    "withdrawn": "Retiré",
+    "auto_cancelled": "Annulé automatiquement",
+    "admin_cancelled": "Annulé par un admin"
   },
   "common": {
     "actions": "Actions",
@@ -502,6 +617,18 @@
     "weekdayThursday": "Jeudi",
     "weekdayTuesday": "Mardi",
     "weekdayWednesday": "Mercredi"
+  },
+  "createChallengeModal": {
+    "title": "Défier {name}",
+    "partner": "Ton partenaire",
+    "secondOpponent": "Second adversaire",
+    "format": "Format",
+    "stake": "Mise",
+    "ifYouWin": "Si tu gagnes :",
+    "ifYouLose": "si tu perds :",
+    "plusMatches": "En plus des points habituels de chaque match.",
+    "message": "Message (facultatif)",
+    "send": "Envoyer le défi"
   },
   "createMatchView": {
     "errorSummary": "Erreur",
@@ -749,7 +876,8 @@
     "draw": "Égalité",
     "loss": "Défaite",
     "vs": "VS",
-    "win": "Victoire"
+    "win": "Victoire",
+    "challenge": "Défi"
   },
   "matchConfirmation": {
     "acceptBtn": "Accepter",
@@ -836,6 +964,10 @@
     "unknown": "Inconnu",
     "unknownPlayer": "Joueur inconnu",
     "winner": "Vainqueur"
+  },
+  "matchesSubTabs": {
+    "matches": "Matchs",
+    "challenges": "Défis"
   },
   "matchFormStepperDesktop": {
     "completeMatch": "Compléter le match",
@@ -1730,7 +1862,8 @@
     "rewinds": "Mes Rewinds",
     "adminAnnouncements": "Annonces",
     "adminAnnouncementsBreadcrumb": "Annonces",
-    "fairPlayAdmin": "Fair-play"
+    "fairPlayAdmin": "Fair-play",
+    "challengeDetail": "Défi"
   },
   "rulesContent": {
     "noRules": "Aucun règlement disponible."

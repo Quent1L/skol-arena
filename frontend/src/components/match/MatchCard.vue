@@ -11,6 +11,18 @@
           <span v-if="entry.outcomeType" class="font-label text-xs text-muted"
             >· {{ entry.outcomeType.name }}</span
           >
+          <RouterLink
+            v-if="entry.challengeId"
+            :to="{
+              name: 'challenge-detail',
+              params: { id: entry.tournament.id, challengeId: entry.challengeId },
+            }"
+            class="font-label rounded-full border border-orange-400/30 bg-orange-400/10 px-1.5 text-xs text-orange-300"
+            data-test="match-card-challenge"
+            @click.stop
+          >
+            <i class="fa-solid fa-khanda"></i> {{ t('matchCard.challenge') }}
+          </RouterLink>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <span

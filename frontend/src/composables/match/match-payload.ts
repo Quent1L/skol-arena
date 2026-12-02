@@ -64,6 +64,7 @@ export function buildCreateMatchRequest(
     playedAt: state.playedAt ?? new Date(),
     status: isScheduled ? ('scheduled' as const) : ('reported' as const),
     ...outcomeFields(state, isScheduled),
+    ...(state.challengeId && { challengeId: state.challengeId }),
   }
   if (!isNwayForm(state)) return { ...base, sides: state.sides, ...duelResult(state, isScheduled) }
 

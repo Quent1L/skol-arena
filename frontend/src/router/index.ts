@@ -169,6 +169,17 @@ const routes: RouteRecordRaw[] = [
     },
   },
   {
+    path: '/tournaments/:id/challenges/:challengeId',
+    name: 'challenge-detail',
+    component: () => import('@/views/ChallengeDetailView.vue'),
+    beforeEnter: requireAuth,
+    meta: {
+      title: t('routes.challengeDetail'),
+      hideBreadcrumb: true,
+      requiresAuth: true,
+    },
+  },
+  {
     path: '/tournaments/:tournamentId/create-match',
     name: 'create-match',
     component: () => import('@/views/CreateMatchView.vue'),

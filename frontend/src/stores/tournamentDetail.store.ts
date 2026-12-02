@@ -14,6 +14,7 @@ import { useTournamentStatsService } from '@/composables/tournament/tournament-s
 import { useBackgroundRefresh } from '@/composables/ui/useBackgroundRefresh'
 import { playerApi } from '@/composables/player/player.api'
 import { rankedApi } from '@/composables/ranked/ranked.api'
+import { useChallengeSummary } from '@/composables/challenge/challenge.service'
 import { careerPeak } from '@/composables/ranked/career'
 import { calculateDuration } from '@/utils/DateUtils'
 import { assignCompetitionRanks } from '@/utils/competition-rank'
@@ -97,6 +98,17 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
 
   // Computed permissions
   const isParticipant = computed(() => participantSvc.isUserParticipant(appUser.value?.id))
+
+  // Challenges exist in ranked seasons only; the summary also says whether they are on.
+  const challengeTournamentId = computed(() =>
+    tournament.value?.mode === 'ranked' && tournament.value.id === tournamentId.value
+      ? tournamentId.value
+      : null,
+  )
+  const { summary: challengeSummary, refresh: refreshChallengeSummary } =
+    useChallengeSummary(challengeTournamentId)
+  const challengesEnabled = computed(() => !!challengeSummary.value?.enabled)
+  const canChallenge = computed(() => challengesEnabled.value && isParticipant.value)
 
   const canJoinTournament = computed(
     () =>
@@ -480,6 +492,11 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
   return {
     // Identity
     tournamentId,
+    // Challenges
+    challengeSummary,
+    challengesEnabled,
+    canChallenge,
+    refreshChallengeSummary,
     // UI state
     isInitialLoading,
     joining,

@@ -30,6 +30,7 @@
       :tournament-id="store.tournamentId"
       :max-sides-per-match="store.tournament.maxSidesPerMatch"
     />
+    <ChallengeRulesCard v-if="store.challengesEnabled" :tournament-id="store.tournamentId" />
   </div>
 </template>
 
@@ -38,6 +39,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTournamentDetailStore } from '@/stores/tournamentDetail.store'
 import MmrExplainerCard from '@/components/ranked/MmrExplainerCard.vue'
+import ChallengeRulesCard from '@/components/challenge/ChallengeRulesCard.vue'
 import { summarizeTournamentSettings } from '@/utils/tournament-settings-summary'
 
 /** The settings that shape a player's matches, said in plain words. */

@@ -18,6 +18,8 @@ export interface MatchFormState {
   rankPerSide: Record<number, number>
   outcomeTypeId: string | null
   outcomeReasonId: string | null
+  /** Challenge the new match counts for; undefined until one matches its sides. */
+  challengeId?: string | null
 }
 
 export interface TournamentPlayer {

@@ -15,10 +15,22 @@
               : 'opacity-0 scale-90 bg-transparent'
           "
         />
-        <i
-          class="relative z-10 text-xl mb-1 transition-all duration-300"
-          :class="[tab.icon, activeTab === tab.id ? 'text-primary-400 scale-110' : 'text-gray-500']"
-        />
+        <UChip
+          :show="!!tab.badge"
+          :text="tab.badge"
+          color="error"
+          size="3xl"
+          class="relative z-10 mb-1"
+          :data-test="`nav-badge-${tab.id}`"
+        >
+          <i
+            class="text-xl transition-all duration-300"
+            :class="[
+              tab.icon,
+              activeTab === tab.id ? 'text-primary-400 scale-110' : 'text-gray-500',
+            ]"
+          />
+        </UChip>
         <span
           class="relative z-10 text-xs font-semibold uppercase tracking-wide transition-all duration-300"
           :class="activeTab === tab.id ? 'text-white' : 'text-gray-500'"
@@ -55,10 +67,22 @@
               : 'opacity-0 scale-90 bg-transparent'
           "
         />
-        <i
-          class="relative z-10 text-xl mb-1 transition-all duration-300"
-          :class="[tab.icon, activeTab === tab.id ? 'text-primary-400 scale-110' : 'text-gray-500']"
-        />
+        <UChip
+          :show="!!tab.badge"
+          :text="tab.badge"
+          color="error"
+          size="3xl"
+          class="relative z-10 mb-1"
+          :data-test="`nav-badge-${tab.id}`"
+        >
+          <i
+            class="text-xl transition-all duration-300"
+            :class="[
+              tab.icon,
+              activeTab === tab.id ? 'text-primary-400 scale-110' : 'text-gray-500',
+            ]"
+          />
+        </UChip>
         <span
           class="relative z-10 text-xs font-semibold uppercase tracking-wide transition-all duration-300"
           :class="activeTab === tab.id ? 'text-white' : 'text-gray-500'"
@@ -82,10 +106,22 @@
               : 'opacity-0 scale-90 bg-transparent'
           "
         />
-        <i
-          class="relative z-10 text-xl mb-1 transition-all duration-300"
-          :class="[tab.icon, activeTab === tab.id ? 'text-primary-400 scale-110' : 'text-gray-500']"
-        />
+        <UChip
+          :show="!!tab.badge"
+          :text="tab.badge"
+          color="error"
+          size="3xl"
+          class="relative z-10 mb-1"
+          :data-test="`nav-badge-${tab.id}`"
+        >
+          <i
+            class="text-xl transition-all duration-300"
+            :class="[
+              tab.icon,
+              activeTab === tab.id ? 'text-primary-400 scale-110' : 'text-gray-500',
+            ]"
+          />
+        </UChip>
         <span
           class="relative z-10 text-xs font-semibold uppercase tracking-wide transition-all duration-300"
           :class="activeTab === tab.id ? 'text-white' : 'text-gray-500'"
@@ -108,6 +144,7 @@ interface NavTab {
   id: string
   label: string
   icon: string
+  badge?: number
 }
 
 const props = defineProps<{
@@ -115,6 +152,8 @@ const props = defineProps<{
   tournamentMode: string
   isAuthenticated: boolean
   canCreateMatch?: boolean
+  /** Challenge invitations awaiting the viewer's answer, shown on the Matches tab. */
+  matchesBadge?: number
 }>()
 
 const emit = defineEmits<{
@@ -122,7 +161,11 @@ const emit = defineEmits<{
   'create-match': []
 }>()
 
-const tabs = computed<NavTab[]>(() => {
+const tabs = computed<NavTab[]>(() =>
+  baseTabs.value.map((tab) => (tab.id === 'matches' ? { ...tab, badge: props.matchesBadge } : tab)),
+)
+
+const baseTabs = computed<NavTab[]>(() => {
   if (props.tournamentMode === 'ranked') {
     return [
       { id: 'infos', label: t('mobileBottomNav.detail'), icon: 'fas fa-info-circle' },

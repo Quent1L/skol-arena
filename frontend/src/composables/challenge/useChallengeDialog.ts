@@ -1,0 +1,17 @@
+import { ref } from 'vue'
+
+export interface ChallengeTarget {
+  id: string
+  displayName: string
+}
+
+// One challenge dialog per page, opened from wherever a "Challenge" button sits.
+const target = ref<ChallengeTarget | null>(null)
+
+export function useChallengeDialog() {
+  return {
+    target,
+    openChallenge: (player: ChallengeTarget) => (target.value = player),
+    closeChallenge: () => (target.value = null),
+  }
+}

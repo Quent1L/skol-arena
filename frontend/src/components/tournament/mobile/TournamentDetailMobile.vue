@@ -107,18 +107,29 @@
       </div>
 
       <!-- Tab: Matches -->
-      <div v-if="isVisited('matches')" v-show="activeTab === 'matches'" class="h-full p-2">
-        <MatchList
-          :tournament-id="store.tournamentId"
-          :bracket-mode="store.tournament!.mode === 'bracket'"
-          :players="
-            store.participants.map((p) => ({ id: p.userId, displayName: p.user.displayName }))
-          "
-          :current-player-id="store.appUser?.id"
-          :allow-draw="store.tournament!.allowDraw"
-          :show-disputed-filter="store.canManageTournament"
-          :refresh-key="store.matchesRefreshKey"
-        />
+      <div
+        v-if="isVisited('matches') && store.challengesEnabled"
+        v-show="activeTab === 'matches'"
+        class="flex-1 flex flex-col"
+      >
+        <SubTabTrack
+          class="flex-1"
+          :options="matchesSubTabs"
+          :model-value="matchesSubTab"
+          :enabled="activeTab === 'matches'"
+          :scroll-root="contentAreaRef"
+          @update:model-value="setMatchesSubTab"
+        >
+          <template #matches>
+            <div class="p-2"><MatchList v-bind="matchListProps" /></div>
+          </template>
+          <template #challenges>
+            <div class="p-2"><ChallengeList :tournament-id="store.tournamentId" /></div>
+          </template>
+        </SubTabTrack>
+      </div>
+      <div v-else-if="isVisited('matches')" v-show="activeTab === 'matches'" class="h-full p-2">
+        <MatchList v-bind="matchListProps" />
       </div>
 
       <!-- Tab: Ranked leaderboard. Padding is left to the leaderboard itself: the
@@ -146,6 +157,7 @@
           :show-mode-toggle="store.tournament!.validationMode !== 'none'"
           :show-season-stats="store.tournament!.status === 'finished'"
           :tournament-id="store.tournamentId"
+          :can-challenge="store.canChallenge"
           @load-provisional="store.loadProvisionalLeaderboard()"
           @load-season-stats="store.loadSeasonMmrLeaderboard()"
         />
@@ -159,6 +171,7 @@
       :team-mode="store.tournament!.teamMode"
       :is-authenticated="store.isAuthenticated"
       :can-create-match="store.canCreateMatch"
+      :matches-badge="store.challengeSummary?.toAnswerCount ?? 0"
       @navigate="handleNavigate"
       @create-match="handleCreateMatch"
     />
@@ -172,6 +185,7 @@ import { useI18n } from 'vue-i18n'
 import { useTournamentDetailStore } from '@/stores/tournamentDetail.store'
 import { useSubTabs } from '@/composables/ui/useSubTabs'
 import SubTabTrack from '@/components/ui/SubTabTrack.vue'
+import ChallengeList from '@/components/challenge/ChallengeList.vue'
 import TournamentHeader from '@/components/tournament/TournamentHeader.vue'
 import TournamentNotStarted from '@/components/tournament/TournamentNotStarted.vue'
 import { toStandingsConfig } from '@/utils/standings-config'
@@ -241,6 +255,26 @@ const { active: statsSubTab, setActive: setStatsSubTab } = useSubTabs({
   options: statsSubTabs,
   queryKey: 'statsSub',
 })
+
+// Matches | Challenges, only in a ranked season with challenges on. Same query param as desktop.
+const matchesSubTabs = computed(() => [
+  { value: 'matches' as const, label: t('matchesSubTabs.matches') },
+  { value: 'challenges' as const, label: t('matchesSubTabs.challenges') },
+])
+const { active: matchesSubTab, setActive: setMatchesSubTab } = useSubTabs({
+  options: matchesSubTabs,
+  queryKey: 'matchesSub',
+})
+
+const matchListProps = computed(() => ({
+  tournamentId: store.tournamentId,
+  bracketMode: store.tournament!.mode === 'bracket',
+  players: store.participants.map((p) => ({ id: p.userId, displayName: p.user.displayName })),
+  currentPlayerId: store.appUser?.id,
+  allowDraw: store.tournament!.allowDraw,
+  showDisputedFilter: store.canManageTournament,
+  refreshKey: store.matchesRefreshKey,
+}))
 
 /**
  * A tab mounts on its first visit and stays mounted afterwards, so coming back is

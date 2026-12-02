@@ -67,6 +67,11 @@
           </div>
         </div>
         <div class="ml-auto shrink-0 flex items-center gap-2">
+          <ChallengeButton
+            v-if="canChallenge && player"
+            :player="{ id: player.id, displayName: player.displayName }"
+            :blockers="challengeSummary?.blockers"
+          />
           <div v-if="canCompare" class="hidden md:block">
             <UButton
               color="info"
@@ -345,6 +350,13 @@
         <p>{{ t('playerDetailView.noStats') }}</p>
       </div>
     </template>
+    <!-- From a profile the challenge is a 1v1: sides of two are picked from the leaderboard. -->
+    <ChallengeDialogHost
+      v-if="canChallenge && challengeSeasonId"
+      :tournament-id="challengeSeasonId"
+      :current-user-id="appUser?.id"
+      :allow-doubles="false"
+    />
   </div>
 </template>
 
@@ -369,6 +381,9 @@ import type {
   PlayerCareerSeason,
 } from '@skol-arena/shared/types/index'
 import MatchList from '@/components/MatchList.vue'
+import ChallengeButton from '@/components/challenge/ChallengeButton.vue'
+import ChallengeDialogHost from '@/components/challenge/ChallengeDialogHost.vue'
+import { useChallengeSummary } from '@/composables/challenge/challenge.service'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import AvatarLightbox from '@/components/avatar/AvatarLightbox.vue'
 import PlayerMmrProfile from '@/components/ranked/PlayerMmrProfile.vue'
@@ -424,6 +439,13 @@ const showFilterDrawer = ref(false)
 
 /** Whether the page shows the signed-in player their own record, which the link says. */
 const isOwnProfile = computed(() => appUser.value?.id === playerId.value)
+
+// "Challenge" shows on someone else's profile filtered on a season that has challenges on.
+const challengeSeasonId = computed(() =>
+  isOwnProfile.value ? null : (statsFilters.value.tournamentId ?? null),
+)
+const { summary: challengeSummary } = useChallengeSummary(challengeSeasonId)
+const canChallenge = computed(() => !!challengeSummary.value?.enabled)
 
 // Ranked tournament detection
 const isRankedTournament = computed(() => {

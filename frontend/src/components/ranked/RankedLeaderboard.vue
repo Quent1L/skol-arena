@@ -75,6 +75,8 @@ const props = defineProps<{
   tournamentId?: string
   /** Matches needed to be ranked; players below it are listed apart. */
   placementMatches?: number
+  /** Show a "Challenge" button on the other players' rows. */
+  canChallenge?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -139,6 +141,7 @@ function listPropsFor(value: LeaderboardMode) {
     loading: loadingFor(value),
     isRecalculating: props.isRecalculating,
     placementMatches: props.placementMatches,
+    canChallenge: props.canChallenge && metricFor(value) === 'current',
   }
 }
 
