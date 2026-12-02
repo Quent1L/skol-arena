@@ -50,6 +50,14 @@ function mountBoard(props: Record<string, unknown> = {}) {
 }
 
 describe('RankedLeaderboard', () => {
+  it("offers a challenge on the other players' rows, not on mine, only when allowed", () => {
+    const allowed = mountBoard({ canChallenge: true, currentUserId: 'u1' })
+    expect(allowed.findAll('[data-test="challenge-button"]')).toHaveLength(1)
+    expect(
+      mountBoard({ currentUserId: 'u1' }).findAll('[data-test="challenge-button"]'),
+    ).toHaveLength(0)
+  })
+
   it('no tiers: dedicated message', () => {
     const wrapper = mountBoard({ tiers: [] })
     expect(wrapper.text()).toContain('rankedLeaderboard.noTiers')

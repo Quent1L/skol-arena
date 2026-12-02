@@ -963,7 +963,9 @@
     "trustScoreBy": "Trust Score de {name}",
     "unknown": "Inconnu",
     "unknownPlayer": "Joueur inconnu",
-    "winner": "Vainqueur"
+    "winner": "Vainqueur",
+    "restoreMatch": "Restaurer le match",
+    "restoreConfirmation": "Le match redevient validé : les points, le MMR et les classements sont recalculés comme s'il n'avait jamais été annulé."
   },
   "matchesSubTabs": {
     "matches": "Matchs",
@@ -1056,7 +1058,8 @@
       "withdrawDisputeDetail": "Votre contestation a été retirée, le résultat repart en validation.",
       "withdrawDisputeSummary": "Contestation retirée",
       "withdrawPostDisputeDetail": "Les organisateurs n'ont plus à arbitrer ce match.",
-      "withdrawPostDisputeSummary": "Contestation retirée"
+      "withdrawPostDisputeSummary": "Contestation retirée",
+      "restoreSuccess": "Match restauré"
     },
     "unknownPlayer": "Joueur {id}"
   },
@@ -3090,7 +3093,14 @@
     "matchDate": "Date du match (AAAA-MM-JJ)",
     "discipline": "Discipline",
     "site": "Organisation",
-    "randomRoll": "Tirage aléatoire (0-99)"
+    "randomRoll": "Tirage aléatoire (0-99)",
+    "isChallengeMatch": "Match de défi",
+    "isChallengeDecider": "Match décisif d'un défi",
+    "challengeWon": "Défi remporté",
+    "challengeFormat": "Format du défi (bo1, bo3, bo5)",
+    "challengeStake": "Mise du défi",
+    "challengeWinProbability": "Chances de gagner le défi (%)",
+    "shieldApplied": "Bouclier appliqué"
   },
   "outcomeTypeAdmin": {
     "title": "Types de résultat",

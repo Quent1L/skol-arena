@@ -4,6 +4,8 @@ import { matches } from "../db/schema";
 import { playerMmrRepository } from "../repository/player-mmr.repository";
 import { rankedSeasonRepository } from "../repository/ranked-season.repository";
 import { tournamentRulesetService } from "./tournament-ruleset.service";
+import { challengeRepository } from "../repository/challenge.repository";
+import { challengeFacts, type ChallengeFacts } from "./challenge-facts";
 import { resolveRulesetOutcome, resolveStoredRanks, sideOutcome } from "@skol-arena/shared/types/index";
 import type { MatchSubmittedContext } from "@skol-arena/shared";
 
@@ -112,6 +114,8 @@ export class RulesContextService {
       site: match.tournament?.organizationId ?? "",
     };
 
+    const challengeOf = match.challengeId ? await challengeRepository.getById(match.challengeId) : null;
+
     const allPlayerTasks = sides.flatMap((side) => {
       const opponentIds = sides.filter((other) => other.position !== side.position).flatMap((other) => other.playerIds);
       return side.playerIds.map(async (playerId) => {
@@ -131,7 +135,8 @@ export class RulesContextService {
           rank: side.rank,
           sideCount: sides.length,
         };
-        return { playerId, context: { ...base, ...lineUp, ...personal } as MatchSubmittedContext };
+        const challenge = challengeFacts(challengeOf, matchId, playerId);
+        return { playerId, context: { ...base, ...lineUp, ...personal, ...challenge } as MatchSubmittedContext };
       });
     });
     const contexts = await Promise.all(allPlayerTasks);
@@ -224,6 +229,7 @@ export class RulesContextService {
       | "matchDate"
       | "discipline"
       | "site"
+      | keyof ChallengeFacts
     >
   > {
     if (!isRanked) {

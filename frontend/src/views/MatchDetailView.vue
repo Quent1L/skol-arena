@@ -330,6 +330,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useMatchService } from '@/composables/match/match.service'
 import { useAuth } from '@/composables/useAuth'
+import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useViewport } from '@/composables/useViewport'
 import { useHeaderBackOverride } from '@/composables/ui/useHeaderBack'
 import type { OverflowMenuItem } from '@/components/OverflowMenuButton.vue'
@@ -369,6 +370,7 @@ import { onWsEvent } from '@/composables/notification/notification.socket'
 import { useNotificationService } from '@/composables/notification/notification.service'
 
 const { t, locale } = useI18n()
+const confirm = useConfirmDialog()
 const { isMobile } = useViewport()
 const { statusLabel, statusDotClass, statusTextClass } = useMatchStatus()
 const route = useRoute()
@@ -388,8 +390,14 @@ useHeaderBackOverride(() => {
   goBack()
   return true
 })
-const { getMatch, respondToMatch, finalizeMatch, cancelMatch, subscribeToMatchUpdates } =
-  useMatchService()
+const {
+  getMatch,
+  respondToMatch,
+  finalizeMatch,
+  cancelMatch,
+  restoreMatch,
+  subscribeToMatchUpdates,
+} = useMatchService()
 const { appUser } = useAuth()
 // Tiers drive the reveal animation's icon, colours and progress bar. This view never
 // loads the tournament, so they have to be fetched on their own.
@@ -658,6 +666,26 @@ const finalizedAmendRights = computed(() => {
 const canCancelFinalizedMatch = computed(() => finalizedAmendRights.value?.canCancel ?? false)
 const canCorrectFinalizedMatch = computed(() => finalizedAmendRights.value?.canCorrect ?? false)
 
+/** Only a match cancelled after it was finalized has a result to bring back; brackets moved on. */
+const canRestoreMatch = computed(
+  () =>
+    canManageMatch.value &&
+    match.value?.status === 'cancelled' &&
+    !!match.value.result?.finalizedAt &&
+    match.value.tournament?.mode !== 'bracket',
+)
+
+async function handleRestore() {
+  if (!match.value) return
+  const ok = await confirm({
+    title: t('matchDetailView.restoreMatch'),
+    message: t('matchDetailView.restoreConfirmation'),
+  })
+  if (!ok || !(await restoreMatch(match.value.id))) return
+  match.value = await getMatch(match.value.id)
+  syncMatchSubscription()
+}
+
 const canCancelMatch = computed(() => {
   if (!match.value) return false
   if (match.value.status === 'cancelled' || match.value.tournament?.mode === 'bracket') return false
@@ -739,6 +767,13 @@ const actionItems = computed<OverflowMenuItem[]>(() => {
       label: t('matchDetailView.rematchMatch'),
       icon: 'i-fa7-solid:rotate-right',
       command: rematchMatch,
+    })
+  }
+  if (canRestoreMatch.value) {
+    items.push({
+      label: t('matchDetailView.restoreMatch'),
+      icon: 'i-fa7-solid:rotate-left',
+      command: handleRestore,
     })
   }
   if (canCancelMatch.value) {

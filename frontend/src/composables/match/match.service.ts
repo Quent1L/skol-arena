@@ -394,6 +394,23 @@ export function useMatchService() {
     }
   }
 
+  /** A tournament admin brings back a finalized match that was cancelled. */
+  const restoreMatch = async (id: string): Promise<ClientMatchModel | null> => {
+    try {
+      const match = await matchApi.restore(id)
+      toast.add({
+        severity: 'success',
+        summary: t('matchService.toast.restoreSuccess'),
+        life: 3000,
+      })
+      return match
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : t('common.error')
+      toast.add({ severity: 'error', summary: t('common.error'), detail, life: 5000 })
+      return null
+    }
+  }
+
   const cancelMatch = async (id: string): Promise<ClientMatchModel> => {
     try {
       const match = await matchApi.cancel(id)
@@ -499,6 +516,7 @@ export function useMatchService() {
     contestMatchResult,
     respondToMatch,
     cancelMatch,
+    restoreMatch,
     finalizeMatch,
     validateMatch,
     subscribeToMatchUpdates,

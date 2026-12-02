@@ -963,7 +963,9 @@
     "trustScoreBy": "Trust Score by {name}",
     "unknown": "Unknown",
     "unknownPlayer": "Unknown player",
-    "winner": "Winner"
+    "winner": "Winner",
+    "restoreMatch": "Restore the match",
+    "restoreConfirmation": "The match is validated again: points, MMR and rankings are recalculated as if it had never been cancelled."
   },
   "matchesSubTabs": {
     "matches": "Matches",
@@ -1056,7 +1058,8 @@
       "withdrawDisputeDetail": "Your dispute has been withdrawn, the result is back in validation.",
       "withdrawDisputeSummary": "Dispute withdrawn",
       "withdrawPostDisputeDetail": "The organizers are no longer asked to arbitrate this match.",
-      "withdrawPostDisputeSummary": "Contestation withdrawn"
+      "withdrawPostDisputeSummary": "Contestation withdrawn",
+      "restoreSuccess": "Match restored"
     },
     "unknownPlayer": "Player {id}"
   },
@@ -3090,7 +3093,14 @@
     "matchDate": "Match date (YYYY-MM-DD)",
     "discipline": "Discipline",
     "site": "Organization",
-    "randomRoll": "Random roll (0-99)"
+    "randomRoll": "Random roll (0-99)",
+    "isChallengeMatch": "Challenge match",
+    "isChallengeDecider": "Match deciding a challenge",
+    "challengeWon": "Challenge won",
+    "challengeFormat": "Challenge format (bo1, bo3, bo5)",
+    "challengeStake": "Challenge stake",
+    "challengeWinProbability": "Chance to win the challenge (%)",
+    "shieldApplied": "Shield applied"
   },
   "outcomeTypeAdmin": {
     "title": "Outcome types",

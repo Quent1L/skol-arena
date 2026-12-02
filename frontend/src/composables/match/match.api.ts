@@ -127,6 +127,11 @@ export const matchApi = {
     return response.data
   },
 
+  async restore(id: string): Promise<ClientMatchModel> {
+    const response = await http.post<ClientMatchModel>(`${BASE_URL}/${id}/restore`)
+    return response.data
+  },
+
   /**
    * Validate match possibility
    * @param payload - Validation data with Date objects (will be serialized to ISO strings)
