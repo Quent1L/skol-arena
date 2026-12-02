@@ -399,7 +399,8 @@
       "pending": "Pending · {answered}/{total} answers · expires in {left}",
       "active": "{score} · {left} left",
       "completed": "Over {score} · {date}",
-      "expired": "Expired {score} · nothing at stake"
+      "expired": "Expired {score} · nothing at stake",
+      "awaitingResult": "{score} · deadline passed, a match awaits validation"
     },
     "left": {
       "days": "{n} d",

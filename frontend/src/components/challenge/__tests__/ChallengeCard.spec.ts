@@ -48,6 +48,12 @@ describe('ChallengeCard', () => {
     expect(wrapper.findAll('.fa-trophy')).toHaveLength(1)
   })
 
+  it('says a match awaits validation when the deadline passed on an open series', () => {
+    const challenge = makeChallenge({ deadline: new Date(Date.now() - 3_600_000) })
+    const wrapper = mountWithUi(ChallengeCard, { props: { challenge } })
+    expect(footer(wrapper)).toContain('challengeCard.footer.awaitingResult')
+  })
+
   it('shows no amount on an expired challenge', () => {
     const wrapper = mountWithUi(ChallengeCard, {
       props: { challenge: makeChallenge({ status: 'expired' }) },

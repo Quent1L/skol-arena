@@ -145,7 +145,14 @@ export const challengeService = {
     await tournamentService.assertCanAccess(found.challenge.tournamentId, userId);
     const playerIds = found.participants.map((p) => p.playerId);
     const mmrs = await challengeRepository.getCurrentMmrs(db, found.challenge.tournamentId, playerIds);
-    const view = toChallengeView(found.challenge, found.result, found.participants, mmrs, new Date());
+    const view = toChallengeView(
+      found.challenge,
+      found.result,
+      found.participants,
+      mmrs,
+      new Date(),
+      found.awaitsResult,
+    );
     const linked = await challengeRepository.getLinkedMatches(id, found.challenge.challengerId);
     const canManage = await tournamentService.canManageTournament(found.challenge.tournamentId, userId);
     return { ...view, matches: linked, canManage };
@@ -166,7 +173,10 @@ export const challengeService = {
     return { data: await this.toViews(rows, now), hasMore: false };
   },
 
-  async toViews(rows: { challenge: ChallengeRow; result: ChallengeResultRow | null }[], now: Date) {
+  async toViews(
+    rows: { challenge: ChallengeRow; result: ChallengeResultRow | null; awaitsResult: boolean }[],
+    now: Date,
+  ) {
     if (rows.length === 0) return [];
     const participants = await challengeRepository.getParticipants(rows.map((r) => r.challenge.id));
     const pendingPlayers = participants.filter((p) => !rows.find((r) => r.challenge.id === p.challengeId)?.result);
@@ -181,6 +191,7 @@ export const challengeService = {
         participants.filter((p) => p.challengeId === r.challenge.id),
         mmrs,
         now,
+        !!r.awaitsResult,
       ),
     );
   },
@@ -248,7 +259,8 @@ export const challengeService = {
     await assertCanManage(found.challenge.tournamentId, adminId);
     const linked = await challengeRepository.getLinkedMatches(id, found.challenge.challengerId);
     if (linked.some((m) => m.status !== "cancelled")) throw new ConflictError(ErrorCode.CHALLENGE_NOT_CANCELLABLE);
-    const cancellable = (c: ChallengeRow, now: Date) => deriveStatus(c, found.result, now) === "active";
+    const cancellable = (c: ChallengeRow, now: Date) =>
+      deriveStatus(c, found.result, now, found.awaitsResult) === "active";
     await this.close(found, "admin_cancelled", adminId, cancellable, ErrorCode.CHALLENGE_NOT_CANCELLABLE);
     const players = found.participants.map((p) => p.playerId);
     await challengeNotifier.notify(found.challenge, players, "ADMIN_CANCELLED", { actorId: adminId });
@@ -292,7 +304,7 @@ export const challengeService = {
       sameSides(sidesOf(found), { A: matchSides[0], B: matchSides[1] }) &&
       opts.playedAt >= challenge!.acceptedAt! &&
       opts.playedAt <= challenge!.deadline! &&
-      (!opts.requireActive || deriveStatus(challenge!, found.result, new Date()) === "active");
+      (!opts.requireActive || deriveStatus(challenge!, found.result, new Date(), found.awaitsResult) === "active");
     if (!fits) throw new ConflictError(ErrorCode.CHALLENGE_MATCH_MISMATCH);
   },
 

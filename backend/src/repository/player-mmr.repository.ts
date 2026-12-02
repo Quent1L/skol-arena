@@ -369,7 +369,8 @@ export class PlayerMmrRepository {
       .where(
         and(eq(mmrHistory.seasonId, seasonId), eq(mmrHistory.playerId, playerId), lt(matches.playedAt, beforePlayedAt)),
       )
-      .orderBy(asc(matches.playedAt));
+      // Same tiebreak as the replays: the last row of simultaneous matches is well defined.
+      .orderBy(asc(matches.playedAt), asc(matches.id));
 
     if (rows.length === 0) return null;
 
@@ -450,8 +451,14 @@ export class PlayerMmrRepository {
     seasonId: string,
     cursor: { playedAt: Date; id: string } | undefined,
     pageSize: number,
+    /** Only matches played at or after this date. */
+    from: Date | null = null,
   ) {
-    const baseCond = and(eq(matches.tournamentId, seasonId), eq(matches.status, "finalized"));
+    const baseCond = and(
+      eq(matches.tournamentId, seasonId),
+      eq(matches.status, "finalized"),
+      from ? gte(matches.playedAt, from) : undefined,
+    );
     const whereCond = cursor
       ? and(
           baseCond,
@@ -480,6 +487,15 @@ export class PlayerMmrRepository {
 
   async deleteAllMmrHistoryForSeason(seasonId: string): Promise<void> {
     await db.delete(mmrHistory).where(eq(mmrHistory.seasonId, seasonId));
+  }
+
+  /** The history of the season's matches played at or after `from`. */
+  async deleteMmrHistoryForSeasonFrom(seasonId: string, from: Date): Promise<void> {
+    const replayed = db
+      .select({ id: matches.id })
+      .from(matches)
+      .where(and(eq(matches.tournamentId, seasonId), gte(matches.playedAt, from)));
+    await db.delete(mmrHistory).where(and(eq(mmrHistory.seasonId, seasonId), inArray(mmrHistory.matchId, replayed)));
   }
 
   async createMmrHistoryBatch(rows: CreateMmrHistoryData[]): Promise<void> {

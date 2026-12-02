@@ -18,6 +18,7 @@ import {
 } from "@skol-arena/shared/types/index";
 import { tournamentRulesetService } from "./tournament-ruleset.service";
 import { ChallengeLedger } from "./challenge-ledger";
+import type { PlayerSettlement } from "./challenge-settlement";
 import { syncChallengeResults } from "./challenge-replay-sync";
 import { challengeRepository } from "../repository/challenge.repository";
 import { BadRequestError, ErrorCode, NotFoundError } from "../types/errors";
@@ -143,6 +144,18 @@ function outcomeOf(
 function averageMmr(players: EnginePlayer[], fallback: number): number {
   if (players.length === 0) return fallback;
   return Math.round(players.reduce((sum, p) => sum + p.mmr, 0) / players.length);
+}
+
+type ReplayMatch = Awaited<ReturnType<typeof playerMmrRepository.getFinalizedMatchesPageForSeason>>[number];
+
+/** What one global replay carries from match to match. */
+interface ReplayContext {
+  seasonId: string;
+  config: { baseMmr: number; kFactor: number; placementMatches: number };
+  stateMap: Map<string, CheckpointState>;
+  entryMmrMap: Map<string, number>;
+  ruleset: SeasonRuleset;
+  ledger: ChallengeLedger;
 }
 
 /** A participant's standing at a past instant, as served to the match wizard. */
@@ -433,7 +446,7 @@ export class MmrCalculationService {
     initialReason: MmrAnimationEventReason,
   ): Promise<Map<string, { mmrBefore: number; mmrAfter: number; reason: MmrAnimationEventReason }>> {
     if (await challengeRepository.hasLiveChallengeSince(seasonId, fromPlayedAt)) {
-      return await this.replaySeasonAndDiff(matchId, seasonId, initialReason);
+      return await this.replayFromAndDiff(matchId, seasonId, fromPlayedAt, initialReason);
     }
     const result = new Map<string, { mmrBefore: number; mmrAfter: number; reason: MmrAnimationEventReason }>();
     const directPlayerIds = await this.getMatchPlayerIds(matchId);
@@ -462,21 +475,19 @@ export class MmrCalculationService {
   /**
    * A challenge is settled from the whole series and from its sides' MMR at acceptance: the
    * per-player cascade cannot rebuild that without depending on the order it walks players.
-   * While a challenge may be touched, the season is replayed in full instead, and the change
-   * map is read off the before/after MMR.
-   *
-   * shortcut: a full replay per finalization while a challenge is live; switch to an
-   * incremental settlement if seasons grow large enough for it to show.
+   * While a challenge may be touched, the season is replayed globally from the match's date
+   * instead, and the change map is read off the before/after MMR.
    */
-  private async replaySeasonAndDiff(
+  private async replayFromAndDiff(
     matchId: string,
     seasonId: string,
+    from: Date,
     reason: MmrAnimationEventReason,
   ): Promise<Map<string, { mmrBefore: number; mmrAfter: number; reason: MmrAnimationEventReason }>> {
     const mmrOf = async () =>
       new Map((await playerMmrRepository.getAllPlayersBySeasonId(seasonId)).map((p) => [p.playerId, p.currentMmr]));
     const before = await mmrOf();
-    await this.recalculateSeasonMmrDeterministic(seasonId);
+    await this.replaySeasonFrom(seasonId, from);
     const after = await mmrOf();
 
     const direct = new Set(await this.getMatchPlayerIds(matchId));
@@ -557,61 +568,124 @@ export class MmrCalculationService {
   }
 
   /**
-   * Deterministic full-season MMR recalculation. Unlike the old per-player loop
-   * (which read opponent MMR from tables the same loop was concurrently
-   * rewriting, making the result depend on arbitrary player iteration order),
-   * this replays every finalized match exactly once in a single global
-   * chronological pass (playedAt asc, id asc tiebreak), keeping only one
-   * in-memory CheckpointState per player. Matches are streamed page by page
-   * (keyset pagination) so memory stays bounded by page size + player count,
-   * not total match count.
+   * Deterministic full-season MMR recalculation: every finalized match replayed exactly
+   * once in a single global chronological pass (playedAt asc, id asc tiebreak). See
+   * `replaySeasonFrom`.
    */
   async recalculateSeasonMmrDeterministic(seasonId: string, pageSize = 500): Promise<void> {
+    await this.replaySeasonFrom(seasonId, null, pageSize);
+  }
+
+  /**
+   * Global chronological replay of the season from `from` onwards (the whole season when
+   * null). History before `from` is kept: each player restarts from their checkpoint at that
+   * date, and challenge series already under way are rebuilt from the history they had.
+   * Unlike a per-player loop, every participant of a match is priced against the same
+   * in-memory snapshot, so the result does not depend on any walk order. Matches are streamed
+   * page by page, so memory stays bounded by page size + player count.
+   */
+  async replaySeasonFrom(seasonId: string, from: Date | null, pageSize = 500): Promise<void> {
     const config = await rankedSeasonRepository.getConfigByTournamentId(seasonId);
     if (!config) return;
 
-    const existingPlayers = await playerMmrRepository.getAllPlayersBySeasonId(seasonId);
-    const existingPlayerIds = new Set(existingPlayers.map((p) => p.playerId));
-    // One read for the whole replay: every player's starting MMR, carried over
-    // from the previous season when the season inherits ranks.
+    const existingPlayerIds = (await playerMmrRepository.getAllPlayersBySeasonId(seasonId)).map((p) => p.playerId);
+    // One read each for the whole replay: entry MMRs (carried-over seeds) and the ruleset.
     const entryMmrMap = await mmrSeedRepository.getMapBySeason(seasonId);
-    // One read for the whole replay: the ruleset the season is played under.
     const ruleset = await loadSeasonRuleset(seasonId);
+    const ledger = await this.ledgerAt(seasonId, from);
+    if (from && !ledger) return this.replaySeasonFrom(seasonId, null, pageSize);
 
-    const ledger = new ChallengeLedger(await challengeRepository.listAcceptedForReplay(seasonId));
+    const stateMap = from ? await this.checkpointsAt(seasonId, existingPlayerIds, from) : new Map();
+    const ctx: ReplayContext = { seasonId, config, stateMap, entryMmrMap, ruleset, ledger: ledger! };
 
-    await playerMmrRepository.deleteAllMmrHistoryForSeason(seasonId);
+    if (from) await playerMmrRepository.deleteMmrHistoryForSeasonFrom(seasonId, from);
+    else await playerMmrRepository.deleteAllMmrHistoryForSeason(seasonId);
+    await this.replayPages(ctx, from, pageSize);
 
-    const stateMap = new Map<string, CheckpointState>();
+    // Challenges accepted after the last match are priced on the final state, which is the
+    // state they were accepted in.
+    ctx.ledger.openUpTo(new Date(8.64e15), (id) => this.currentMmrOf(ctx, id));
+    await syncChallengeResults(seasonId, ctx.ledger.results());
+    await this.persistReplayedStates(seasonId, existingPlayerIds, stateMap);
+  }
+
+  private async replayPages(ctx: ReplayContext, from: Date | null, pageSize: number): Promise<void> {
     let cursor: { playedAt: Date; id: string } | undefined;
-
     for (;;) {
-      const page = await playerMmrRepository.getFinalizedMatchesPageForSeason(seasonId, cursor, pageSize);
-      if (page.length === 0) break;
+      const page = await playerMmrRepository.getFinalizedMatchesPageForSeason(ctx.seasonId, cursor, pageSize, from);
+      if (page.length === 0) return;
 
       const historyBatch: CreateMmrHistoryData[] = [];
-      for (const match of page) {
-        this.processMatchGlobal(match, seasonId, config, stateMap, historyBatch, entryMmrMap, ruleset, ledger);
-      }
+      for (const match of page) this.processMatchGlobal(match, ctx, historyBatch);
       await playerMmrRepository.createMmrHistoryBatch(historyBatch);
 
       const last = page.at(-1)!;
       cursor = { playedAt: last.playedAt, id: last.id };
-
-      if (page.length < pageSize) break;
+      if (page.length < pageSize) return;
     }
+  }
 
-    // Challenges accepted after the last match are priced on the final state, which is the
-    // state they were accepted in.
-    ledger.openUpTo(new Date(8.64e15), (id) => stateMap.get(id)?.mmr ?? entryMmrMap.get(id) ?? config.baseMmr);
-    await syncChallengeResults(seasonId, ledger.results());
+  /** Every player's state just before `from`, rebuilt from the history the replay keeps. */
+  private async checkpointsAt(seasonId: string, playerIds: string[], from: Date) {
+    const stateMap = new Map<string, CheckpointState>();
+    for (const playerId of playerIds) {
+      const checkpoint = await playerMmrRepository.getCheckpointState(seasonId, playerId, from);
+      if (checkpoint) stateMap.set(playerId, checkpoint);
+    }
+    return stateMap;
+  }
 
+  /**
+   * The challenge ledger as it stood just before `from`. Challenges accepted earlier keep the
+   * terms they were priced at (their pricing depends only on the history kept) and replay the
+   * series matches already played. Null when such a challenge has no cached terms: the caller
+   * then replays the whole season, which prices it again.
+   */
+  private async ledgerAt(seasonId: string, from: Date | null): Promise<ChallengeLedger | null> {
+    const challenges = await challengeRepository.listAcceptedForReplay(seasonId);
+    if (!from) return new ChallengeLedger(challenges);
+
+    const earlier = challenges.filter((c) => c.acceptedAt < from);
+    const ledger = new ChallengeLedger(challenges.filter((c) => c.acceptedAt >= from));
+    const cached = new Map(
+      (await challengeRepository.getResults(earlier.map((c) => c.id))).map((r) => [r.challengeId, r]),
+    );
+    for (const challenge of earlier) {
+      const terms = cached.get(challenge.id);
+      if (!terms) return null;
+      ledger.restore(challenge, terms);
+    }
+    for (const played of await this.seriesMatchesBefore(
+      earlier.map((c) => c.id),
+      from,
+    )) {
+      ledger.onMatch(played.match, played.deltas);
+    }
+    return ledger;
+  }
+
+  /** The finalized series matches played before `from`, with each player's match delta. */
+  private async seriesMatchesBefore(challengeIds: string[], from: Date) {
+    const rows = await challengeRepository.getSeriesHistoryBefore(challengeIds, from);
+    return rows.map((row) => ({
+      match: {
+        id: row.id,
+        challengeId: row.challengeId,
+        playedAt: row.playedAt,
+        sides: snapshotSides(row.sides, row.winnerSide),
+      },
+      deltas: row.deltas,
+    }));
+  }
+
+  private async persistReplayedStates(
+    seasonId: string,
+    existingPlayerIds: string[],
+    stateMap: Map<string, CheckpointState>,
+  ): Promise<void> {
     for (const playerId of existingPlayerIds) {
-      if (!stateMap.has(playerId)) {
-        await playerMmrRepository.deleteBySeasonAndPlayer(seasonId, playerId);
-      }
+      if (!stateMap.has(playerId)) await playerMmrRepository.deleteBySeasonAndPlayer(seasonId, playerId);
     }
-
     for (const [playerId, state] of stateMap) {
       await playerMmrRepository.upsert({
         seasonId,
@@ -629,96 +703,99 @@ export class MmrCalculationService {
     }
   }
 
+  private currentMmrOf(ctx: ReplayContext, playerId: string): number {
+    return ctx.stateMap.get(playerId)?.mmr ?? ctx.entryMmrMap.get(playerId) ?? ctx.config.baseMmr;
+  }
+
   /**
-   * Same per-player math as processOneMatch (calculateMatchMmrBySides/distributeToPlayer
-   * are unchanged), but sources every participant's currentMmr from a single
-   * shared in-memory map instead of live DB reads — this is what removes the
-   * order-dependency. All reads for a match use the pre-match snapshot; the
-   * map is only written once every participant's delta for this match has
-   * been computed.
+   * One match of the global replay. Every participant is priced against the same pre-match
+   * snapshot; the shared state map is only written once every delta of the match is known.
    */
-  private processMatchGlobal(
-    match: Awaited<ReturnType<typeof playerMmrRepository.getFinalizedMatchesPageForSeason>>[number],
-    seasonId: string,
-    config: { baseMmr: number; kFactor: number; placementMatches: number },
-    stateMap: Map<string, CheckpointState>,
-    historyBatch: CreateMmrHistoryData[],
-    entryMmrMap: Map<string, number>,
-    ruleset: SeasonRuleset,
-    ledger: ChallengeLedger,
-  ): void {
+  private processMatchGlobal(match: ReplayMatch, ctx: ReplayContext, historyBatch: CreateMmrHistoryData[]): void {
     if (!match.sides || match.sides.length < 2) return;
     const sides = snapshotSides(match.sides, match.winnerSide);
     const participantIds = [...new Set(sides.flatMap((s) => s.playerIds))];
     if (participantIds.length === 0) return;
-    ledger.openUpTo(match.playedAt, (id) => stateMap.get(id)?.mmr ?? entryMmrMap.get(id) ?? config.baseMmr);
+    ctx.ledger.openUpTo(match.playedAt, (id) => this.currentMmrOf(ctx, id));
 
-    const preState = this.buildPreState(participantIds, stateMap, entryMmrMap, config.baseMmr);
-    const outcomeType = outcomeOf(ruleset, match.outcomeTypeId);
-
-    const standingOf = (playerId: string): EnginePlayerStanding => {
-      const s = preState.get(playerId)!;
-      return { mmr: s.mmr, matchesPlayed: s.wins + s.losses + s.draws };
-    };
-
-    const engineSides = sides.map((side) => ({
-      players: toEnginePlayers(side.playerIds, config.placementMatches, standingOf),
-      score: side.score,
-      rank: side.rank,
-    }));
-
-    // One engine call for the whole match: every participant is priced against
-    // the same pre-match snapshot, which is what keeps the replay deterministic.
-    const results = calculateMultiSideMmr({
-      sides: engineSides,
-      kFactor: config.kFactor,
-      scoreCountsForMmr: outcomeType.scoreCountsForMmr,
-      mmrMultiplier: outcomeType.mmrMultiplier,
-      teamInteractionMode: ruleset.interactionMode,
-    });
-
-    const positionOf = new Map(sides.flatMap((s) => s.playerIds.map((id) => [id, s.position] as const)));
-    const opponentAvg = (position: number) =>
-      averageMmr(
-        engineSides.filter((_, i) => sides[i].position !== position).flatMap((s) => s.players),
-        config.baseMmr,
-      );
-
-    const settlement = ledger.onMatch(
+    const preState = this.buildPreState(participantIds, ctx.stateMap, ctx.entryMmrMap, ctx.config.baseMmr);
+    const { engineSides, results } = this.priceMatch(sides, preState, ctx, match.outcomeTypeId);
+    const settlement = ctx.ledger.onMatch(
       { id: match.id, challengeId: match.challengeId, playedAt: match.playedAt, sides },
       new Map(results.map((r) => [r.playerId, r.mmrDelta])),
     );
 
     for (const result of results) {
-      const position = positionOf.get(result.playerId) ?? null;
-      const playerWon = playerWonFrom(sides, position);
-      const playerState = preState.get(result.playerId)!;
       const extra = settlement?.get(result.playerId) ?? { challengeDelta: 0, shieldDelta: 0 };
-      // shortcut: the MMR floor clamps a loser without refunding the winners, so the challenge
-      // stops being zero-sum for a player at MIN_MMR; refund like calculateMatchMmr if it ever matters.
-      const newMmr = Math.max(MIN_MMR, result.newMmr + extra.challengeDelta + extra.shieldDelta);
-      const newState = this.advanceState(playerState, playerWon, newMmr);
-
-      historyBatch.push({
-        seasonId,
-        playerId: result.playerId,
-        matchId: match.id,
-        mmrBefore: playerState.mmr,
-        mmrAfter: newMmr,
-        mmrDelta: result.mmrDelta + (newMmr - result.newMmr),
-        challengeDelta: extra.challengeDelta,
-        shieldDelta: extra.shieldDelta,
-        kEffective: result.kEffective,
-        opponentAvgMmr: opponentAvg(position ?? 0),
-        isPlacement: playerState.wins + playerState.losses + playerState.draws < config.placementMatches,
-        outcome: outcomeFromWin(playerWon),
-        winStreakAfter: newState.winStreak,
-        lossStreakAfter: newState.lossStreak,
-        matchesPlayedAfter: newState.wins + newState.losses + newState.draws,
-      });
-
-      stateMap.set(result.playerId, newState);
+      const row = this.historyRow(match.id, sides, engineSides, preState, ctx, result, extra);
+      historyBatch.push(row.history);
+      ctx.stateMap.set(result.playerId, row.state);
     }
+  }
+
+  /** One engine call for the whole match, from the pre-match snapshot. */
+  private priceMatch(
+    sides: SnapshotSide[],
+    preState: Map<string, CheckpointState>,
+    ctx: ReplayContext,
+    outcomeTypeId: string | null,
+  ) {
+    const outcomeType = outcomeOf(ctx.ruleset, outcomeTypeId);
+    const standingOf = (playerId: string): EnginePlayerStanding => {
+      const s = preState.get(playerId)!;
+      return { mmr: s.mmr, matchesPlayed: s.wins + s.losses + s.draws };
+    };
+    const engineSides = sides.map((side) => ({
+      players: toEnginePlayers(side.playerIds, ctx.config.placementMatches, standingOf),
+      score: side.score,
+      rank: side.rank,
+    }));
+    const results = calculateMultiSideMmr({
+      sides: engineSides,
+      kFactor: ctx.config.kFactor,
+      scoreCountsForMmr: outcomeType.scoreCountsForMmr,
+      mmrMultiplier: outcomeType.mmrMultiplier,
+      teamInteractionMode: ctx.ruleset.interactionMode,
+    });
+    return { engineSides, results };
+  }
+
+  /** A player's history row for a match, challenge settlement included, and their new state. */
+  private historyRow(
+    matchId: string,
+    sides: SnapshotSide[],
+    engineSides: { players: EnginePlayer[] }[],
+    preState: Map<string, CheckpointState>,
+    ctx: ReplayContext,
+    result: ReturnType<typeof calculateMultiSideMmr>[number],
+    extra: PlayerSettlement,
+  ): { history: CreateMmrHistoryData; state: CheckpointState } {
+    const position = sides.find((s) => s.playerIds.includes(result.playerId))?.position ?? null;
+    const playerWon = playerWonFrom(sides, position);
+    const before = preState.get(result.playerId)!;
+    // shortcut: the MMR floor clamps a loser without refunding the winners, so the challenge
+    // stops being zero-sum for a player at MIN_MMR; refund like calculateMatchMmr if it ever matters.
+    const newMmr = Math.max(MIN_MMR, result.newMmr + extra.challengeDelta + extra.shieldDelta);
+    const state = this.advanceState(before, playerWon, newMmr);
+    const opponents = engineSides.filter((_, i) => sides[i].position !== position).flatMap((s) => s.players);
+    const history: CreateMmrHistoryData = {
+      seasonId: ctx.seasonId,
+      playerId: result.playerId,
+      matchId,
+      mmrBefore: before.mmr,
+      mmrAfter: newMmr,
+      mmrDelta: result.mmrDelta + (newMmr - result.newMmr),
+      challengeDelta: extra.challengeDelta,
+      shieldDelta: extra.shieldDelta,
+      kEffective: result.kEffective,
+      opponentAvgMmr: averageMmr(opponents, ctx.config.baseMmr),
+      isPlacement: before.wins + before.losses + before.draws < ctx.config.placementMatches,
+      outcome: outcomeFromWin(playerWon),
+      winStreakAfter: state.winStreak,
+      lossStreakAfter: state.lossStreak,
+      matchesPlayedAfter: state.wins + state.losses + state.draws,
+    };
+    return { history, state };
   }
 
   private buildPreState(

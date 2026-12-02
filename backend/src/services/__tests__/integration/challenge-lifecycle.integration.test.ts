@@ -201,11 +201,17 @@ describe("Challenge lifecycle (integration)", () => {
     await challengeService.sweep(later);
     let [row] = await testDb.select().from(challenges).where(eq(challenges.id, sent.id));
     expect(row.expiryNotifiedAt).toBeNull();
+    // Past the deadline, the pending match keeps the series active, in the ongoing section.
+    await new Promise((r) => setTimeout(r, 1100));
+    expect((await challengeService.getDetail(sent.id, ann)).status).toBe("active");
+    const ongoing = await challengeService.list(seasonId, ann, { section: "ongoing", limit: 20, offset: 0 });
+    expect(ongoing.data.map((c) => c.id)).toContain(sent.id);
 
     await testDb.update(matches).set({ status: "cancelled" }).where(eq(matches.id, m.id));
     await challengeService.sweep(later);
     [row] = await testDb.select().from(challenges).where(eq(challenges.id, sent.id));
     expect(row.expiryNotifiedAt).not.toBeNull();
+    expect((await challengeService.getDetail(sent.id, ann)).status).toBe("expired");
   });
 
   it("lists invitations to answer, ongoing and finished challenges", async () => {

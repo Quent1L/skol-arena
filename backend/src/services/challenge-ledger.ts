@@ -40,6 +40,21 @@ export interface LedgerResult {
   decidedAt: Date | null;
 }
 
+function emptyResult(challengeId: string): LedgerResult {
+  return {
+    challengeId,
+    stakeA: 0,
+    stakeB: 0,
+    winProbabilityA: 0.5,
+    winsA: 0,
+    winsB: 0,
+    winnerSide: null,
+    deciderMatchId: null,
+    shieldTotal: 0,
+    decidedAt: null,
+  };
+}
+
 interface Series {
   challenge: LedgerChallenge;
   result: LedgerResult | null;
@@ -72,23 +87,26 @@ export class ChallengeLedger {
         challenge.format,
         challenge.stake,
       );
-      this.series.set(challenge.id, {
-        challenge,
-        seriesDeltas: new Map(),
-        result: {
-          challengeId: challenge.id,
-          stakeA: terms.stakeA,
-          stakeB: terms.stakeB,
-          winProbabilityA: terms.winProbabilityA,
-          winsA: 0,
-          winsB: 0,
-          winnerSide: null,
-          deciderMatchId: null,
-          shieldTotal: 0,
-          decidedAt: null,
-        },
-      });
+      this.restore(challenge, terms);
     }
+  }
+
+  /**
+   * Opens a challenge accepted before a partial replay starts, on the terms it was priced at:
+   * they depend only on the history that replay keeps.
+   */
+  restore(challenge: LedgerChallenge, terms: Pick<LedgerResult, "stakeA" | "stakeB" | "winProbabilityA">): void {
+    this.series.set(challenge.id, {
+      challenge,
+      seriesDeltas: new Map(),
+      // Only the terms: the series itself is rebuilt from the matches the replay walks.
+      result: {
+        ...emptyResult(challenge.id),
+        stakeA: terms.stakeA,
+        stakeB: terms.stakeB,
+        winProbabilityA: terms.winProbabilityA,
+      },
+    });
   }
 
   /**

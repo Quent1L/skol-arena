@@ -164,6 +164,32 @@ describe("Challenges in the MMR replay (integration)", () => {
     expect(await mmrs()).toEqual(settled);
   });
 
+  it("replays from a backdated match exactly as a full replay would, history row by row", async () => {
+    const cid = await createPlayer("Cid");
+    // Played before the challenge was accepted: it moves Ann's MMR at acceptance, so the stake.
+    const [early] = await testDb
+      .insert(matches)
+      .values({ tournamentId: seasonId, status: "finalized", winnerSide: "A", playedAt: hoursAfter(-5) })
+      .returning();
+    await testDb.insert(matchSides).values([
+      { matchId: early.id, entryId: await entryOf(cid), position: 1, rank: 1 },
+      { matchId: early.id, entryId: await entryOf(ann), position: 2, rank: 2 },
+    ]);
+    await mmrCalculationService.processMatchFinalization(early.id);
+
+    const snapshot = async () =>
+      (await testDb.select().from(mmrHistory).where(eq(mmrHistory.seasonId, seasonId)))
+        .map((h) => `${h.playerId}:${h.matchId}:${h.mmrAfter}:${h.challengeDelta}:${h.shieldDelta}`)
+        .sort();
+    const partial = { history: await snapshot(), cache: await cache(), mmrs: await mmrs() };
+    expect(partial.cache.stakeA).toBeGreaterThan(20); // Ann now the underdog: winning pays more
+
+    await mmrCalculationService.recalculateSeasonMmrDeterministic(seasonId);
+    expect(await snapshot()).toEqual(partial.history);
+    expect(await mmrs()).toEqual(partial.mmrs);
+    expect((await cache()).stakeA).toBe(partial.cache.stakeA);
+  });
+
   it("lands on the same MMR through the deterministic season replay", async () => {
     const before = await mmrs();
     await mmrCalculationService.recalculateSeasonMmrDeterministic(seasonId);

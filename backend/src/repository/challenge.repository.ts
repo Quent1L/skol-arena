@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, lt, not, isNull, lte, or, sql, type SQL } from "drizzle-orm";
 import type { ChallengeResponse, ChallengeSide, ChallengeStoredStatus } from "@skol-arena/shared/types/index";
 import { db } from "../config/database";
 import type { LedgerChallenge } from "../services/challenge-ledger";
@@ -9,6 +9,7 @@ import {
   challenges,
   matches,
   matchSides,
+  mmrHistory,
   playerMmr,
   rankedSeasonConfigs,
   seasonMmrSeeds,
@@ -38,6 +39,8 @@ export interface ChallengeWithParticipants {
   challenge: ChallengeRow;
   participants: ParticipantRow[];
   result: ChallengeResultRow | null;
+  /** A match played in time still awaits its result. */
+  awaitsResult: boolean;
 }
 
 const respondedByUser = sql<
@@ -47,14 +50,22 @@ const respondedByUser = sql<
 /** A pending challenge still waiting for answers: past `respond_by` it has lapsed. */
 const isLivePending = (now: Date) => and(eq(challenges.status, "pending"), gt(challenges.respondBy, now));
 
-/** An accepted challenge whose series is neither decided nor past its deadline. */
+/** A match played before the deadline still awaits its result: it may yet decide the series. */
+const awaitsResult = sql<boolean>`exists (select 1 from matches m where m.challenge_id = ${challenges.id}
+  and m.played_at <= ${challenges.deadline} and m.status not in ('finalized', 'cancelled'))`;
+
+/** An accepted, undecided challenge: before its deadline, or past it with a result pending. */
 const isActive = (now: Date) =>
-  and(eq(challenges.status, "accepted"), gt(challenges.deadline, now), isNull(challengeResults.winnerSide));
+  and(
+    eq(challenges.status, "accepted"),
+    isNull(challengeResults.winnerSide),
+    or(gt(challenges.deadline, now), awaitsResult),
+  );
 
 const isFinished = (now: Date) =>
   and(
     eq(challenges.status, "accepted"),
-    or(sql`${challengeResults.winnerSide} is not null`, lte(challenges.deadline, now)),
+    or(sql`${challengeResults.winnerSide} is not null`, and(lte(challenges.deadline, now), not(awaitsResult))),
   );
 
 export const challengeRepository = {
@@ -82,13 +93,13 @@ export const challengeRepository = {
 
   async getById(id: string, ex: Executor = db): Promise<ChallengeWithParticipants | null> {
     const [row] = await ex
-      .select({ challenge: challenges, result: challengeResults })
+      .select({ challenge: challenges, result: challengeResults, awaitsResult })
       .from(challenges)
       .leftJoin(challengeResults, eq(challengeResults.challengeId, challenges.id))
       .where(eq(challenges.id, id));
     if (!row) return null;
     const participants = await this.getParticipants([id], ex);
-    return { challenge: row.challenge, result: row.result, participants };
+    return { challenge: row.challenge, result: row.result, participants, awaitsResult: !!row.awaitsResult };
   },
 
   async getParticipants(challengeIds: string[], ex: Executor = db): Promise<ParticipantRow[]> {
@@ -316,6 +327,44 @@ export const challengeRepository = {
     return !!row;
   },
 
+  /**
+   * The finalized series matches played before `from`, oldest first, with their sides and
+   * each player's match delta: what a partial replay keeps of the series under way.
+   */
+  async getSeriesHistoryBefore(challengeIds: string[], from: Date) {
+    if (challengeIds.length === 0) return [];
+    const rows = await db.query.matches.findMany({
+      where: and(
+        inArray(matches.challengeId, challengeIds),
+        eq(matches.status, "finalized"),
+        lt(matches.playedAt, from),
+      ),
+      orderBy: (m, { asc: up }) => [up(m.playedAt), up(m.id)],
+      columns: { id: true, challengeId: true, playedAt: true, winnerSide: true },
+      with: { sides: { with: { entry: { with: { players: true } } } } },
+    });
+    if (rows.length === 0) return [];
+    const history = await db
+      .select({
+        matchId: mmrHistory.matchId,
+        playerId: mmrHistory.playerId,
+        // The match's own delta: what the challenge itself added is left out.
+        delta: sql<number>`${mmrHistory.mmrDelta} - ${mmrHistory.challengeDelta} - ${mmrHistory.shieldDelta}`,
+      })
+      .from(mmrHistory)
+      .where(
+        inArray(
+          mmrHistory.matchId,
+          rows.map((r) => r.id),
+        ),
+      );
+    return rows.map((row) => ({
+      ...row,
+      challengeId: row.challengeId!,
+      deltas: new Map(history.filter((h) => h.matchId === row.id).map((h) => [h.playerId, Number(h.delta)])),
+    }));
+  },
+
   async getResults(challengeIds: string[]): Promise<ChallengeResultRow[]> {
     if (challengeIds.length === 0) return [];
     return await db.select().from(challengeResults).where(inArray(challengeResults.challengeId, challengeIds));
@@ -352,8 +401,7 @@ export const challengeRepository = {
           isNull(challengeResults.winnerSide),
           isNull(challenges.expiryNotifiedAt),
           // A match played before the deadline may still decide the series once validated.
-          sql`not exists (select 1 from matches m where m.challenge_id = ${challenges.id}
-            and m.played_at <= ${challenges.deadline} and m.status not in ('finalized', 'cancelled'))`,
+          not(awaitsResult),
         ),
       );
     return rows.map((r) => r.challenge);
@@ -410,7 +458,7 @@ async function countByPlayer(ex: Executor, playerIds: string[], where: SQL | und
 
 async function listWhere(where: SQL | undefined, orderBy: SQL[], limit?: number, offset?: number) {
   const query = db
-    .select({ challenge: challenges, result: challengeResults })
+    .select({ challenge: challenges, result: challengeResults, awaitsResult })
     .from(challenges)
     .leftJoin(challengeResults, eq(challengeResults.challengeId, challenges.id))
     .where(where)

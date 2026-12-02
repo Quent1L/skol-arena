@@ -399,7 +399,8 @@
       "pending": "En attente · {answered}/{total} réponses · expire dans {left}",
       "active": "{score} · reste {left}",
       "completed": "Terminé {score} · {date}",
-      "expired": "Expiré {score} · sans enjeu"
+      "expired": "Expiré {score} · sans enjeu",
+      "awaitingResult": "{score} · échéance passée, un match attend sa validation"
     },
     "left": {
       "days": "{n} j",

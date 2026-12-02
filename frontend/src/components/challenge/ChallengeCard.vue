@@ -77,6 +77,10 @@ const footer = computed(() => {
       })
     }
     case 'active': {
+      // Past the deadline a series stays open only while a match played in time awaits its result.
+      if (c.deadline && new Date(c.deadline).getTime() <= Date.now()) {
+        return t('challengeCard.footer.awaitingResult', { score: score.value })
+      }
       const left = timeLeft(c.deadline)
       return t('challengeCard.footer.active', {
         score: score.value,

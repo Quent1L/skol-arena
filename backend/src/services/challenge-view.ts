@@ -6,12 +6,22 @@ import {
 } from "@skol-arena/shared/types/index";
 import type { ChallengeResultRow, ChallengeRow, ParticipantRow } from "../repository/challenge.repository";
 
-/** The status a client sees: lapsed past the answer delay, active/completed/expired once accepted. */
-export function deriveStatus(challenge: ChallengeRow, result: ChallengeResultRow | null, now: Date): ChallengeStatus {
+/**
+ * The status a client sees: lapsed past the answer delay, active/completed/expired once
+ * accepted. Past its deadline a series stays active while a match played in time awaits
+ * its result: that match may still decide it.
+ */
+export function deriveStatus(
+  challenge: ChallengeRow,
+  result: ChallengeResultRow | null,
+  now: Date,
+  awaitsResult = false,
+): ChallengeStatus {
   if (challenge.status === "pending") return challenge.respondBy <= now ? "lapsed" : "pending";
   if (challenge.status !== "accepted") return challenge.status;
   if (result?.winnerSide) return "completed";
-  return challenge.deadline && challenge.deadline <= now ? "expired" : "active";
+  const pastDeadline = !!challenge.deadline && challenge.deadline <= now;
+  return pastDeadline && !awaitsResult ? "expired" : "active";
 }
 
 export function toParticipantView(p: ParticipantRow): ChallengeParticipant {
@@ -49,6 +59,7 @@ export function toChallengeView(
   participants: ParticipantRow[],
   mmrs: Map<string, number>,
   now: Date,
+  awaitsResult = false,
 ): ClientChallenge {
   return {
     id: challenge.id,
@@ -58,7 +69,7 @@ export function toChallengeView(
     stake: challenge.stake,
     shieldMinGain: challenge.shieldMinGain,
     message: challenge.message,
-    status: deriveStatus(challenge, result, now),
+    status: deriveStatus(challenge, result, now, awaitsResult),
     createdAt: challenge.createdAt,
     respondBy: challenge.respondBy,
     acceptedAt: challenge.acceptedAt,
