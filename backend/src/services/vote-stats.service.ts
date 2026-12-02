@@ -13,6 +13,7 @@ import { tournamentRepository } from "../repository/tournament.repository";
 import { tournamentService } from "./tournament.service";
 import { ErrorCode, ForbiddenError } from "../types/errors";
 import { assignCompetitionRanks, weightedRateTie, weightedScore } from "./stats-ranking";
+import { startOfWeekUtc } from "./ranked-season.service";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RANKING_LIMIT = 10;
@@ -94,9 +95,16 @@ export class VoteStatsService {
     return [...titles].map(([playerId, n]) => ({ playerId, titles: n }));
   }
 
-  async getPublicStats(tournamentId: string): Promise<TournamentVoteStats> {
+  /**
+   * Public figures. The players "of the week" count from `weekStart`, the calendar week
+   * the client lives in, so they share the boundary of the weekly MMR movers shown next
+   * to them; the UTC Monday is only a fallback. The rankings stay a rolling window.
+   */
+  async getPublicStats(
+    tournamentId: string,
+    weekStart: Date = startOfWeekUtc(new Date()),
+  ): Promise<TournamentVoteStats> {
     const config = await this.config(tournamentId);
-    const weekStart = new Date(Date.now() - 7 * DAY_MS);
     const [received, weekly, titles, weeklyTitles] = await Promise.all([
       voteStatsRepository.fairPlayReceived(tournamentId, rankingSince()),
       voteStatsRepository.fairPlayReceived(tournamentId, weekStart),

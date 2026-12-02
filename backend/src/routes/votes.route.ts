@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { validate } from "../api/validator";
 import { describe } from "../api/describe";
 import { voteService } from "../services/vote.service";
@@ -151,12 +152,17 @@ votes.get(
   describe({
     ...STATS,
     summary: "Public fair-play and MVP stats of a tournament",
+    description:
+      "Clients send their own local Monday in `from` so the players of the week share the " +
+      "boundary of the weekly MMR movers; the UTC week is only a fallback.",
     success: { description: "Positive figures only", schema: tournamentVoteStatsSchema },
   }),
+  validate("query", z.object({ from: z.iso.datetime().optional() })),
   async (c) => {
     const id = c.req.param("id")!;
     await tournamentService.assertCanAccess(id, c.get("appUserId"));
-    return c.json(await voteStatsService.getPublicStats(id));
+    const { from } = c.req.valid("query");
+    return c.json(await voteStatsService.getPublicStats(id, from ? new Date(from) : undefined));
   },
 );
 

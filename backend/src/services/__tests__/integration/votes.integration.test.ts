@@ -360,6 +360,23 @@ describe("Fair-play & MVP votes (integration)", () => {
       expect(await voteStatsService.mvpTitles(tournamentId)).toContainEqual({ playerId: dave, titles: 1 });
     });
 
+    it("counts the players of the week from the given week start, not the last 7 days", async () => {
+      await setConfig({ fairPlayMinVotes: 1 });
+      const id = await match2v2();
+      await voteService.castFairPlay(id, alice, carol, { value: "up" });
+      await voteService.castMvp(id, alice, carol);
+      await voteService.castMvp(id, bob, carol);
+      await finalize(id);
+      const lastWeek = new Date(Date.now() - 2 * 24 * HOUR);
+      await testDb.update(fairPlayVotes).set({ createdAt: lastWeek }).where(eq(fairPlayVotes.matchId, id));
+      await testDb.update(matches).set({ createdAt: lastWeek }).where(eq(matches.id, id));
+      const pub = await voteStatsService.getPublicStats(tournamentId, new Date(Date.now() - 24 * HOUR));
+      expect(pub.fairPlayOfTheWeek?.players.map((p) => p.id) ?? []).not.toContain(carol);
+      expect(pub.mvpOfTheWeek?.players.map((p) => p.id) ?? []).not.toContain(carol);
+      expect(pub.fairPlayRanking.map((r) => r.player.id)).toContain(carol);
+      expect(pub.mvpRanking.map((r) => r.player.id)).toContain(carol);
+    });
+
     it("lets only organizers reveal 👎 voters, and logs every reveal", async () => {
       const id = await match2v2();
       await voteService.castFairPlay(id, bob, carol, { value: "down" });
