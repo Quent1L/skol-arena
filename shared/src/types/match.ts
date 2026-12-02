@@ -296,6 +296,8 @@ export const createMatchSchema = z.object({
   outcomeReasonId: z.uuid(vmsg("validation.invalidOutcomeReasonId")).optional(),
   winnerPosition: winnerPositionSchema,
   playedAt: z.iso.datetime().optional(),
+  /** Counts the match for this challenge series (ranked only). */
+  challengeId: z.uuid().nullish(),
 });
 
 export const updateMatchSchema = z.object({
@@ -710,6 +712,8 @@ export const clientMatchCardSchema = z
     playerId: z.string().optional(),
     mmrDelta: z.number().nullish(),
     pointsDelta: z.number().nullish(),
+    /** The challenge series the match counts for. */
+    challengeId: z.string().nullish(),
   })
   .meta({ id: "MatchCard" });
 
@@ -764,6 +768,8 @@ export interface MatchDetailConfirmation {
 export interface ClientMatchDetail {
   id: string;
   tournamentId: string;
+  /** The challenge series the match counts for. */
+  challengeId?: string | null;
   status: MatchStatus;
   playedAt: Date;
   confirmationDeadline?: Date;

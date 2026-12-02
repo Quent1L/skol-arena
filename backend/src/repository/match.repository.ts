@@ -71,6 +71,7 @@ export interface CreateMatchData {
   outcomeTypeId?: string;
   outcomeReasonId?: string;
   createdBy?: string;
+  challengeId?: string | null;
 }
 
 export interface UpdateMatchData {
@@ -147,6 +148,7 @@ export class MatchRepository {
           outcomeTypeId: data.outcomeTypeId,
           outcomeReasonId: data.outcomeReasonId,
           createdBy: data.createdBy,
+          challengeId: data.challengeId ?? null,
         })
         .returning();
 
@@ -315,6 +317,7 @@ export class MatchRepository {
     return {
       id: match.id,
       tournamentId: match.tournamentId,
+      challengeId: match.challengeId,
       status: match.status,
       playedAt: match.playedAt as unknown as Date,
       confirmationDeadline: match.confirmationDeadline as unknown as Date | undefined,
@@ -554,6 +557,7 @@ export class MatchRepository {
         playedAt: matches.playedAt,
         status: matches.status,
         winnerSide: matches.winnerSide,
+        challengeId: matches.challengeId,
         outcomeTypeId: matches.outcomeTypeId,
         // Resolved out of the competition's ruleset snapshot rather than the live
         // outcome_types row, so a renamed outcome does not relabel matches that

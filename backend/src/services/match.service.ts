@@ -46,6 +46,7 @@ import { matchFinalizationOrchestrator } from "./match-finalization.orchestrator
 import { matchMessageService } from "./match-message.service";
 import { matchRealtimeService } from "./match-realtime.service";
 import { voteService } from "./vote.service";
+import { challengeService } from "./challenge.service";
 
 type TournamentFromRepository = Awaited<ReturnType<typeof matchRepository.getTournament>>;
 type MatchDetail = NonNullable<Awaited<ReturnType<typeof matchRepository.getById>>>;
@@ -97,6 +98,11 @@ function mergeStoredScores(
 type StoredMatch = NonNullable<Awaited<ReturnType<typeof matchRepository.getById>>>;
 
 /** Whether a line-up differs from the stored one: a team, or a set of players, per position. */
+/** Players of each side, in position order. Ranked seasons are flex: sides carry player ids. */
+function sidePlayers(sides: MatchSideInput[] | undefined): string[][] {
+  return [...(sides ?? [])].sort((a, b) => a.position - b.position).map((s) => s.playerIds ?? []);
+}
+
 export function lineupChanged(stored: StoredMatch["sides"], sides: MatchSideInput[]): boolean {
   const key = (teamId: string | null | undefined, playerIds: string[]) =>
     teamId ? `t:${teamId}` : `p:${[...playerIds].sort().join(",")}`;
@@ -174,6 +180,13 @@ export class MatchService {
     if (input.playedAt) {
       const playerIds = await this.resolvePlayerIds(input, tournament);
       await this.validateNoPlayerConflict(playerIds, input.playedAt, input.tournamentId);
+    }
+
+    if (input.challengeId) {
+      await challengeService.assertMatchLinkable(input.challengeId, input.tournamentId, sidePlayers(input.sides), {
+        playedAt: input.playedAt ? new Date(input.playedAt) : new Date(),
+        requireActive: true,
+      });
     }
   }
 
@@ -280,6 +293,7 @@ export class MatchService {
       status: input.status ?? ("scheduled" as const),
       createdBy,
       playedAt: input.playedAt ? new Date(input.playedAt) : undefined,
+      challengeId: input.challengeId ?? null,
     };
 
     if (input.status === "reported" && input.scoreA !== undefined && input.scoreB !== undefined) {
@@ -365,6 +379,7 @@ export class MatchService {
       },
       sides: this.buildCardSides(sidesByMatch.get(row.matchId) ?? [], row.winnerSide, mvpByMatch.get(row.matchId)),
       outcomeType: row.outcomeTypeId ? { id: row.outcomeTypeId, name: row.outcomeTypeName ?? "" } : null,
+      challengeId: row.challengeId,
       ...(filters.playerIds && {
         playerId: filters.playerIds.split(",")[0],
         mmrDelta: row.mmrDelta ?? null,
@@ -414,6 +429,16 @@ export class MatchService {
 
     await this.runUpdateValidations(id, match, updatedBy, tournament);
     const lineup = await this.resolveLineupChange(id, match, input, updatedBy, tournament);
+    if (match.challengeId) {
+      // A challenge match keeps its sides and stays inside the series window.
+      const sides = lineup
+        ? sidePlayers(lineup.sides)
+        : [...match.sides].sort((x, y) => x.position - y.position).map((s) => s.players.map((p) => p.id));
+      await challengeService.assertMatchLinkable(match.challengeId, match.tournamentId, sides, {
+        playedAt: new Date(input.playedAt),
+        requireActive: false,
+      });
+    }
 
     const isRevision = (!!lineup && match.status !== "scheduled") || this.isResultRevision(match, input);
     const updateData = await this.buildUpdateMatchData(id, input, match, tournament, updatedBy, isRevision, lineup);
@@ -1332,6 +1357,7 @@ export class MatchService {
     if (match.status === "finalized") {
       await this.cancelFinalizedMatch(id, match, cancelledBy);
       await voteService.onMatchCancelled(id);
+      await challengeService.onMatchStatusChanged(match.challengeId, cancelledBy, "MATCH_CANCELLED");
       return await matchRepository.getById(id);
     }
 
@@ -1341,6 +1367,7 @@ export class MatchService {
     await matchRepository.update(id, { status: "cancelled" });
     await voteService.onMatchCancelled(id);
     await notificationService.deleteActionsByMatchId(id);
+    await challengeService.onMatchStatusChanged(match.challengeId, cancelledBy, "MATCH_CANCELLED");
     if (wasUnfinalized) {
       this.scheduleProvisionalRecompute(match.tournamentId);
     }
@@ -1374,6 +1401,30 @@ export class MatchService {
     if (hasResult && match.result?.reportedBy !== cancelledBy) {
       throw new ForbiddenError(ErrorCode.INSUFFICIENT_PERMISSIONS);
     }
+  }
+
+  /**
+   * Undoes the cancellation of a match that had been finalized: it is finalized again and
+   * replayed from its date. Brackets are left out, their tree moved on without the match.
+   */
+  async restoreMatch(id: string, restoredBy: string) {
+    const match = await this.getMatchById(id);
+    if (!(await this.canManageMatches(match.tournamentId, restoredBy))) {
+      throw new ForbiddenError(ErrorCode.INSUFFICIENT_PERMISSIONS);
+    }
+    const restorable =
+      match.status === "cancelled" && !!match.result?.finalizedAt && match.tournament?.mode !== "bracket";
+    if (!restorable) throw new ConflictError(ErrorCode.MATCH_NOT_RESTORABLE);
+
+    await matchRepository.update(id, { status: "finalized" });
+    const restorer = await userRepository.getById(restoredBy);
+    await matchMessageService.postSystem(id, "matchMessages.MATCH_RESTORED", {
+      authorName: restorer?.displayName ?? null,
+    });
+    await matchFinalizationOrchestrator.runPostFinalizationEffects(id, match.tournamentId);
+    await challengeService.onMatchStatusChanged(match.challengeId, restoredBy, "MATCH_RESTORED");
+    await matchRealtimeService.notifyMatchUpdated(id);
+    return await matchRepository.getById(id);
   }
 
   private async cancelFinalizedMatch(id: string, match: MatchDetail, cancelledBy: string): Promise<void> {

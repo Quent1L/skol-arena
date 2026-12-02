@@ -25,6 +25,7 @@ import { matchSidesRepository } from "../../repository/match-sides.repository";
 import { matchMessageService } from "../match-message.service";
 import { matchRealtimeService } from "../match-realtime.service";
 import { matchFinalizationOrchestrator } from "../match-finalization.orchestrator";
+import { challengeService } from "../challenge.service";
 import {
   NotFoundError,
   BadRequestError,
@@ -1809,6 +1810,72 @@ describe("MatchService - Kiosk role permissions", () => {
 
     await matchService.cancelMatch("m-c", "u-admin");
     expect(deleteActionsCalled).toBe(true);
+  });
+});
+
+describe("MatchService - Restore and challenge matches", () => {
+  const finalizedThenCancelled = (over: Record<string, unknown> = {}) =>
+    ({
+      id: "m-r",
+      tournamentId: "t-1",
+      status: "cancelled",
+      challengeId: "ch-1",
+      tournament: { mode: "ranked" },
+      result: { finalizedAt: new Date() },
+      sides: [],
+      ...over,
+    }) as any;
+
+  let challengeEvents: string[];
+  let postFinalization: string[];
+
+  beforeEach(() => {
+    challengeEvents = [];
+    postFinalization = [];
+    (challengeService as any).onMatchStatusChanged = async (id: string | null, _by: string, event: string) => {
+      if (id) challengeEvents.push(event);
+    };
+    (matchFinalizationOrchestrator as any).runPostFinalizationEffects = async (id: string) => {
+      postFinalization.push(id);
+    };
+    tourRepo.isUserTournamentAdmin = async () => true;
+  });
+
+  it("restores a finalized-then-cancelled match and replays it", async () => {
+    repo.getById = async () => finalizedThenCancelled();
+    let updated: UpdateMatchData | null = null;
+    repo.update = async (_id: string, data: UpdateMatchData) => {
+      updated = data;
+      return { id: _id } as any;
+    };
+
+    await matchService.restoreMatch("m-r", "u-admin");
+
+    expect(updated!.status).toBe("finalized");
+    expect(postFinalization).toEqual(["m-r"]);
+    expect(challengeEvents).toEqual(["MATCH_RESTORED"]);
+  });
+
+  it("refuses a match that never was finalized, and a bracket match", async () => {
+    repo.getById = async () => finalizedThenCancelled({ result: {} });
+    await expect(matchService.restoreMatch("m-r", "u-admin")).rejects.toBeInstanceOf(ConflictError);
+    repo.getById = async () => finalizedThenCancelled({ tournament: { mode: "bracket" } });
+    await expect(matchService.restoreMatch("m-r", "u-admin")).rejects.toBeInstanceOf(ConflictError);
+  });
+
+  it("refuses a player who does not manage the tournament", async () => {
+    tourRepo.isUserTournamentAdmin = async () => false;
+    repo.getById = async () => finalizedThenCancelled();
+    await expect(matchService.restoreMatch("m-r", "u-player")).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it("tells the challenge when one of its matches is cancelled", async () => {
+    repo.getById = async () => finalizedThenCancelled({ status: "reported", createdBy: "u-other" });
+    usrRepo.getById = async () => ({ id: "u-admin", role: "super_admin" }) as any;
+
+    await matchService.cancelMatch("m-r", "u-admin");
+
+    expect(challengeEvents).toEqual(["MATCH_CANCELLED"]);
   });
 });
 

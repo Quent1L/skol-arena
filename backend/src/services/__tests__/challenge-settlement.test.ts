@@ -63,7 +63,7 @@ describe("settleChallenge", () => {
 
   it("is zero-sum on random inputs", () => {
     let seed = 7;
-    const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+    const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
     for (let i = 0; i < 200; i++) {
       const stakeA = Math.floor(rnd() * 50);
       const deltas = new Map([
