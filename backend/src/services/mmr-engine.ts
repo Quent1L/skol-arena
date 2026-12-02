@@ -167,7 +167,7 @@ function playerShares(side: EngineSide, oppAvgMmr: number, mode: TeamInteraction
  * negates it for side B, because `Math.round` is not symmetric on halves
  * (`round(2.5) = 3` but `round(-2.5) = -2`) and would leak a point per match.
  */
-function allocateIntegerDeltas(target: number, shares: number[], playerIds: string[]): number[] {
+export function allocateIntegerDeltas(target: number, shares: number[], playerIds: string[]): number[] {
   const sign = target < 0 ? -1 : 1;
   const magnitude = Math.abs(target);
   const exact = shares.map((share) => magnitude * share);

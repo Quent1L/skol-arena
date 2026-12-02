@@ -33,6 +33,8 @@ export * from "./player";
 export * from "./game-rules";
 export * from "./rules-engine";
 export * from "./ranked";
+export * from "./challenge";
+export * from "./challenge-math";
 export * from "./rewind";
 export * from "./tournament-stats";
 export * from "./organization";
