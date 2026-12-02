@@ -380,6 +380,11 @@
     "shieldMinGain": "Gain minimum du gagnant (bouclier)",
     "shieldMinGainHelp": "Gagner un défi rapporte toujours au moins ce nombre de points"
   },
+  "challengeDeltaLines": {
+    "won": "Défi remporté",
+    "lost": "Défi perdu",
+    "shield": "Bouclier"
+  },
   "challengeFormat": {
     "bo1": "Bo1",
     "bo3": "Bo3",

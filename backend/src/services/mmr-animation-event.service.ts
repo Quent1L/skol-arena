@@ -4,7 +4,7 @@ import { db } from "../config/database";
 import { matches, matchSides, tournamentEntries, tournamentEntryPlayers } from "../db/schema";
 import { mmrAnimationEventRepository } from "../repository/mmr-animation-event.repository";
 import type { UpsertMmrAnimationEventData } from "../repository/mmr-animation-event.repository";
-import { playerMmrRepository } from "../repository/player-mmr.repository";
+import { playerMmrRepository, type HistoryDeltaRow } from "../repository/player-mmr.repository";
 import { mmrSeedRepository } from "../repository/mmr-seed.repository";
 import { rankedSeasonRepository } from "../repository/ranked-season.repository";
 import { ruleFiringRepository } from "../repository/rule-firing.repository";
@@ -277,6 +277,8 @@ export class MmrAnimationEventService {
         mmrBefore: history.mmrBefore,
         mmrAfter: history.mmrAfter,
         mmrDelta: history.mmrDelta,
+        challengeDelta: history.challengeDelta,
+        shieldDelta: history.shieldDelta,
         displayDelta,
         tierBeforeLevel: tierBefore?.level ?? null,
         tierAfterLevel: tierAfter?.level ?? null,
@@ -427,7 +429,7 @@ export class MmrAnimationEventService {
   private buildOfficialRow(
     playerId: string,
     seasonId: string,
-    history: { matchId: string; mmrBefore: number; mmrAfter: number; mmrDelta: number },
+    history: HistoryDeltaRow,
     tiers: TierData[],
     display: { reason: MmrAnimationEventReason; displayDelta: number },
   ): UpsertMmrAnimationEventData {
@@ -442,6 +444,8 @@ export class MmrAnimationEventService {
       mmrBefore: history.mmrBefore,
       mmrAfter: history.mmrAfter,
       mmrDelta: history.mmrDelta,
+      challengeDelta: history.challengeDelta,
+      shieldDelta: history.shieldDelta,
       displayDelta: display.displayDelta,
       tierBeforeLevel: tierBefore?.level ?? null,
       tierAfterLevel: tierAfter?.level ?? null,
@@ -490,6 +494,8 @@ export class MmrAnimationEventService {
           mmrBefore: h.mmrBefore,
           mmrAfter: h.mmrAfter,
           mmrDelta: h.mmrDelta,
+          challengeDelta: h.challengeDelta,
+          shieldDelta: h.shieldDelta,
           // Only the change since the player last saw this match (prev is present
           // and its full delta differs — guaranteed by the continue guard above).
           // Baseline is seenDelta, not the stored full delta, so back-to-back
@@ -521,6 +527,8 @@ export class MmrAnimationEventService {
       mmrAfter: event.mmrAfter,
       mmrDelta: event.mmrDelta,
       displayDelta: event.displayDelta ?? event.mmrDelta,
+      challengeDelta: event.challengeDelta,
+      shieldDelta: event.shieldDelta,
       tierBeforeLevel: event.tierBeforeLevel,
       tierAfterLevel: event.tierAfterLevel,
       tierBeforeName: event.tierBeforeName,

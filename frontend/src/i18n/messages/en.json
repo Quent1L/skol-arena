@@ -380,6 +380,11 @@
     "shieldMinGain": "Winner's minimum gain (shield)",
     "shieldMinGainHelp": "Winning a challenge always earns at least this many points"
   },
+  "challengeDeltaLines": {
+    "won": "Challenge won",
+    "lost": "Challenge lost",
+    "shield": "Shield"
+  },
   "challengeFormat": {
     "bo1": "Bo1",
     "bo3": "Bo3",

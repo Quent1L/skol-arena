@@ -35,6 +35,9 @@ export interface UpsertMmrAnimationEventData {
   tierBeforeName: string | null;
   tierAfterName: string | null;
   rankChanged: boolean;
+  /** Part of mmrDelta from a challenge settled on this match: stake, then shield. */
+  challengeDelta?: number;
+  shieldDelta?: number;
   /**
    * Rules-engine message for this animation. Written with the row so the event is
    * never briefly readable without it — `getPendingForPlayer` serves a row as soon
@@ -68,6 +71,8 @@ export class MmrAnimationEventRepository {
           tierBeforeName: data.tierBeforeName,
           tierAfterName: data.tierAfterName,
           rankChanged: data.rankChanged,
+          challengeDelta: data.challengeDelta ?? 0,
+          shieldDelta: data.shieldDelta ?? 0,
           reason: data.reason,
           // A re-finalization that carries no message must not wipe the stored one.
           message: data.message ?? sql`${mmrAnimationEvents.message}`,
@@ -103,6 +108,8 @@ export class MmrAnimationEventRepository {
           tierBeforeName: sql`excluded.tier_before_name`,
           tierAfterName: sql`excluded.tier_after_name`,
           rankChanged: sql`excluded.rank_changed`,
+          challengeDelta: sql`excluded.challenge_delta`,
+          shieldDelta: sql`excluded.shield_delta`,
           reason: sql`excluded.reason`,
           viewedAt: sql`null`,
         },

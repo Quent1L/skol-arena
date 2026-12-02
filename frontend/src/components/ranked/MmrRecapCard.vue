@@ -96,6 +96,10 @@
                 {{ (event.tierAfterLevel ?? 0) > (event.tierBeforeLevel ?? 0) ? '↑' : '↓' }}
                 {{ reachedTierName(event) }}
               </div>
+              <ChallengeDeltaLines
+                :challenge-delta="event.challengeDelta"
+                :shield-delta="event.shieldDelta"
+              />
               <div v-if="event.reason === 'recalculated'" class="text-sky-400 text-xs shrink-0">
                 <i class="fa-solid fa-rotate"></i> {{ t('mmrRecapCard.recalculated') }}
               </div>
@@ -144,6 +148,7 @@ import { format } from 'date-fns'
 import type { MmrAnimationEventResponse, ClientRankTier } from '@skol-arena/shared'
 import PlayerAvatarStack from '@/components/PlayerAvatarStack.vue'
 import MmrProgressBar from '@/components/ranked/MmrProgressBar.vue'
+import ChallengeDeltaLines from '@/components/ranked/ChallengeDeltaLines.vue'
 import { buildMmrBarSegments, type MmrBarSegment } from '@/composables/ranked/mmr-progress'
 import { useMmrBarPlayback, MMR_RECAP_TIMING } from '@/composables/ranked/useMmrBarPlayback'
 import { useCountUp } from '@/composables/ui/useCountUp'

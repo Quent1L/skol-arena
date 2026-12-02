@@ -41,6 +41,7 @@ declare module 'vue' {
     BrandBackdrop: typeof import('./src/components/brand/BrandBackdrop.vue')['default']
     BreadcrumbMenu: typeof import('./src/components/BreadcrumbMenu.vue')['default']
     ChallengeConfigSection: typeof import('./src/components/forms/sections/ChallengeConfigSection.vue')['default']
+    ChallengeDeltaLines: typeof import('./src/components/ranked/ChallengeDeltaLines.vue')['default']
     CompositionStep: typeof import('./src/components/match/steps/CompositionStep.vue')['default']
     ConclusionCard: typeof import('./src/components/rewind/cards/ConclusionCard.vue')['default']
     ConditionBuilder: typeof import('./src/components/rules/ConditionBuilder.vue')['default']

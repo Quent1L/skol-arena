@@ -642,6 +642,9 @@ export const mmrAnimationEventResponseSchema = z
     // Points the recap shows/sums: full delta for a new match, differential for a
     // recalculated/cancelled one. Optional — legacy rows fall back to mmrDelta.
     displayDelta: z.number().optional(),
+    /** Part of mmrDelta from a challenge settled on this match: the stake, then the shield. */
+    challengeDelta: z.number().int().optional(),
+    shieldDelta: z.number().int().optional(),
     tierBeforeLevel: z.number().int().nullable(),
     tierAfterLevel: z.number().int().nullable(),
     tierBeforeName: z.string().nullable(),

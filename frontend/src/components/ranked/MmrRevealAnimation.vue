@@ -79,6 +79,15 @@
           </Transition>
         </div>
 
+        <Transition name="fade-up">
+          <ChallengeDeltaLines
+            v-if="!isProvisional && (phase === 'settled' || phase === 'done')"
+            class="items-center pb-2"
+            :challenge-delta="event.challengeDelta"
+            :shield-delta="event.shieldDelta"
+          />
+        </Transition>
+
         <!-- Encouragement message -->
         <Transition name="fade-up">
           <div
@@ -134,6 +143,7 @@ import { useMmrBarPlayback, MMR_REVEAL_TIMING } from '@/composables/ranked/useMm
 import { useCountUp } from '@/composables/ui/useCountUp'
 import { useServerLabels } from '@/i18n/serverLabels'
 import MmrProgressBar from './MmrProgressBar.vue'
+import ChallengeDeltaLines from './ChallengeDeltaLines.vue'
 import { holdScreen } from '@/composables/useScreenTakeover'
 
 const { t } = useI18n()
