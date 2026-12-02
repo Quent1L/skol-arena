@@ -246,6 +246,7 @@ import {
   type VoteStatsUpdatedPayload,
 } from '@skol-arena/shared/types/index'
 import { votesApi } from '@/composables/votes/votes.api'
+import { getCurrentWeekStart } from '@/composables/ranked/ranked.service'
 import { onWsEvent } from '@/composables/notification/notification.socket'
 import TopPlayersCard, { type TopPlayerItem } from '@/components/tournament/TopPlayersCard.vue'
 import MatchOutcomeDistribution from '@/components/stats/MatchOutcomeDistribution.vue'
@@ -279,7 +280,8 @@ async function loadVoteStats() {
   const id = voteStatsTournamentId.value
   const request = ++voteStatsRequest
   try {
-    const stats = id ? await votesApi.publicStats(id) : null
+    // Same local Monday as the weekly MMR movers: one boundary for the whole card.
+    const stats = id ? await votesApi.publicStats(id, getCurrentWeekStart().toISOString()) : null
     // Live refreshes can overlap: only the latest answer lands.
     if (request === voteStatsRequest) voteStats.value = stats
   } catch {

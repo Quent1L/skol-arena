@@ -54,9 +54,12 @@ export const votesApi = {
   async recordPrompt(matchId: string, outcome: VotePromptOutcome): Promise<void> {
     await http.post(`${BASE_URL}/matches/${matchId}/vote-prompt`, { outcome })
   },
-  async publicStats(tournamentId: string): Promise<TournamentVoteStats> {
+  async publicStats(tournamentId: string, from?: string): Promise<TournamentVoteStats> {
+    const query = from ? `?from=${encodeURIComponent(from)}` : ''
     return (
-      await http.get<TournamentVoteStats>(`${BASE_URL}/tournaments/${tournamentId}/votes/stats`)
+      await http.get<TournamentVoteStats>(
+        `${BASE_URL}/tournaments/${tournamentId}/votes/stats${query}`,
+      )
     ).data
   },
   async myStats(tournamentId: string): Promise<MyVoteStats> {
