@@ -176,16 +176,17 @@
       />
 
       <MatchVotes
-        v-if="match.status !== 'cancelled' && match.status !== 'scheduled'"
+        v-if="showVotes"
         class="reveal"
         :style="revealDelay(4)"
         :match-id="match.id"
         :sides="match.sides"
         @mvp="mvpIds = $event"
+        @settled="votesSettled = true"
       />
 
       <MatchMessageThread
-        v-if="canSeeThread"
+        v-if="canSeeThread && belowVotesReady"
         class="reveal"
         :style="revealDelay(4)"
         :match-id="match.id"
@@ -196,7 +197,7 @@
 
       <!-- Admin actions -->
       <SurfacePanel
-        v-if="canManageMatch && match.status !== 'finalized'"
+        v-if="canManageMatch && match.status !== 'finalized' && belowVotesReady"
         tone="warn"
         class="reveal"
         :style="revealDelay(5)"
@@ -448,6 +449,13 @@ const isFinalized = computed(() => match.value?.status === 'finalized')
  * bar shows the standing the season actually priced it against.
  */
 const balanceStandings = ref<PlayerStandings | null>(null)
+
+const showVotes = computed(
+  () => match.value?.status !== 'cancelled' && match.value?.status !== 'scheduled',
+)
+// What sits under the votes waits for them, so they never push it down after it shows.
+const votesSettled = ref(false)
+const belowVotesReady = computed(() => !showVotes.value || votesSettled.value)
 
 async function loadBalance() {
   const m = match.value
@@ -792,7 +800,8 @@ async function loadMatch() {
     void markMatchRead(matchId)
     initAnimationIfRanked()
     syncMatchSubscription()
-    void loadBalance()
+    // Awaited: the balance panel sits mid-page, it must not pop in under the hero.
+    await loadBalance()
   } catch (err) {
     console.error('Error loading match:', err)
     error.value = err instanceof Error ? err.message : t('matchDetailView.loadError')

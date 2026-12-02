@@ -45,17 +45,20 @@
           <p class="text-sm mt-2">{{ t('tournamentStatsCombinedTab.noMmrHint') }}</p>
         </div>
 
-        <MyVoteStatsCard v-if="votesEnabled" :tournament-id="store.tournamentId" class="mt-4" />
+        <!-- The bottom cards wait for the profile, or they sit under its skeleton. -->
+        <template v-if="profileReady">
+          <MyVoteStatsCard v-if="votesEnabled" :tournament-id="store.tournamentId" class="mt-4" />
 
-        <!-- The full history lives on the player's own page: it spans every
-             discipline, which a season's profile has no room to say. -->
-        <RankedCareerLink
-          v-if="store.hasDisciplineCareer && store.appUser"
-          :player-id="store.appUser.id"
-          :discipline-id="store.currentDisciplineId"
-          own
-          class="mt-4"
-        />
+          <!-- The full history lives on the player's own page: it spans every
+               discipline, which a season's profile has no room to say. -->
+          <RankedCareerLink
+            v-if="store.hasDisciplineCareer && store.appUser"
+            :player-id="store.appUser.id"
+            :discipline-id="store.currentDisciplineId"
+            own
+            class="mt-4"
+          />
+        </template>
       </div>
       <TournamentStatsTab v-else />
     </div>
@@ -79,6 +82,7 @@ import MyVoteStatsCard from '@/components/votes/MyVoteStatsCard.vue'
 import TournamentStatsTab from './TournamentStatsTab.vue'
 
 const store = useTournamentDetailStore()
+const profileReady = computed(() => !!store.playerMmr || store.playerProfileLoaded)
 const { t } = useI18n()
 
 // Same values and same query param as the mobile switcher, so a link opened on the

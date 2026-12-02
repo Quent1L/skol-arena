@@ -52,23 +52,26 @@
       <USkeleton class="h-[10rem] w-full rounded-xl" />
     </div>
 
-    <MyVoteStatsCard
-      v-if="votesEnabled"
-      :tournament-id="store.tournamentId"
-      class="my-4"
-      :class="inset"
-    />
+    <!-- The bottom cards wait for the profile, or they sit under its skeleton. -->
+    <template v-if="profileReady">
+      <MyVoteStatsCard
+        v-if="votesEnabled"
+        :tournament-id="store.tournamentId"
+        class="my-4"
+        :class="inset"
+      />
 
-    <!-- The full history lives on the player's own page: it spans every
-         discipline, which a season's profile has no room to say. -->
-    <RankedCareerLink
-      v-if="store.hasDisciplineCareer && store.appUser"
-      :player-id="store.appUser.id"
-      :discipline-id="store.currentDisciplineId"
-      own
-      class="my-4"
-      :class="inset"
-    />
+      <!-- The full history lives on the player's own page: it spans every
+           discipline, which a season's profile has no room to say. -->
+      <RankedCareerLink
+        v-if="store.hasDisciplineCareer && store.appUser"
+        :player-id="store.appUser.id"
+        :discipline-id="store.currentDisciplineId"
+        own
+        class="my-4"
+        :class="inset"
+      />
+    </template>
   </div>
 </template>
 
@@ -84,6 +87,7 @@ import MyVoteStatsCard from '@/components/votes/MyVoteStatsCard.vue'
 
 const { t } = useI18n()
 const store = useTournamentDetailStore()
+const profileReady = computed(() => !!store.playerMmr || store.playerProfileLoaded)
 
 const isRanked = computed(() => store.tournament?.mode === 'ranked')
 // Lines up with PlayerTournamentProfile's p-2; the ranked profile runs edge to edge.

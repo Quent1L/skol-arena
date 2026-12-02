@@ -16,7 +16,7 @@ vi.mock('@/composables/votes/votes.service', () => ({
     votes,
     saving: ref(false),
     savedAt: ref(0),
-    load: vi.fn(),
+    load: vi.fn().mockResolvedValue(undefined),
   }),
 }))
 
@@ -51,6 +51,14 @@ describe('MatchVotes', () => {
     votes.value = { isOpen: true, fairPlay: {}, mvp: null } as unknown as MatchVotesData
     await flushPromises()
     expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
+  it('emits settled once the votes have loaded', async () => {
+    route.hash = ''
+    const wrapper = mountVotes()
+    await flushPromises()
+    expect(wrapper.emitted('settled')).toHaveLength(1)
     wrapper.unmount()
   })
 

@@ -43,7 +43,7 @@ const props = defineProps<{
   sides: { players: VotePlayer[] }[]
 }>()
 
-const emit = defineEmits<{ mvp: [playerIds: string[]] }>()
+const emit = defineEmits<{ mvp: [playerIds: string[]]; settled: [] }>()
 
 const { t } = useI18n()
 const {
@@ -62,7 +62,7 @@ const {
 
 watch(
   () => props.matchId,
-  (id) => load(id),
+  (id) => load(id).then(() => emit('settled')),
   { immediate: true },
 )
 
