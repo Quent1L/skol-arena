@@ -317,7 +317,7 @@ export const challengeService = {
   /** Hourly: closes lapsed invitations and tells players their series ran out of time. */
   async sweep(now: Date = new Date()): Promise<void> {
     for (const challenge of await challengeRepository.listLapsed(now)) {
-      await challengeRepository.update(db, challenge.id, { status: "lapsed", closedAt: now });
+      if (!(await challengeRepository.markLapsed(challenge.id, now))) continue;
       const participants = await challengeRepository.getParticipants([challenge.id]);
       await challengeNotifier.notify(
         challenge,

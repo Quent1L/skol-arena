@@ -301,6 +301,16 @@ export const challengeRepository = {
     return await db.select().from(challengeResults).where(inArray(challengeResults.challengeId, challengeIds));
   },
 
+  /** Lapses a still-pending challenge; false when an answer won the race. */
+  async markLapsed(id: string, now: Date): Promise<boolean> {
+    const rows = await db
+      .update(challenges)
+      .set({ status: "lapsed", closedAt: now })
+      .where(and(eq(challenges.id, id), eq(challenges.status, "pending"), lte(challenges.respondBy, now)))
+      .returning({ id: challenges.id });
+    return rows.length > 0;
+  },
+
   /** Pending challenges past their answer delay, for the sweep to close. */
   async listLapsed(now: Date): Promise<ChallengeRow[]> {
     return await db
