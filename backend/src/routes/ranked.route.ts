@@ -82,8 +82,9 @@ ranked.post(
   async (c) => {
     const data = c.req.valid("json");
     const appUserId = c.get("appUserId");
-    const result = await rankedSeasonService.createSeason(data, appUserId);
-    return c.json(result, 201);
+    const { tournament } = await rankedSeasonService.createSeason(data, appUserId);
+    // The documented shape, the one GET /seasons/:id serves: the form reads the new id from it.
+    return c.json(await rankedSeasonService.getSeasonDetails(tournament.id), 201);
   },
 );
 

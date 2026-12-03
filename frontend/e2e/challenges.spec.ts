@@ -123,9 +123,9 @@ test.describe('a challenge series', () => {
       },
     })
     expect(created.ok(), await created.text()).toBe(true)
-    const { tournament: season } = (await created.json()) as {
-      tournament: { id: string; status: string }
-    }
+    // The documented season, flat: the admin form reads the new id straight from it.
+    const season = (await created.json()) as { id: string; status: string; rankedConfig: unknown }
+    expect(season.rankedConfig).toMatchObject({ challengeEnabled: true })
     seasonId = season.id
     if (season.status === 'draft') {
       const started = await admin.post(`/api/ranked/seasons/${seasonId}/start`)
