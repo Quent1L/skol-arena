@@ -12,8 +12,7 @@ import { useMatchService } from '@/composables/match/match.service'
 import { useTournamentService } from '@/composables/tournament/tournament.service'
 import { useTeamService } from '@/composables/team/team.service'
 import { useParticipantService } from '@/composables/participant.service'
-import { outcomeTypeApi } from '@/composables/outcome-type.api'
-import { outcomeReasonApi } from '@/composables/outcome-reason.api'
+import { loadMatchOutcomeOptions } from '@/composables/match/match-outcomes.service'
 import { disciplineApi } from '@/composables/discipline/discipline.api'
 import { MATCH_FORM_KEY, type MatchFormContext } from '@/composables/match/match-form.context'
 import MatchFormSkeleton from '@/components/match/MatchFormSkeleton.vue'
@@ -40,8 +39,7 @@ vi.mock('@/composables/match/match.service', () => ({ useMatchService: vi.fn() }
 vi.mock('@/composables/tournament/tournament.service', () => ({ useTournamentService: vi.fn() }))
 vi.mock('@/composables/team/team.service', () => ({ useTeamService: vi.fn() }))
 vi.mock('@/composables/participant.service', () => ({ useParticipantService: vi.fn() }))
-vi.mock('@/composables/outcome-type.api')
-vi.mock('@/composables/outcome-reason.api')
+vi.mock('@/composables/match/match-outcomes.service')
 vi.mock('@/composables/discipline/discipline.api')
 
 function makeClientTournament(over: Partial<ClientBaseTournament> = {}): ClientBaseTournament {
@@ -177,10 +175,10 @@ beforeEach(() => {
     error: participantsErrorRef,
   } as unknown as ReturnType<typeof useParticipantService>)
 
-  vi.mocked(outcomeTypeApi.list).mockResolvedValue([
-    makeOutcomeType({ id: 'ot-default', isDefault: true }),
-  ])
-  vi.mocked(outcomeReasonApi.list).mockResolvedValue([])
+  vi.mocked(loadMatchOutcomeOptions).mockResolvedValue({
+    outcomeTypes: [makeOutcomeType({ id: 'ot-default', isDefault: true })],
+    outcomeReasons: [{ id: 'r1', name: 'Blessure', outcomeTypeId: 'ot-default' }],
+  })
   vi.mocked(disciplineApi.getById).mockResolvedValue({
     id: 'd1',
     name: 'Chess',
@@ -244,7 +242,7 @@ describe('CreateMatchView', () => {
       makeParticipant('u1', 'Alice'),
       makeParticipant('u2', 'Bob'),
     ])
-    expect(outcomeTypeApi.list).toHaveBeenCalled()
+    expect(loadMatchOutcomeOptions).toHaveBeenCalled()
   })
 
   it('fetches the participants once: the players map is built from the same payload', async () => {
@@ -409,39 +407,44 @@ describe('CreateMatchView', () => {
     expect(getProbe(wrapper).vm.activeStep).toBe('when')
   })
 
-  it('discipline present: loads the linked types + the score instructions', async () => {
+  it('discipline present: types from the ruleset, score instructions from the discipline', async () => {
     loadTournamentMock.mockResolvedValue(makeClientTournament({ disciplineId: 'd1' }))
     const wrapper = await mountView()
-    expect(outcomeTypeApi.list).toHaveBeenCalledWith('d1')
+    expect(loadMatchOutcomeOptions).toHaveBeenCalledWith('t1', null)
     expect(disciplineApi.getById).toHaveBeenCalledWith('d1')
     expect(getProbe(wrapper).vm.scoreInstructions).toBe('Enter final score')
   })
 
-  it('without a discipline: loads all types, no discipline call', async () => {
+  it('without a discipline: still reads the ruleset, no discipline call', async () => {
     loadTournamentMock.mockResolvedValue(makeClientTournament({ disciplineId: undefined }))
     const wrapper = await mountView()
-    expect(outcomeTypeApi.list).toHaveBeenCalledWith()
+    expect(loadMatchOutcomeOptions).toHaveBeenCalledWith('t1', null)
     expect(disciplineApi.getById).not.toHaveBeenCalled()
     expect(getProbe(wrapper).vm.scoreInstructions).toBeNull()
   })
 
-  it('creation: selects the default type and loads its reasons', async () => {
+  it('creation: selects the default type and provides the ruleset reasons', async () => {
     const wrapper = await mountView()
-    expect(getProbe(wrapper).vm.formState.outcomeTypeId).toBe('ot-default')
-    expect(outcomeReasonApi.list).toHaveBeenCalledWith('ot-default')
+    const probe = getProbe(wrapper)
+    expect(probe.vm.formState.outcomeTypeId).toBe('ot-default')
+    expect(probe.vm.outcomeReasons.map((r: { id: string }) => r.id)).toEqual(['r1'])
   })
 
-  it('editing with outcomeTypeId already set: ignores the default type', async () => {
+  it('editing with outcomeTypeId already set: keeps it offered, ignores the default type', async () => {
     getMatchMock.mockResolvedValue(makeMatchDetail({ outcomeTypeId: 'ot-1' }))
-    await mountView({ matchId: 'm1' })
-    expect(outcomeReasonApi.list).toHaveBeenCalledWith('ot-1')
+    const wrapper = await mountView({ matchId: 'm1' })
+    // The current type is passed along so an archived one stays in the list.
+    expect(loadMatchOutcomeOptions).toHaveBeenCalledWith('t1', 'ot-1')
+    expect(getProbe(wrapper).vm.formState.outcomeTypeId).toBe('ot-1')
   })
 
-  it('no default type and no matchId: outcomeTypeId stays null, no reasons call', async () => {
-    vi.mocked(outcomeTypeApi.list).mockResolvedValue([makeOutcomeType({ isDefault: false })])
+  it('no default type and no matchId: outcomeTypeId stays null', async () => {
+    vi.mocked(loadMatchOutcomeOptions).mockResolvedValue({
+      outcomeTypes: [makeOutcomeType({ isDefault: false })],
+      outcomeReasons: [],
+    })
     const wrapper = await mountView()
     expect(getProbe(wrapper).vm.formState.outcomeTypeId).toBeNull()
-    expect(outcomeReasonApi.list).not.toHaveBeenCalled()
   })
 
   it('playedAt in the future: resets winner/score/outcome', async () => {

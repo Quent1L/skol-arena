@@ -100,6 +100,7 @@
     "OUTCOME_TYPE_ALREADY_ARCHIVED": "This outcome type is already archived",
     "OUTCOME_TYPE_NOT_ARCHIVED": "This outcome type is not archived",
     "OUTCOME_REASON_IN_USE": "This outcome reason is used by existing matches and cannot be deleted",
+    "OUTCOME_TYPE_NOT_AVAILABLE": "This outcome type is not available in this competition. A super admin must first apply the discipline's rules to the competition",
     "RESOURCE_IN_USE": "This item is referenced by other data and cannot be deleted",
     "MATCH_ALREADY_FINALIZED": "Cannot modify a finalized match",
     "MATCH_CANNOT_BE_CANCELLED": "This match cannot be cancelled",

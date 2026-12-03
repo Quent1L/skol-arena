@@ -3,6 +3,7 @@ import { userRepository } from "../../repository/user.repository";
 import { teamRepository } from "../../repository/team.repository";
 import { AppError, BadRequestError, ErrorCode } from "../../types/errors";
 import { participantRepository } from "../../repository/participant.repository";
+import { tournamentRulesetService } from "../tournament-ruleset.service";
 import type { CreateMatchRequestData as CreateMatchInput, MatchSideInput } from "@skol-arena/shared/types/index";
 import { t } from "../../utils/i18n-context";
 import { rankedMatchMaxAgeHours } from "../../config/ranked";
@@ -98,6 +99,32 @@ export class MatchInputValidator {
   private collectError(error: unknown, errors: string[]): void {
     if (!(error instanceof AppError)) throw error;
     errors.push(t(`errors.${error.code}`, error.details ?? {}));
+  }
+
+  /**
+   * The outcome type must come from the competition's ruleset snapshot, not from
+   * the live discipline: every calculation and every screen resolves it there,
+   * and an id the snapshot does not know silently falls back to the neutral
+   * "Défaut" outcome — wrong label, wrong points, ×1 MMR. A type added to the
+   * discipline after the competition opened only becomes available once the
+   * ruleset has been propagated.
+   *
+   * An archived type is refused too, unless the match already carries it: an
+   * edit that leaves the outcome as it was must not fail on it.
+   */
+  async validateOutcomeType(
+    tournamentId: string,
+    outcomeTypeId: string | null | undefined,
+    currentOutcomeTypeId: string | null = null,
+  ): Promise<void> {
+    if (!outcomeTypeId) return;
+
+    const ruleset = await tournamentRulesetService.getForTournament(tournamentId);
+    const outcome = ruleset.outcomeTypes.find((type) => type.id === outcomeTypeId);
+    const selectable = outcome && (!outcome.archivedAt || outcomeTypeId === currentOutcomeTypeId);
+    if (!selectable) {
+      throw new BadRequestError(ErrorCode.OUTCOME_TYPE_NOT_AVAILABLE);
+    }
   }
 
   validateWinnerRequired(winnerPosition?: number | null, allowDraw = false): void {

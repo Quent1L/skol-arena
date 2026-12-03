@@ -100,6 +100,7 @@
     "OUTCOME_TYPE_ALREADY_ARCHIVED": "Ce type de résultat est déjà archivé",
     "OUTCOME_TYPE_NOT_ARCHIVED": "Ce type de résultat n'est pas archivé",
     "OUTCOME_REASON_IN_USE": "Cette raison de résultat est utilisée par des matchs existants et ne peut pas être supprimée",
+    "OUTCOME_TYPE_NOT_AVAILABLE": "Ce type de fin de match n'est pas disponible dans cette compétition. Un super administrateur doit d'abord appliquer les règles de la discipline à la compétition",
     "RESOURCE_IN_USE": "Cet élément est référencé par d'autres données et ne peut pas être supprimé",
     "MATCH_ALREADY_FINALIZED": "Impossible de modifier un match finalisé",
     "MATCH_CANNOT_BE_CANCELLED": "Ce match ne peut pas être annulé",

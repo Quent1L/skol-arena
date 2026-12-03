@@ -25,6 +25,7 @@ import { matchSidesRepository } from "../../repository/match-sides.repository";
 import { matchMessageService } from "../match-message.service";
 import { matchRealtimeService } from "../match-realtime.service";
 import { matchFinalizationOrchestrator } from "../match-finalization.orchestrator";
+import { tournamentRulesetService } from "../tournament-ruleset.service";
 import {
   NotFoundError,
   BadRequestError,
@@ -170,6 +171,13 @@ beforeEach(() => {
   (participantRepository as any).findStatuses = async (_t: string, ids: string[]) =>
     new Map(ids.map((id) => [id, "active"]));
 
+  // The competition's ruleset holds the outcome types the tests use; one it does
+  // not hold is refused at entry (see "outcome type availability" below).
+  (tournamentRulesetService as any).getForTournament = async () => ({
+    discipline: null,
+    outcomeTypes: ["ot-1", "ot-2"].map((id) => ({ id, archivedAt: null })),
+  });
+
   // Mock getPlayerIdsForMatch and playerComputedDataRepository to prevent real DB calls
   repo.getPlayerIdsForMatch = async () => [];
   (playerComputedDataRepository as any).deleteMany = async () => undefined;
@@ -206,6 +214,7 @@ afterEach(() => {
   restore(tournamentStatsRepository);
   restore(matchSidesRepository);
   restore(matchFinalizationOrchestrator);
+  restore(tournamentRulesetService);
 });
 
 describe("MatchService - basic flows", () => {
@@ -308,6 +317,28 @@ describe("MatchService - basic flows", () => {
     expect((res as any).winnerId).toBeUndefined();
     expect((res as any).reportProof).toBe("img");
     expect((res as any).status).toBe("reported");
+  });
+
+  it("reportMatchResult refuses an outcome type the competition's ruleset does not hold", async () => {
+    repo.getById = async () => ({ id: "m-late", tournamentId: "t-1", status: "scheduled", sides: [] }) as any;
+    repo.isUserInMatch = async () => true;
+    repo.getTournament = async () => ({ id: "t-1", allowDraw: false }) as any;
+    let stored = false;
+    repo.update = async (_id: string) => {
+      stored = true;
+      return { id: _id } as any;
+    };
+
+    const err = await matchService
+      .reportMatchResult(
+        "m-late",
+        { scoreA: 2, scoreB: 0, outcomeTypeId: "ot-added-after-start" } as ReportMatchResultRequestData,
+        "u-1",
+      )
+      .catch((e) => e);
+
+    expect((err as AppError).code).toBe(ErrorCode.OUTCOME_TYPE_NOT_AVAILABLE);
+    expect(stored).toBe(false);
   });
 
   it("confirmMatch should throw ForbiddenError when user not participant", async () => {
@@ -2878,6 +2909,13 @@ describe("MatchService - Finalized result correction", () => {
     } as any;
     await matchService.updateMatch("m-fin", outcomeOnly, "p-author");
     expect(updates).toHaveLength(1);
+  });
+
+  it("refuses an outcome type the competition's ruleset does not hold", async () => {
+    const lateType = { ...correction, outcomeTypeId: "ot-added-after-start" };
+    const err = await matchService.updateMatch("m-fin", lateType, "p-author").catch((e) => e);
+    expect((err as AppError).code).toBe(ErrorCode.OUTCOME_TYPE_NOT_AVAILABLE);
+    expect(updates).toHaveLength(0);
   });
 
   it("refuses the author once the window has closed", async () => {

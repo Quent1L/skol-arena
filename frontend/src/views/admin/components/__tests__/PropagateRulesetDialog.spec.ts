@@ -71,6 +71,23 @@ describe('PropagateRulesetDialog', () => {
     wrapper.unmount()
   })
 
+  it('says the list could not load instead of spinning forever or claiming nothing to do', async () => {
+    const wrapper = mountWithUi(PropagateRulesetDialog, {
+      props: { visible: true, disciplineId: 'd-1' },
+    })
+    await flushPromises()
+    wrapper.findComponent(PropagateRulesetDialog).vm.setLoadFailed()
+    await flushPromises()
+
+    const body = document.body.textContent ?? ''
+    expect(document.body.querySelector('[data-testid="propagate-load-failed"]')).not.toBeNull()
+    expect(body).not.toContain('propagateRuleset.emptyState')
+    expect(
+      document.body.querySelector<HTMLButtonElement>('[data-testid="propagate-apply"]')!.disabled,
+    ).toBe(true)
+    wrapper.unmount()
+  })
+
   it('asks its parent to load when it becomes visible', async () => {
     const wrapper = mountWithUi(PropagateRulesetDialog, {
       props: { visible: false, disciplineId: 'd-1' },

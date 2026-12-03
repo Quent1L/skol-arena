@@ -115,7 +115,6 @@
         value-key="id"
         label-key="name"
         :placeholder="t('resultStep.selectReason')"
-        :loading="loadingOutcomeReasons"
         :search-input="false"
         size="xl"
         class="w-full"
@@ -184,9 +183,8 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
-import { outcomeTypeApi } from '@/composables/outcome-type.api'
-import { outcomeReasonApi } from '@/composables/outcome-reason.api'
 import { tournamentApi } from '@/composables/tournament/tournament.api'
+import { loadMatchOutcomeOptions } from '@/composables/match/match-outcomes.service'
 import { disciplineApi } from '@/composables/discipline/discipline.api'
 import { computeMatchBalance, toPercents } from '@/composables/match/match-balance'
 import type { PlayerStandings } from '@/composables/match/match-balance'
@@ -240,7 +238,6 @@ const scorePerSideModel = defineModel<Record<number, number>>('scorePerSide', { 
 const outcomeTypes = ref<OutcomeType[]>(props.initialOutcomeTypes ?? [])
 const outcomeReasons = ref<OutcomeReason[]>(props.initialOutcomeReasons ?? [])
 const loadingOutcomeTypes = ref(false)
-const loadingOutcomeReasons = ref(false)
 const scoreInstructions = ref<string | null>(props.initialScoreInstructions ?? null)
 
 const filteredOutcomeReasons = computed(() =>
@@ -309,22 +306,23 @@ const validationMessages = computed<string[]>(() => {
   return msgs
 })
 
+/**
+ * Standalone mode only (no `initialOutcomeTypes`): the competition's ruleset is
+ * the source, never the live discipline, and it carries every reason up front.
+ */
 async function loadOutcomeTypes() {
   if (!props.tournamentId) return
   loadingOutcomeTypes.value = true
   try {
     const tournament = await tournamentApi.getById(props.tournamentId)
     const disciplineId = tournament.disciplineId || undefined
-    if (disciplineId) {
-      const [types, discipline] = await Promise.all([
-        outcomeTypeApi.list(disciplineId),
-        disciplineApi.getById(disciplineId),
-      ])
-      outcomeTypes.value = types
-      scoreInstructions.value = discipline.scoreInstructions ?? null
-    } else {
-      outcomeTypes.value = await outcomeTypeApi.list()
-    }
+    const [options, discipline] = await Promise.all([
+      loadMatchOutcomeOptions(props.tournamentId, outcomeTypeIdModel.value),
+      disciplineId ? disciplineApi.getById(disciplineId) : Promise.resolve(null),
+    ])
+    outcomeTypes.value = options.outcomeTypes
+    outcomeReasons.value = options.outcomeReasons
+    scoreInstructions.value = discipline?.scoreInstructions ?? null
     if (!outcomeTypeIdModel.value) {
       const def = outcomeTypes.value.find((t) => t.isDefault)
       if (def) outcomeTypeIdModel.value = def.id
@@ -334,22 +332,8 @@ async function loadOutcomeTypes() {
   }
 }
 
-async function loadOutcomeReasons(typeId: string) {
-  loadingOutcomeReasons.value = true
-  try {
-    const reasons = await outcomeReasonApi.list(typeId)
-    outcomeReasons.value = [
-      ...outcomeReasons.value.filter((r) => r.outcomeTypeId !== typeId),
-      ...reasons,
-    ]
-  } finally {
-    loadingOutcomeReasons.value = false
-  }
-}
-
 function onOutcomeTypeChange() {
   outcomeReasonIdModel.value = null
-  if (outcomeTypeIdModel.value) loadOutcomeReasons(outcomeTypeIdModel.value)
 }
 
 // Sync reactively when parent finishes async loading
@@ -372,24 +356,9 @@ watch(
   },
 )
 
-// User changes outcome type → load reasons for new type if not cached
-// In parent-managed mode (props provided), onOutcomeTypeChange handles user picks; skip here
-watch(outcomeTypeIdModel, (val) => {
-  if (!val) return
-  if (props.initialOutcomeTypes !== undefined) return
-  const alreadyLoaded = outcomeReasons.value.some((r) => r.outcomeTypeId === val)
-  if (!alreadyLoaded) void loadOutcomeReasons(val)
-})
-
 onMounted(async () => {
   if (props.initialOutcomeTypes === undefined) {
     await loadOutcomeTypes()
-  }
-  if (outcomeTypeIdModel.value) {
-    const alreadyLoaded = outcomeReasons.value.some(
-      (r) => r.outcomeTypeId === outcomeTypeIdModel.value,
-    )
-    if (!alreadyLoaded) void loadOutcomeReasons(outcomeTypeIdModel.value)
   }
 })
 </script>
