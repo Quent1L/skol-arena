@@ -116,6 +116,10 @@ describe("Challenges in the MMR replay (integration)", () => {
         format: "bo3",
         stake: 40,
         shieldMinGain: 5,
+        // Frozen when sent, between equal sides.
+        stakeA: 20,
+        stakeB: 20,
+        winProbabilityA: 0.5,
         status: "accepted",
         respondBy: hoursAfter(48),
         acceptedAt: ACCEPTED,
@@ -142,7 +146,7 @@ describe("Challenges in the MMR replay (integration)", () => {
 
     const rows = await historyOf(decider);
     const annRow = rows.find((r) => r.playerId === ann)!;
-    // Equal MMR at acceptance: the stake splits 20 / 20.
+    // Frozen when sent, between equal sides: the stake splits 20 / 20.
     expect(annRow.challengeDelta).toBe(20);
     expect(rows.find((r) => r.playerId === bob)!.challengeDelta).toBe(-20);
     const { ann: a, bob: b } = await mmrs();
@@ -164,9 +168,9 @@ describe("Challenges in the MMR replay (integration)", () => {
     expect(await mmrs()).toEqual(settled);
   });
 
-  it("replays from a backdated match exactly as a full replay would, history row by row", async () => {
+  it("keeps the frozen stake through a backdated match, and replays it as a full replay would", async () => {
     const cid = await createPlayer("Cid");
-    // Played before the challenge was accepted: it moves Ann's MMR at acceptance, so the stake.
+    // Played before the challenge was accepted: Ann's MMR moves, the stake she was shown does not.
     const [early] = await testDb
       .insert(matches)
       .values({ tournamentId: seasonId, status: "finalized", winnerSide: "A", playedAt: hoursAfter(-5) })
@@ -182,7 +186,7 @@ describe("Challenges in the MMR replay (integration)", () => {
         .map((h) => `${h.playerId}:${h.matchId}:${h.mmrAfter}:${h.challengeDelta}:${h.shieldDelta}`)
         .sort();
     const partial = { history: await snapshot(), cache: await cache(), mmrs: await mmrs() };
-    expect(partial.cache.stakeA).toBeGreaterThan(20); // Ann now the underdog: winning pays more
+    expect(partial.cache.stakeA).toBe(20);
 
     await mmrCalculationService.recalculateSeasonMmrDeterministic(seasonId);
     expect(await snapshot()).toEqual(partial.history);

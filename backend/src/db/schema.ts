@@ -978,6 +978,12 @@ export const challenges = pgTable(
     stake: integer("stake").notNull(),
     // Snapshot of the season's shieldMinGain when the challenge was sent: the terms are known upfront.
     shieldMinGain: integer("shield_min_gain").notNull(),
+    // Terms frozen when the challenge is sent, from everyone's MMR at that instant. Nothing
+    // reprices them, not even a replay: changing them means sending another challenge.
+    // What side A wins (and B loses) if A takes the series; stakeB the other way round.
+    stakeA: integer("stake_a").notNull(),
+    stakeB: integer("stake_b").notNull(),
+    winProbabilityA: real("win_probability_a").notNull(),
     message: varchar("message", { length: 140 }),
     // After 'accepted', active / completed / expired is derived from the matches and the deadline.
     status: text("status").$type<ChallengeStoredStatus>().notNull().default("pending"),

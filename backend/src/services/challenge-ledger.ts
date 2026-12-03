@@ -1,9 +1,4 @@
-import {
-  challengeTerms,
-  WINS_TO_DECIDE,
-  type ChallengeFormat,
-  type ChallengeSide,
-} from "@skol-arena/shared/types/index";
+import { WINS_TO_DECIDE, type ChallengeFormat, type ChallengeSide } from "@skol-arena/shared/types/index";
 import { settleChallenge, type PlayerSettlement } from "./challenge-settlement";
 
 /** An accepted challenge, as the replay needs it. */
@@ -16,6 +11,10 @@ export interface LedgerChallenge {
   deadline: Date;
   sideA: string[];
   sideB: string[];
+  /** Terms frozen when the challenge was sent. */
+  stakeA: number;
+  stakeB: number;
+  winProbabilityA: number;
 }
 
 /** A match of the replay: its sides in position order, each with its placement. */
@@ -64,49 +63,27 @@ interface Series {
 /**
  * Challenges inside the chronological MMR replay (spec §8).
  *
- * The stake is priced when the replay reaches `acceptedAt`, from the MMR the replay holds
- * then, so correcting an older match may shift it. Every finalized match linked to the
+ * The terms were frozen when the challenge was sent and never move. Every finalized match linked to the
  * challenge, played inside its window and before the decision, counts for the series; the
  * one that decides it carries the stake and the shield on top of its own deltas.
  */
 export class ChallengeLedger {
-  private readonly pending: LedgerChallenge[];
   private readonly series = new Map<string, Series>();
 
+  /** Every accepted challenge opens on the terms frozen when it was sent: nothing reprices them. */
   constructor(challenges: LedgerChallenge[]) {
-    this.pending = [...challenges].sort((a, b) => a.acceptedAt.getTime() - b.acceptedAt.getTime());
-  }
-
-  /** Prices every challenge accepted up to `at` with the MMR the replay holds now. */
-  openUpTo(at: Date, mmrOf: (playerId: string) => number): void {
-    while (this.pending.length > 0 && this.pending[0].acceptedAt <= at) {
-      const challenge = this.pending.shift()!;
-      const terms = challengeTerms(
-        challenge.sideA.map(mmrOf),
-        challenge.sideB.map(mmrOf),
-        challenge.format,
-        challenge.stake,
-      );
-      this.restore(challenge, terms);
+    for (const challenge of challenges) {
+      this.series.set(challenge.id, {
+        challenge,
+        seriesDeltas: new Map(),
+        result: {
+          ...emptyResult(challenge.id),
+          stakeA: challenge.stakeA,
+          stakeB: challenge.stakeB,
+          winProbabilityA: challenge.winProbabilityA,
+        },
+      });
     }
-  }
-
-  /**
-   * Opens a challenge accepted before a partial replay starts, on the terms it was priced at:
-   * they depend only on the history that replay keeps.
-   */
-  restore(challenge: LedgerChallenge, terms: Pick<LedgerResult, "stakeA" | "stakeB" | "winProbabilityA">): void {
-    this.series.set(challenge.id, {
-      challenge,
-      seriesDeltas: new Map(),
-      // Only the terms: the series itself is rebuilt from the matches the replay walks.
-      result: {
-        ...emptyResult(challenge.id),
-        stakeA: terms.stakeA,
-        stakeB: terms.stakeB,
-        winProbabilityA: terms.winProbabilityA,
-      },
-    });
   }
 
   /**

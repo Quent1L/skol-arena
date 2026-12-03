@@ -128,7 +128,8 @@ export const challengeService = {
     const challenge = await db.transaction(async (tx) => {
       await challengeRepository.lockTournament(tx, tournamentId);
       throwIfBlocked(await findBlockers(tx, season, sides, now, { challengerId: userId }));
-      return await challengeRepository.insert(tx, newChallengeRow(season, userId, input, now), [
+      const terms = await priceSides(tx, season.tournamentId, sides, input);
+      return await challengeRepository.insert(tx, { ...newChallengeRow(season, userId, input, now), ...terms }, [
         ...sides.A.map((id) => ({ playerId: id, side: "A" as const, response: responseOf(id, userId) })),
         ...sides.B.map((id) => ({ playerId: id, side: "B" as const, response: "pending" as const })),
       ]);
@@ -143,16 +144,7 @@ export const challengeService = {
   async getDetail(id: string, userId: string): Promise<ChallengeDetail> {
     const found = await requireChallenge(id);
     await tournamentService.assertCanAccess(found.challenge.tournamentId, userId);
-    const playerIds = found.participants.map((p) => p.playerId);
-    const mmrs = await challengeRepository.getCurrentMmrs(db, found.challenge.tournamentId, playerIds);
-    const view = toChallengeView(
-      found.challenge,
-      found.result,
-      found.participants,
-      mmrs,
-      new Date(),
-      found.awaitsResult,
-    );
+    const view = toChallengeView(found.challenge, found.result, found.participants, new Date(), found.awaitsResult);
     const linked = await challengeRepository.getLinkedMatches(id, found.challenge.challengerId);
     const canManage = await tournamentService.canManageTournament(found.challenge.tournamentId, userId);
     return { ...view, matches: linked, canManage };
@@ -179,17 +171,11 @@ export const challengeService = {
   ) {
     if (rows.length === 0) return [];
     const participants = await challengeRepository.getParticipants(rows.map((r) => r.challenge.id));
-    const pendingPlayers = participants.filter((p) => !rows.find((r) => r.challenge.id === p.challengeId)?.result);
-    const tournamentId = rows[0].challenge.tournamentId;
-    const mmrs = await challengeRepository.getCurrentMmrs(db, tournamentId, [
-      ...new Set(pendingPlayers.map((p) => p.playerId)),
-    ]);
     return rows.map((r) =>
       toChallengeView(
         r.challenge,
         r.result,
         participants.filter((p) => p.challengeId === r.challenge.id),
-        mmrs,
         now,
         !!r.awaitsResult,
       ),
@@ -364,6 +350,17 @@ function responseOf(playerId: string, challengerId: string): "accepted" | "pendi
   return playerId === challengerId ? "accepted" : "pending";
 }
 
+/**
+ * The terms of a challenge, frozen when it is sent: what each side wins or loses, from
+ * everyone's MMR at that instant. Accepting later, after other matches, changes nothing.
+ */
+async function priceSides(tx: Tx, seasonId: string, sides: ChallengeSides, input: CreateChallengeInput) {
+  const mmrs = await challengeRepository.getCurrentMmrs(tx, seasonId, [...sides.A, ...sides.B]);
+  const mmrOf = (ids: string[]) => ids.map((id) => mmrs.get(id)!);
+  const { stakeA, stakeB, winProbabilityA } = challengeTerms(mmrOf(sides.A), mmrOf(sides.B), input.format, input.stake);
+  return { stakeA, stakeB, winProbabilityA };
+}
+
 function newChallengeRow(season: ChallengeSeason, userId: string, input: CreateChallengeInput, now: Date) {
   return {
     tournamentId: season.tournamentId,
@@ -413,14 +410,13 @@ async function activate(
     deadline,
     quotaWeek: startOfWeekInZone(now),
   });
-  const mmrs = await challengeRepository.getCurrentMmrs(tx, season.tournamentId, [...sides.A, ...sides.B]);
-  const terms = challengeTerms(
-    sides.A.map((id) => mmrs.get(id) ?? 0),
-    sides.B.map((id) => mmrs.get(id) ?? 0),
-    challenge.format,
-    challenge.stake,
-  );
-  await challengeRepository.upsertResult(tx, { challengeId: challenge.id, ...terms });
+  // The terms were frozen when the challenge was sent: the cache starts from them.
+  await challengeRepository.upsertResult(tx, {
+    challengeId: challenge.id,
+    stakeA: challenge.stakeA,
+    stakeB: challenge.stakeB,
+    winProbabilityA: challenge.winProbabilityA,
+  });
   return await cancelOtherInvitations(tx, season.tournamentId, [...sides.A, ...sides.B], challenge.id, now);
 }
 

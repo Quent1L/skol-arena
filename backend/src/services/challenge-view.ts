@@ -1,9 +1,4 @@
-import {
-  challengeTerms,
-  type ChallengeStatus,
-  type ClientChallenge,
-  type ChallengeParticipant,
-} from "@skol-arena/shared/types/index";
+import { type ChallengeStatus, type ClientChallenge, type ChallengeParticipant } from "@skol-arena/shared/types/index";
 import type { ChallengeResultRow, ChallengeRow, ParticipantRow } from "../repository/challenge.repository";
 
 /**
@@ -37,27 +32,10 @@ export function toParticipantView(p: ParticipantRow): ChallengeParticipant {
   };
 }
 
-/**
- * Terms of a challenge. Once accepted they come from the replay cache; before that they are
- * priced on the players' current MMR, which is what the invitation shows (spec §6.1).
- */
-function termsOf(
-  challenge: ChallengeRow,
-  result: ChallengeResultRow | null,
-  participants: ParticipantRow[],
-  mmrs: Map<string, number>,
-) {
-  if (result) return { stakeA: result.stakeA, stakeB: result.stakeB, winProbabilityA: result.winProbabilityA };
-  const mmrOf = (side: "A" | "B") => participants.filter((p) => p.side === side).map((p) => mmrs.get(p.playerId) ?? 0);
-  const terms = challengeTerms(mmrOf("A"), mmrOf("B"), challenge.format, challenge.stake);
-  return { stakeA: terms.stakeA, stakeB: terms.stakeB, winProbabilityA: terms.winProbabilityA };
-}
-
 export function toChallengeView(
   challenge: ChallengeRow,
   result: ChallengeResultRow | null,
   participants: ParticipantRow[],
-  mmrs: Map<string, number>,
   now: Date,
   awaitsResult = false,
 ): ClientChallenge {
@@ -75,7 +53,10 @@ export function toChallengeView(
     acceptedAt: challenge.acceptedAt,
     deadline: challenge.deadline,
     participants: participants.map(toParticipantView),
-    ...termsOf(challenge, result, participants, mmrs),
+    // Frozen when the challenge was sent (spec §6.1, as amended): the invitation shows the final terms.
+    stakeA: challenge.stakeA,
+    stakeB: challenge.stakeB,
+    winProbabilityA: challenge.winProbabilityA,
     winsA: result?.winsA ?? 0,
     winsB: result?.winsB ?? 0,
     winnerSide: result?.winnerSide ?? null,

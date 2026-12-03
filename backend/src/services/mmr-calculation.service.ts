@@ -473,7 +473,7 @@ export class MmrCalculationService {
   }
 
   /**
-   * A challenge is settled from the whole series and from its sides' MMR at acceptance: the
+   * A challenge is settled from the whole series, not from one match: the
    * per-player cascade cannot rebuild that without depending on the order it walks players.
    * While a challenge may be touched, the season is replayed globally from the match's date
    * instead, and the change map is read off the before/after MMR.
@@ -593,18 +593,14 @@ export class MmrCalculationService {
     const entryMmrMap = await mmrSeedRepository.getMapBySeason(seasonId);
     const ruleset = await loadSeasonRuleset(seasonId);
     const ledger = await this.ledgerAt(seasonId, from);
-    if (from && !ledger) return this.replaySeasonFrom(seasonId, null, pageSize);
 
     const stateMap = from ? await this.checkpointsAt(seasonId, existingPlayerIds, from) : new Map();
-    const ctx: ReplayContext = { seasonId, config, stateMap, entryMmrMap, ruleset, ledger: ledger! };
+    const ctx: ReplayContext = { seasonId, config, stateMap, entryMmrMap, ruleset, ledger };
 
     if (from) await playerMmrRepository.deleteMmrHistoryForSeasonFrom(seasonId, from);
     else await playerMmrRepository.deleteAllMmrHistoryForSeason(seasonId);
     await this.replayPages(ctx, from, pageSize);
 
-    // Challenges accepted after the last match are priced on the final state, which is the
-    // state they were accepted in.
-    ctx.ledger.openUpTo(new Date(8.64e15), (id) => this.currentMmrOf(ctx, id));
     await syncChallengeResults(seasonId, ctx.ledger.results());
     await this.persistReplayedStates(seasonId, existingPlayerIds, stateMap);
   }
@@ -636,29 +632,15 @@ export class MmrCalculationService {
   }
 
   /**
-   * The challenge ledger as it stood just before `from`. Challenges accepted earlier keep the
-   * terms they were priced at (their pricing depends only on the history kept) and replay the
-   * series matches already played. Null when such a challenge has no cached terms: the caller
-   * then replays the whole season, which prices it again.
+   * The challenge ledger as it stood just before `from`: every accepted challenge on its frozen
+   * terms, the series already under way rebuilt from the matches the replay keeps.
    */
-  private async ledgerAt(seasonId: string, from: Date | null): Promise<ChallengeLedger | null> {
+  private async ledgerAt(seasonId: string, from: Date | null): Promise<ChallengeLedger> {
     const challenges = await challengeRepository.listAcceptedForReplay(seasonId);
-    if (!from) return new ChallengeLedger(challenges);
-
-    const earlier = challenges.filter((c) => c.acceptedAt < from);
-    const ledger = new ChallengeLedger(challenges.filter((c) => c.acceptedAt >= from));
-    const cached = new Map(
-      (await challengeRepository.getResults(earlier.map((c) => c.id))).map((r) => [r.challengeId, r]),
-    );
-    for (const challenge of earlier) {
-      const terms = cached.get(challenge.id);
-      if (!terms) return null;
-      ledger.restore(challenge, terms);
-    }
-    for (const played of await this.seriesMatchesBefore(
-      earlier.map((c) => c.id),
-      from,
-    )) {
+    const ledger = new ChallengeLedger(challenges);
+    if (!from) return ledger;
+    const earlier = challenges.filter((c) => c.acceptedAt < from).map((c) => c.id);
+    for (const played of await this.seriesMatchesBefore(earlier, from)) {
       ledger.onMatch(played.match, played.deltas);
     }
     return ledger;
@@ -703,10 +685,6 @@ export class MmrCalculationService {
     }
   }
 
-  private currentMmrOf(ctx: ReplayContext, playerId: string): number {
-    return ctx.stateMap.get(playerId)?.mmr ?? ctx.entryMmrMap.get(playerId) ?? ctx.config.baseMmr;
-  }
-
   /**
    * One match of the global replay. Every participant is priced against the same pre-match
    * snapshot; the shared state map is only written once every delta of the match is known.
@@ -716,7 +694,6 @@ export class MmrCalculationService {
     const sides = snapshotSides(match.sides, match.winnerSide);
     const participantIds = [...new Set(sides.flatMap((s) => s.playerIds))];
     if (participantIds.length === 0) return;
-    ctx.ledger.openUpTo(match.playedAt, (id) => this.currentMmrOf(ctx, id));
 
     const preState = this.buildPreState(participantIds, ctx.stateMap, ctx.entryMmrMap, ctx.config.baseMmr);
     const { engineSides, results } = this.priceMatch(sides, preState, ctx, match.outcomeTypeId);

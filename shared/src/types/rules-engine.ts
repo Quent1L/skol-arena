@@ -110,7 +110,7 @@ export interface MatchSubmittedContext {
   challengeWon: boolean;
   challengeFormat: string; // 'bo1' | 'bo3' | 'bo5'
   challengeStake: number;
-  /** The evaluated player's side's chance to win the series, 0-100, priced at acceptance. */
+  /** The evaluated player's side's chance to win the series, 0-100, frozen when the challenge was sent. */
   challengeWinProbability: number;
   /** On the decider: the shield topped the winners up. */
   shieldApplied: boolean;

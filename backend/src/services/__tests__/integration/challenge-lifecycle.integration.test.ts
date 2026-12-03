@@ -18,7 +18,7 @@ import {
   tournaments,
   user as betterAuthUser,
 } from "../../../db/schema";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 describe("Challenge lifecycle (integration)", () => {
   let adminId: string;
@@ -90,6 +90,25 @@ describe("Challenge lifecycle (integration)", () => {
     // 1200 vs 1000 is ~76% per match: the spec's Bo3 example, 6 / 34.
     expect([sent.stakeA, sent.stakeB]).toEqual([6, 34]);
     await expect(send(ann, [cid])).rejects.toMatchObject({ code: "CHALLENGE_PENDING_SENT" });
+  });
+
+  it("freezes the terms when the challenge is sent, whatever the MMR does before it is accepted", async () => {
+    const sent = await send(ann, [bob]);
+    // Ann loses ground before Bob answers: the terms Bob is shown must not move.
+    await testDb
+      .update(playerMmr)
+      .set({ currentMmr: 900 })
+      .where(and(eq(playerMmr.seasonId, seasonId), eq(playerMmr.playerId, ann)));
+    const accepted = await challengeService.accept(sent.id, bob);
+    expect([accepted.stakeA, accepted.stakeB, accepted.winProbabilityA]).toEqual([
+      sent.stakeA,
+      sent.stakeB,
+      sent.winProbabilityA,
+    ]);
+    await testDb
+      .update(playerMmr)
+      .set({ currentMmr: 1200 })
+      .where(and(eq(playerMmr.seasonId, seasonId), eq(playerMmr.playerId, ann)));
   });
 
   it("goes active on the last answer, consumes the quota and cancels the other invitations", async () => {

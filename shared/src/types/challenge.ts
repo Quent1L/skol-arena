@@ -205,7 +205,7 @@ export const clientChallengeSchema = z
     acceptedAt: z.date().nullable(),
     deadline: z.date().nullable(),
     participants: z.array(challengeParticipantSchema),
-    /** Frozen at acceptance (and refined by replays); priced on current MMR while pending. */
+    /** Frozen when the challenge was sent, from everyone's MMR then; never repriced. */
     stakeA: z.number().int(),
     stakeB: z.number().int(),
     winProbabilityA: z.number(),

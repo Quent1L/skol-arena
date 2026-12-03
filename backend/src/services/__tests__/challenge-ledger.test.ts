@@ -13,6 +13,10 @@ const BO3: LedgerChallenge = {
   deadline: at(24 * 14),
   sideA: ["fav"],
   sideB: ["out"],
+  // Frozen when sent: the spec's 76% favourite, stake 6 / 34.
+  stakeA: 6,
+  stakeB: 34,
+  winProbabilityA: 0.855,
 };
 
 /** A 1v1 of the series; `aWins` null is a draw. Position order is irrelevant to the ledger. */
@@ -32,15 +36,10 @@ const deltas = (fav: number) =>
     ["out", -fav],
   ]);
 
-function openedLedger(challenge = BO3) {
-  const ledger = new ChallengeLedger([challenge]);
-  // 1200 vs 1000: the spec's 76% favourite, stake 6 / 34.
-  ledger.openUpTo(at(0), (id) => (id === "fav" ? 1200 : 1000));
-  return ledger;
-}
+const openedLedger = (challenge = BO3) => new ChallengeLedger([challenge]);
 
 describe("ChallengeLedger", () => {
-  it("prices the challenge at acceptance and settles the spec's 2-1 example on the decider", () => {
+  it("settles the spec's 2-1 example on the decider, on the frozen terms", () => {
     const ledger = openedLedger();
     expect(ledger.onMatch(game("m1", 1, true), deltas(8))).toBeNull();
     expect(ledger.onMatch(game("m2", 2, false), deltas(-24))).toBeNull();
@@ -66,11 +65,11 @@ describe("ChallengeLedger", () => {
     expect(ledger.results()[0]).toMatchObject({ winsA: 0, winsB: 1, winnerSide: "B", deciderMatchId: "m1" });
   });
 
-  it("does nothing for matches of other challenges or before the challenge is priced", () => {
-    const ledger = new ChallengeLedger([BO3]);
-    expect(ledger.onMatch(game("m1", 1, true), deltas(8))).toBeNull();
-    expect(ledger.onMatch(game("m2", 1, true, null), deltas(8))).toBeNull();
-    expect(ledger.results()).toEqual([]);
+  it("does nothing for matches outside a challenge", () => {
+    const ledger = openedLedger();
+    expect(ledger.onMatch(game("m1", 1, true, null), deltas(8))).toBeNull();
+    expect(ledger.onMatch(game("m2", 1, true, "other"), deltas(8))).toBeNull();
+    expect(ledger.results()).toEqual([expect.objectContaining({ winsA: 0, winsB: 0, stakeA: 6 })]);
   });
 
   it("keeps an undecided series without amounts: an expired challenge settles nothing", () => {
