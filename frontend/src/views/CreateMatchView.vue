@@ -59,8 +59,7 @@ import { useTournamentService } from '@/composables/tournament/tournament.servic
 import { useTeamService } from '@/composables/team/team.service'
 import { useParticipantService } from '@/composables/participant.service'
 import { useAuth } from '@/composables/useAuth'
-import { outcomeTypeApi } from '@/composables/outcome-type.api'
-import { outcomeReasonApi } from '@/composables/outcome-reason.api'
+import { loadMatchOutcomeOptions } from '@/composables/match/match-outcomes.service'
 import { disciplineApi } from '@/composables/discipline/discipline.api'
 import { rankedApi } from '@/composables/ranked/ranked.api'
 import type { PlayerStandings } from '@/composables/match/match-balance'
@@ -224,24 +223,23 @@ async function fetchSourceMatch(): Promise<ClientMatchDetail | null> {
   }
 }
 
+/**
+ * Outcome types come from the competition's ruleset, not the live discipline:
+ * that is what the match will be scored against. The discipline is only read
+ * for its score instructions, which are prose and never feed a calculation.
+ */
 async function loadOutcomeData() {
   const disciplineId = tournament.value?.disciplineId || undefined
-  if (disciplineId) {
-    const [types, discipline] = await Promise.all([
-      outcomeTypeApi.list(disciplineId),
-      disciplineApi.getById(disciplineId),
-    ])
-    outcomeTypes.value = types
-    scoreInstructions.value = discipline.scoreInstructions ?? null
-  } else {
-    outcomeTypes.value = await outcomeTypeApi.list()
-  }
+  const [options, discipline] = await Promise.all([
+    loadMatchOutcomeOptions(tournamentId, formState.value.outcomeTypeId),
+    disciplineId ? disciplineApi.getById(disciplineId) : Promise.resolve(null),
+  ])
+  outcomeTypes.value = options.outcomeTypes
+  outcomeReasons.value = options.outcomeReasons
+  scoreInstructions.value = discipline?.scoreInstructions ?? null
   if (!formState.value.outcomeTypeId) {
     const def = outcomeTypes.value.find((t) => t.isDefault)
     if (def) formState.value.outcomeTypeId = def.id
-  }
-  if (formState.value.outcomeTypeId) {
-    outcomeReasons.value = await outcomeReasonApi.list(formState.value.outcomeTypeId)
   }
 }
 

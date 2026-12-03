@@ -13,6 +13,15 @@
         <UIcon name="i-fa7-solid:spinner" class="size-6 animate-spin text-muted" />
       </div>
 
+      <UAlert
+        v-else-if="loadFailed"
+        color="error"
+        variant="subtle"
+        icon="i-fa7-solid:circle-exclamation"
+        :description="t('propagateRuleset.loadFailed')"
+        data-testid="propagate-load-failed"
+      />
+
       <p v-else-if="competitions.length === 0" class="py-4 text-muted">
         {{ t('propagateRuleset.emptyState') }}
       </p>
@@ -108,6 +117,7 @@ const { t } = useI18n()
 const competitions = ref<ImpactedCompetition[]>([])
 const selected = ref<ImpactedCompetition[]>([])
 const loading = ref(false)
+const loadFailed = ref(false)
 const submitting = ref(false)
 
 /**
@@ -119,6 +129,18 @@ function setCompetitions(rows: ImpactedCompetition[]) {
   competitions.value = rows
   selected.value = rows.filter((row) => row.hasDrift)
   loading.value = false
+  loadFailed.value = false
+}
+
+/**
+ * The list could not be fetched. Without this the spinner would turn forever,
+ * and showing the empty state instead would claim nothing needs updating.
+ */
+function setLoadFailed() {
+  competitions.value = []
+  selected.value = []
+  loading.value = false
+  loadFailed.value = true
 }
 
 function isSelected(competition: ImpactedCompetition) {
@@ -133,6 +155,7 @@ function toggle(competition: ImpactedCompetition, checked: boolean) {
 
 function setLoading() {
   loading.value = true
+  loadFailed.value = false
   competitions.value = []
   selected.value = []
 }
@@ -163,5 +186,5 @@ watch(
   },
 )
 
-defineExpose({ setCompetitions, setSubmitted })
+defineExpose({ setCompetitions, setLoadFailed, setSubmitted })
 </script>

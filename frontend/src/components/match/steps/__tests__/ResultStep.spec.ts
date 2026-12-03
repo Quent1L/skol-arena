@@ -9,18 +9,14 @@ vi.mock('@/config/ApiConfig', async () =>
   (await import('@/test-support/mock-modules')).apiConfigMock(),
 )
 
-const outcomeList = vi.fn()
-const reasonList = vi.fn()
 const tournamentGet = vi.fn()
+const rulesetGet = vi.fn()
 const disciplineGet = vi.fn()
-vi.mock('@/composables/outcome-type.api', () => ({
-  outcomeTypeApi: { list: (...a: unknown[]) => outcomeList(...a) },
-}))
-vi.mock('@/composables/outcome-reason.api', () => ({
-  outcomeReasonApi: { list: (...a: unknown[]) => reasonList(...a) },
-}))
 vi.mock('@/composables/tournament/tournament.api', () => ({
-  tournamentApi: { getById: (...a: unknown[]) => tournamentGet(...a) },
+  tournamentApi: {
+    getById: (...a: unknown[]) => tournamentGet(...a),
+    getRuleset: (...a: unknown[]) => rulesetGet(...a),
+  },
 }))
 vi.mock('@/composables/discipline/discipline.api', () => ({
   disciplineApi: { getById: (...a: unknown[]) => disciplineGet(...a) },
@@ -45,6 +41,19 @@ const forfeit = {
   mmrMultiplier: 1.5,
 }
 const noShow = { id: 'r1', name: 'No show', outcomeTypeId: 'ot-forfeit' }
+
+/** The competition's snapshot: what match entry must offer, not the live discipline. */
+function rulesetOf(...types: Array<Record<string, unknown>>) {
+  return {
+    payload: {
+      discipline: { id: 'd1', name: 'Pool', teamInteractionMode: 'COLLABORATIVE' },
+      outcomeTypes: types.map((type) => ({ archivedAt: null, reasons: [], ...type })),
+    },
+    version: 1,
+    appliedAt: '2026-09-07T00:00:00.000Z',
+  }
+}
+const strip = ({ disciplineId: _d, ...type }: typeof normal) => type
 
 const sides = [
   { position: 1, playerIds: ['a', 'b'] },
@@ -99,30 +108,51 @@ function mountStep(props: Record<string, unknown> = {}) {
 beforeEach(() => {
   vi.clearAllMocks()
   tournamentGet.mockResolvedValue({ disciplineId: 'd1' })
-  outcomeList.mockResolvedValue([normal, forfeit])
+  rulesetGet.mockResolvedValue(
+    rulesetOf(strip(normal), {
+      ...strip(forfeit),
+      reasons: [{ id: noShow.id, name: noShow.name }],
+    }),
+  )
   disciplineGet.mockResolvedValue({ scoreInstructions: 'Play to 10' })
-  reasonList.mockResolvedValue([noShow])
 })
 
 describe('ResultStep — loading outcome types', () => {
-  it('loads the discipline outcome types and instructions, and picks the default outcome', async () => {
+  it('loads the ruleset outcome types and the instructions, and picks the default outcome', async () => {
     const { vm, updates } = mountStep()
     await flushPromises()
 
-    expect(outcomeList).toHaveBeenCalledWith('d1')
+    expect(rulesetGet).toHaveBeenCalledWith('t1')
     expect(vm.outcomeTypes).toHaveLength(2)
     expect(vm.scoreInstructions).toBe('Play to 10')
     expect(updates.outcomeTypeId?.at(-1)).toBe('ot-normal')
   })
 
-  it('lists every outcome type when the tournament has no discipline', async () => {
+  it('offers what the ruleset holds even without a discipline', async () => {
     tournamentGet.mockResolvedValue({ disciplineId: null })
     const { vm } = mountStep()
     await flushPromises()
 
-    expect(outcomeList).toHaveBeenCalledWith()
     expect(disciplineGet).not.toHaveBeenCalled()
     expect(vm.outcomeTypes).toHaveLength(2)
+  })
+
+  it('leaves out archived types, except the one the match already carries', async () => {
+    const old = {
+      ...strip(forfeit),
+      id: 'ot-old',
+      name: 'Old',
+      archivedAt: '2026-10-01T00:00:00.000Z',
+    }
+    rulesetGet.mockResolvedValue(rulesetOf(strip(normal), old))
+
+    const fresh = mountStep()
+    await flushPromises()
+    expect(fresh.vm.outcomeTypes).toHaveLength(1)
+
+    const editing = mountStep({ outcomeTypeId: 'ot-old' })
+    await flushPromises()
+    expect(editing.vm.selectedOutcomeType?.id).toBe('ot-old')
   })
 
   it('uses what the parent already loaded instead of fetching', async () => {
@@ -157,11 +187,10 @@ describe('ResultStep — loading outcome types', () => {
 })
 
 describe('ResultStep — outcome reasons', () => {
-  it('loads the reasons of the selected non-default outcome and offers them', async () => {
+  it('offers the ruleset reasons of the selected non-default outcome', async () => {
     const { vm } = mountStep({ outcomeTypeId: 'ot-forfeit' })
     await flushPromises()
 
-    expect(reasonList).toHaveBeenCalledWith('ot-forfeit')
     expect(vm.selectedOutcomeType?.id).toBe('ot-forfeit')
     expect(vm.isNormalOutcome).toBe(false)
     expect(vm.filteredOutcomeReasons).toEqual([noShow])
@@ -175,7 +204,7 @@ describe('ResultStep — outcome reasons', () => {
     expect(vm.showReasonSelect).toBe(false)
   })
 
-  it("clears the reason and loads the new type's reasons when the outcome changes", async () => {
+  it('clears the reason when the outcome changes', async () => {
     const { vm, updates, wrapper } = mountStep({
       outcomeTypeId: 'ot-normal',
       outcomeReasonId: 'r1',
@@ -188,17 +217,6 @@ describe('ResultStep — outcome reasons', () => {
     await flushPromises()
 
     expect(updates.outcomeReasonId?.at(-1)).toBeNull()
-    expect(reasonList).toHaveBeenCalledWith('ot-forfeit')
-  })
-
-  it('does not reload reasons that are already cached', async () => {
-    mountStep({
-      outcomeTypeId: 'ot-forfeit',
-      initialOutcomeTypes: [normal, forfeit],
-      initialOutcomeReasons: [noShow],
-    })
-    await flushPromises()
-    expect(reasonList).not.toHaveBeenCalled()
   })
 })
 
