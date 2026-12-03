@@ -14,20 +14,22 @@
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <span
-            v-if="currentPlayerId && entry.pointsDelta != null"
+            v-if="currentPlayerId && pointsDelta != null"
+            data-testid="points-delta"
             class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full border font-headline font-black tabular-nums text-sm"
-            :class="mmrPillClass(entry.pointsDelta)"
+            :class="mmrPillClass(pointsDelta)"
           >
             <i class="fa fa-star text-xs"></i>
-            {{ entry.pointsDelta > 0 ? '+' : '' }}{{ entry.pointsDelta }}
+            {{ pointsDelta > 0 ? '+' : '' }}{{ pointsDelta }}
           </span>
           <span
-            v-if="currentPlayerId && entry.mmrDelta != null"
+            v-if="currentPlayerId && mmrDelta != null"
+            data-testid="mmr-delta"
             class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full border font-headline font-black tabular-nums text-sm"
-            :class="mmrPillClass(entry.mmrDelta)"
+            :class="mmrPillClass(mmrDelta)"
           >
             <i class="fa fa-bolt text-xs"></i>
-            {{ entry.mmrDelta > 0 ? '+' : '' }}{{ entry.mmrDelta }}
+            {{ mmrDelta > 0 ? '+' : '' }}{{ mmrDelta }}
           </span>
           <span
             v-if="currentPlayerId"
@@ -189,10 +191,19 @@ const rightSide = computed(() => {
   return props.entry.sides.find((s) => s.position === 2)
 })
 
+// Each competition ranks on one scale only: MMR in ranked, points in championship.
+// Points exist for every mode, so the card filters too rather than trusting the payload.
+const mmrDelta = computed(() =>
+  props.entry.tournament.mode === 'ranked' ? (props.entry.mmrDelta ?? null) : null,
+)
+const pointsDelta = computed(() =>
+  props.entry.tournament.mode === 'championship' ? (props.entry.pointsDelta ?? null) : null,
+)
+
 const outcome = computed((): 'WIN' | 'LOSS' | 'DRAW' => {
-  if (props.entry.mmrDelta != null) {
-    if (props.entry.mmrDelta > 0) return 'WIN'
-    if (props.entry.mmrDelta < 0) return 'LOSS'
+  if (mmrDelta.value != null) {
+    if (mmrDelta.value > 0) return 'WIN'
+    if (mmrDelta.value < 0) return 'LOSS'
     return 'DRAW'
   }
   if (!leftSide.value) return 'DRAW'

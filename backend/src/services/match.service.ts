@@ -55,6 +55,23 @@ interface FinalizedAmendment {
 const DEFAULT_AUTO_VALIDATION_HOURS = 24;
 const TRUST_SCORE_THRESHOLD = 10;
 
+/**
+ * The player's gain on a match card, for the one scale the competition ranks by: MMR in
+ * ranked, points in championship. Points are recorded for every mode (the standings are
+ * recomputed whatever the format), so passing them through unfiltered showed a
+ * championship star next to the MMR of a ranked match.
+ */
+export function playerDeltasForMode(row: {
+  tournamentMode: string;
+  mmrDelta: number | null;
+  pointsDelta: number | null;
+}): { mmrDelta: number | null; pointsDelta: number | null } {
+  return {
+    mmrDelta: row.tournamentMode === "ranked" ? (row.mmrDelta ?? null) : null,
+    pointsDelta: row.tournamentMode === "championship" ? (row.pointsDelta ?? null) : null,
+  };
+}
+
 export class MatchService {
   async canManageMatches(tournamentId: string, userId: string): Promise<boolean> {
     return await matchPermissionValidator.canManageMatches(tournamentId, userId);
@@ -295,8 +312,7 @@ export class MatchService {
       outcomeType: row.outcomeTypeId ? { id: row.outcomeTypeId, name: row.outcomeTypeName ?? "" } : null,
       ...(filters.playerIds && {
         playerId: filters.playerIds.split(",")[0],
-        mmrDelta: row.mmrDelta ?? null,
-        pointsDelta: row.pointsDelta ?? null,
+        ...playerDeltasForMode(row),
       }),
     }));
 

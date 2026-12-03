@@ -2550,6 +2550,61 @@ describe("MatchService - listMatchCards", () => {
   });
 });
 
+describe("MatchService - listMatchCards player deltas", () => {
+  /**
+   * Regression guard: points are recorded for every mode, so a ranked match card used to
+   * carry a championship points delta next to its MMR delta, and showed both pills.
+   */
+  const row = (matchId: string, tournamentMode: string) => ({
+    matchId,
+    playedAt: new Date("2026-12-03T13:30:00Z"),
+    status: "finalized",
+    tournamentId: `t-${tournamentMode}`,
+    tournamentName: tournamentMode,
+    tournamentMode,
+    tournamentScoreEnabled: false,
+    winnerSide: "A",
+    outcomeTypeId: null,
+    outcomeTypeName: null,
+    mmrDelta: 18,
+    pointsDelta: 3,
+  });
+
+  async function cardsFor(playerIds?: string) {
+    (matchRepository as any).listMatchCards = async () => ({
+      data: [row("m-ranked", "ranked"), row("m-champ", "championship"), row("m-bracket", "bracket")],
+      total: 3,
+    });
+    (matchSidesRepository as any).getByMatchIds = async () => [];
+    const res = await matchService.listMatchCards({ offset: 0, limit: 10, playerIds } as any, null);
+    return new Map(res.data.map((card) => [card.id, card]));
+  }
+
+  it("gives a ranked match its MMR delta only", async () => {
+    const card = (await cardsFor("p1")).get("m-ranked")!;
+    expect(card.mmrDelta).toBe(18);
+    expect(card.pointsDelta).toBeNull();
+  });
+
+  it("gives a championship match its points delta only", async () => {
+    const card = (await cardsFor("p1")).get("m-champ")!;
+    expect(card.pointsDelta).toBe(3);
+    expect(card.mmrDelta).toBeNull();
+  });
+
+  it("gives a bracket match neither delta", async () => {
+    const card = (await cardsFor("p1")).get("m-bracket")!;
+    expect(card.pointsDelta).toBeNull();
+    expect(card.mmrDelta).toBeNull();
+  });
+
+  it("leaves the deltas out without a player filter", async () => {
+    const card = (await cardsFor()).get("m-ranked")!;
+    expect(card).not.toHaveProperty("mmrDelta");
+    expect(card).not.toHaveProperty("pointsDelta");
+  });
+});
+
 describe("MatchService - lifecycle guards", () => {
   const scheduled = (overrides: Record<string, unknown> = {}) =>
     ({
