@@ -31,6 +31,10 @@ import { rankedSeasonService } from "../services/ranked-season.service";
 import { rulesMatchHistoryService } from "../services/rules-match-history.service";
 import { playerMmrRepository } from "../repository/player-mmr.repository";
 import { rankedSeasonRepository } from "../repository/ranked-season.repository";
+import { challengeRepository } from "../repository/challenge.repository";
+import { challengeNotifier } from "../services/challenge-notifier";
+import { startOfWeekInZone } from "../utils/week";
+import { challengeTerms, type ChallengeFormat, type ChallengeSide } from "@skol-arena/shared/types/index";
 import { readAvatar } from "./avatars";
 import { buildPairings, createRandom, favouredWins, type Random } from "./random";
 import {
@@ -424,14 +428,14 @@ async function createRankedSeason(ctx: DemoContext, pool: SeededDiscipline): Pro
     row,
     DEMO_PEOPLE.map((p) => idOf(ctx, p.key)),
   );
-  await addRankedConfig(seasonId);
+  await addRankedConfig(seasonId, { challengeEnabled: true });
   return seasonId;
 }
 
-async function addRankedConfig(seasonId: string): Promise<void> {
+async function addRankedConfig(seasonId: string, extra: { challengeEnabled?: boolean } = {}): Promise<void> {
   await db
     .insert(rankedSeasonConfigs)
-    .values({ tournamentId: seasonId, baseMmr: 1000, kFactor: 32, placementMatches: 5 });
+    .values({ tournamentId: seasonId, baseMmr: 1000, kFactor: 32, placementMatches: 5, ...extra });
   // The default ladder: tiers named by key, so they follow the visitor's language.
   await rankedSeasonRepository.initDefaultTiers(seasonId, 1000);
 }
@@ -495,10 +499,121 @@ async function seedRankedSeason(ctx: DemoContext, pool: SeededDiscipline): Promi
     );
   }
 
+  // A first replay gives the ratings the challenges are priced on; the second one settles them.
+  await mmrCalculationService.recalculateSeasonMmrDeterministic(seasonId);
+  const challengeMatches = await seedChallenges(ctx, pool, seasonId);
   await computeSeasonStandings(seasonId);
   await enableVotes(seasonId, { fairPlayEnabled: true });
   await seedVotes(seasonId, voteOptions(ctx, ["sofia", "lucas"], "ethan"));
-  return matchIds.length;
+  return matchIds.length + challengeMatches;
+}
+
+// ---------------------------------------------------------------------------
+// Challenges (pool ranked season)
+// ---------------------------------------------------------------------------
+
+type DemoChallenge = {
+  sideA: string[];
+  sideB: string[];
+  format: ChallengeFormat;
+  stake: number;
+  message?: string;
+  /** Days ago; undefined leaves the challenge waiting for an answer. */
+  acceptedDaysAgo?: number;
+  /** Winning side of each game played so far, in order. */
+  games: ChallengeSide[];
+};
+
+/**
+ * One challenge per screen state: two completed, one expired, one under way for the admin,
+ * and one waiting for the admin's answer. Each player accepts at most one a week, as the app
+ * enforces; the challenge under way sits in the previous week so the admin can still accept.
+ */
+const DEMO_CHALLENGES: DemoChallenge[] = [
+  {
+    sideA: ["ava"],
+    sideB: ["sofia"],
+    format: "bo3",
+    stake: 40,
+    acceptedDaysAgo: 24,
+    games: ["A", "B", "A"],
+    message: "Best of three, no excuses this time.",
+  },
+  { sideA: ["oliver"], sideB: ["hana"], format: "bo5", stake: 50, acceptedDaysAgo: 22, games: ["B"] },
+  { sideA: ["noah", "maya"], sideB: ["ethan", "chloe"], format: "bo1", stake: 30, acceptedDaysAgo: 12, games: ["B"] },
+  { sideA: [DEMO_ADMIN_KEY], sideB: ["liam"], format: "bo3", stake: 40, acceptedDaysAgo: 9, games: ["A"] },
+  {
+    sideA: ["daniel"],
+    sideB: [DEMO_ADMIN_KEY],
+    format: "bo1",
+    stake: 30,
+    games: [],
+    message: "Rematch? Loser buys the drinks.",
+  },
+];
+
+/** Frozen terms are priced on the ratings of the first replay. */
+async function insertChallenge(ctx: DemoContext, seasonId: string, def: DemoChallenge): Promise<string> {
+  const sides = { A: def.sideA.map((k) => idOf(ctx, k)), B: def.sideB.map((k) => idOf(ctx, k)) };
+  // shortcut: priced on end-of-season MMR, not the MMR on the day it was sent; fine for a demo.
+  const mmrs = await challengeRepository.getCurrentMmrs(db, seasonId, [...sides.A, ...sides.B]);
+  const mmrOf = (ids: string[]) => ids.map((id) => mmrs.get(id) ?? 1000);
+  const { stakeA, stakeB, winProbabilityA } = challengeTerms(mmrOf(sides.A), mmrOf(sides.B), def.format, def.stake);
+  const accepted = def.acceptedDaysAgo !== undefined ? daysAgo(ctx, def.acceptedDaysAgo, 12) : null;
+  const createdAt = accepted ? new Date(accepted.getTime() - 5 * 3_600_000) : hoursAgo(ctx, 6);
+  const respondBy = new Date(createdAt.getTime() + 48 * 3_600_000);
+  const row = {
+    tournamentId: seasonId,
+    challengerId: sides.A[0]!,
+    format: def.format,
+    stake: def.stake,
+    shieldMinGain: 5,
+    message: def.message ?? null,
+    createdAt,
+    respondBy,
+    stakeA,
+    stakeB,
+    winProbabilityA,
+    ...(accepted && {
+      status: "accepted" as const,
+      acceptedAt: accepted,
+      deadline: new Date(accepted.getTime() + 14 * 86_400_000),
+      quotaWeek: startOfWeekInZone(accepted),
+    }),
+  };
+  const response = (id: string) => (accepted || id === sides.A[0] ? ("accepted" as const) : ("pending" as const));
+  const participants = [
+    ...sides.A.map((playerId) => ({ playerId, side: "A" as const, response: response(playerId) })),
+    ...sides.B.map((playerId) => ({ playerId, side: "B" as const, response: response(playerId) })),
+  ];
+  const inserted = await db.transaction((tx) => challengeRepository.insert(tx, row, participants));
+  if (!accepted) await challengeNotifier.notify(inserted, sides.B, "RECEIVED");
+  return inserted.id;
+}
+
+async function seedChallenges(ctx: DemoContext, pool: SeededDiscipline, seasonId: string): Promise<number> {
+  let played = 0;
+  for (const def of DEMO_CHALLENGES) {
+    const challengeId = await insertChallenge(ctx, seasonId, def);
+    for (const [game, winnerSide] of def.games.entries()) {
+      // Games every other evening from the day after acceptance, inside the 14-day window.
+      const playedAt = eveningOf(ctx, def.acceptedDaysAgo! - 1 - game * 2);
+      await insertMatch({
+        tournamentId: seasonId,
+        sides: [
+          { playerIds: def.sideA.map((k) => idOf(ctx, k)), score: null },
+          { playerIds: def.sideB.map((k) => idOf(ctx, k)), score: null },
+        ],
+        winnerSide,
+        outcomeTypeId: outcomeOf(pool, POOL_OUTCOMES.standard).id,
+        playedAt,
+        reportedBy: idOf(ctx, def.sideA[0]!),
+        challengeId,
+      });
+      played++;
+    }
+  }
+  return played;
 }
 
 // ---------------------------------------------------------------------------

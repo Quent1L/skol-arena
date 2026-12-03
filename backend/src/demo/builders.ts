@@ -234,6 +234,8 @@ export type MatchInput = {
   winnerSide?: "A" | "B" | null;
   contestationReason?: string;
   validationTimerHours?: number;
+  /** A game of that challenge's series. */
+  challengeId?: string;
 };
 
 /** Rank per side position: the explicit winner pick if any, else the scores. */
@@ -260,6 +262,7 @@ async function insertMatchRow(input: MatchInput, matchId: string, reportedBy: st
     outcomeReasonId: input.outcomeReasonId ?? null,
     createdBy: reportedBy,
     createdAt: input.playedAt,
+    challengeId: input.challengeId ?? null,
     confirmationDeadline: status === "finalized" ? null : new Date(input.playedAt.getTime() + timer * 3_600_000),
   });
 }
