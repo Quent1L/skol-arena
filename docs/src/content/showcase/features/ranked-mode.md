@@ -28,6 +28,10 @@ On top of that, each discipline's **outcome types** (see Disciplines & outcomes)
 
 Rank tiers aren't fixed MMR bands — they're percentile-based, and recalculated automatically as the player pool shifts. The default ladder has five tiers (Rookie, Challenger, Advanced, Expert, and Legend for the top 5%), named in the language each player reads the app in and fully customizable, and a new season can clone an existing season's tier structure instead of starting from scratch.
 
+### Challenges with something at stake
+
+Organizers can turn on **challenges**: call out a rival — or, with a partner, a pair — to a best of 1, 3 or 5 with an MMR stake on top. The stake is split by each side's odds, so taking down a stronger opponent pays more, and the form shows exactly what you would win or lose before you send it. Everyone involved accepts first, each player gets one challenge a week, and winning a challenge always earns at least a few points.
+
 ### Instant feedback, confirmed result
 
 The moment a match is reported, players see a live MMR estimate on a provisional leaderboard — no waiting. Once the match is finalized, the official change locks in. Along the way, the app celebrates tier-ups and flags standout moments with contextual match labels: **Rookie Protection** for new players facing much stronger opposition, **Exploit** for a genuine underdog win, and **Favorite Status** when the odds were clearly in your favor.

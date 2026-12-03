@@ -166,7 +166,8 @@ that has been playing for a few months:
   win on foul (black ball potted early, scratch on the black…) and forfeit (no-show,
   withdrawal) — table football, darts and kart racing;
 - **seven competitions**: an ongoing pool league, last season's finished one, a ranked
-  season with its ladder and the default tiers, a kart racing ranked season whose races
+  season with its ladder, the default tiers and challenges turned on (one waiting for your
+  answer, one in progress, others finished or expired), a kart racing ranked season whose races
   oppose three or four drivers, a cup bracket waiting for its final, a table football
   league played by fixed teams of two, and a darts open still taking registrations;
 - **just over 400 matches**, a few of them waiting for your confirmation and one disputed;

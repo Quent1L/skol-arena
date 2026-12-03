@@ -250,6 +250,17 @@ The deterministic replay processes each match exactly once in order (by date, th
 keeping per-player state in memory and making a **single engine call per match**, so every
 participant is valued on the same pre-match snapshot.
 
+While an accepted [challenge](/docs/challenges) could be affected, a finalization,
+cancellation or correction replays the whole season instead of cascading: a challenge's
+stake is settled from its whole series, which a per-player walk cannot rebuild.
+
+## Challenges
+
+A season can let players challenge each other to a best of 1, 3 or 5 with an MMR stake. The
+stake is split by each side's odds, frozen when the challenge is sent, and added on top of
+the deciding match's own delta — a separate `challenge` and `shield` line in the history.
+Its rules and its arithmetic have [their own page](/docs/challenges).
+
 ## Worked examples
 
 Baseline: K-factor 32, two players at 1000, MMR multiplier 1, placement over.
