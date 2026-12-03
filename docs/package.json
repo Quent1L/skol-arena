@@ -29,7 +29,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "astro-pagefind": "^2.0.1",
     "prettier-plugin-astro": "^1.1.2",
-    "sharp": "^0.35.5",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "typescript": "catalog:"
   }
