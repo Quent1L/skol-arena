@@ -82,3 +82,124 @@ test.describe('challenges', () => {
     await opponent.context().close()
   })
 })
+
+/**
+ * A whole series, on a season of its own: the series moves MMR and spends the weekly quota,
+ * which must not leak into the seeded season the other specs read.
+ */
+test.describe('a challenge series', () => {
+  test.use({ storageState: PLAYER_STATE })
+
+  let admin: APIRequestContext
+  let player1: APIRequestContext
+  let player2: APIRequestContext
+  let seasonId: string
+
+  test.beforeAll(async () => {
+    admin = await apiAs(ADMIN_STATE)
+    player1 = await apiAs(PLAYER_STATE)
+    player2 = await apiAs(PLAYER2_STATE)
+    // One running season per discipline: the series gets a discipline of its own too.
+    const run = Date.now()
+    const discipline = await admin.post('/api/disciplines', { data: { name: `Duel ${run}` } })
+    expect(discipline.ok(), await discipline.text()).toBe(true)
+    const today = new Date().toISOString().slice(0, 10)
+    const created = await admin.post('/api/ranked/seasons', {
+      data: {
+        name: `Challenge series ${run}`,
+        disciplineId: ((await discipline.json()) as { id: string }).id,
+        startDate: today,
+        endDate: new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10),
+        minTeamSize: 1,
+        maxTeamSize: 1,
+        baseMmr: 1000,
+        kFactor: 32,
+        placementMatches: 0,
+        usePreviousMmr: false,
+        softResetFactor: 0,
+        allowAsymmetricMatches: false,
+        tierScalingMode: 'keep',
+        challengeEnabled: true,
+      },
+    })
+    expect(created.ok(), await created.text()).toBe(true)
+    const { tournament: season } = (await created.json()) as {
+      tournament: { id: string; status: string }
+    }
+    seasonId = season.id
+    if (season.status === 'draft') {
+      const started = await admin.post(`/api/ranked/seasons/${seasonId}/start`)
+      expect(started.ok(), await started.text()).toBe(true)
+    }
+    for (const user of [USERS.player1, USERS.player2]) {
+      const added = await admin.post(`/api/tournaments/${seasonId}/participants/add`, {
+        data: { userId: user.appUserId },
+      })
+      expect(added.ok(), await added.text()).toBe(true)
+    }
+  })
+
+  test.afterAll(async () => {
+    for (const ctx of [admin, player1, player2]) await ctx.dispose()
+  })
+
+  /** Player One beats Player Two, in a match that counts for the challenge. */
+  async function winLinkedMatch(challengeId: string, minutesFromNow: number) {
+    const playedAt = new Date(Date.now() + minutesFromNow * 60_000)
+    playedAt.setSeconds(0, 0)
+    const res = await player1.post('/api/matches', {
+      data: {
+        tournamentId: seasonId,
+        playedAt: playedAt.toISOString(),
+        status: 'reported',
+        scoreA: 5,
+        scoreB: 2,
+        winnerPosition: 1,
+        challengeId,
+        sides: [
+          { position: 1, playerIds: [USERS.player1.appUserId] },
+          { position: 2, playerIds: [USERS.player2.appUserId] },
+        ],
+      },
+    })
+    expect(res.ok(), `match creation failed: ${res.status()} ${await res.text()}`).toBe(true)
+    const { id } = (await res.json()) as { id: string }
+    const finalized = await admin.post(`/api/matches/${id}/finalize`, {
+      data: { finalizationReason: 'admin_override' },
+    })
+    expect(finalized.ok(), await finalized.text()).toBe(true)
+  }
+
+  test('two linked wins settle a Bo3 and the winner sees it completed', async ({ page }) => {
+    const sent = await player1.post(`/api/tournaments/${seasonId}/challenges`, {
+      data: { opponentIds: [USERS.player2.appUserId], format: 'bo3', stake: 40 },
+    })
+    expect(sent.ok(), await sent.text()).toBe(true)
+    const { id: challengeId, stakeA } = (await sent.json()) as { id: string; stakeA: number }
+    expect((await player2.post(`/api/challenges/${challengeId}/accept`)).ok()).toBe(true)
+
+    await winLinkedMatch(challengeId, 2)
+    await winLinkedMatch(challengeId, 4)
+
+    // The series is settled by the MMR replay, which runs in the background.
+    await expect
+      .poll(async () => {
+        const res = await player1.get(`/api/challenges/${challengeId}`)
+        return ((await res.json()) as { status: string }).status
+      })
+      .toBe('completed')
+
+    await page.goto(`/tournaments/${seasonId}/challenges/${challengeId}`)
+    const card = page.locator('[data-test="challenge-detail"]')
+    await expect(card.locator('[data-test="challenge-footer"]')).toContainText('Terminé 2-0')
+    await expect(card.locator('[data-test="challenge-side-stakes"]').first()).toContainText(
+      `+${stakeA}`,
+    )
+
+    // On the opponent's profile filtered on the season, the button stays, but says the
+    // weekly challenge is spent.
+    await page.goto(`/players/${USERS.player2.appUserId}?tournamentId=${seasonId}`)
+    await expect(page.locator('[data-test="challenge-button"]')).toBeDisabled()
+    await expect(page.locator('[data-test="challenge-blocked"]')).toBeVisible()
+  })
+})

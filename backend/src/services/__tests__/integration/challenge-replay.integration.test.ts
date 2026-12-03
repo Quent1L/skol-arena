@@ -15,6 +15,7 @@ import {
   matches,
   matchSides,
   mmrHistory,
+  notifications,
   playerMmr,
   rankedSeasonConfigs,
   tournamentEntries,
@@ -152,6 +153,16 @@ describe("Challenges in the MMR replay (integration)", () => {
     const { ann: a, bob: b } = await mmrs();
     expect(a + b).toBe(2000);
     expect(await cache()).toMatchObject({ winsA: 2, winsB: 1, winnerSide: "A", deciderMatchId: decider, stakeA: 20 });
+
+    // Both players hear the series is over, once: a replay that settles nothing new is silent.
+    const completed = async () =>
+      (await testDb.select().from(notifications).where(eq(notifications.challengeId, challengeId)))
+        .filter((n) => n.titleKey === "notifications.CHALLENGE_COMPLETED_TITLE")
+        .map((n) => n.userId)
+        .sort();
+    expect(await completed()).toEqual([ann, bob].sort());
+    await mmrCalculationService.recalculateSeasonMmrDeterministic(seasonId);
+    expect(await completed()).toHaveLength(2);
   });
 
   it("reopens the series when the decider is cancelled, and settles again once restored", async () => {

@@ -1,0 +1,158 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import type { ChallengeDetail } from '@skol-arena/shared/types/index'
+import { mountWithUi } from '@/test-support/mount'
+import { makeChallenge, makeParticipant } from '@/test-support/challenge-factory'
+import ChallengeDetailView from '../ChallengeDetailView.vue'
+
+vi.mock('vue-i18n', () => ({
+  useI18n: () => ({
+    t: (key: string, params?: Record<string, unknown>) =>
+      params ? `${key} ${JSON.stringify(params)}` : key,
+    locale: { value: 'fr' },
+  }),
+}))
+vi.mock('vue-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('vue-router')>()),
+  useRoute: () => ({ params: { id: 't1', challengeId: 'c1' } }),
+}))
+vi.mock('@/composables/useAppToast', () => ({ useAppToast: () => ({ add: vi.fn() }) }))
+vi.mock('@/composables/notification/notification.socket', () => ({ onWsEvent: () => () => {} }))
+
+const me = vi.hoisted(() => ({ value: 'bob' }))
+vi.mock('@/composables/useAuth', () => ({
+  useAuth: () => ({ appUser: { value: { id: me.value } } }),
+}))
+
+const confirm = vi.fn()
+vi.mock('@/composables/useConfirmDialog', () => ({ useConfirmDialog: () => confirm }))
+
+const api = vi.hoisted(() => ({
+  get: vi.fn(),
+  accept: vi.fn(),
+  decline: vi.fn(),
+  withdraw: vi.fn(),
+  cancel: vi.fn(),
+  acceptOnBehalf: vi.fn(),
+}))
+vi.mock('@/composables/challenge/challenge.api', () => ({ challengeApi: api }))
+
+const pending = () =>
+  makeChallenge({
+    status: 'pending',
+    acceptedAt: null,
+    participants: [
+      makeParticipant('ann', 'A'),
+      makeParticipant('bob', 'B', { response: 'pending' }),
+    ],
+  })
+
+function detail(over: Partial<ChallengeDetail> = {}): ChallengeDetail {
+  return { ...makeChallenge(), matches: [], canManage: false, ...over }
+}
+
+async function mountView(challenge: ChallengeDetail, viewer = 'bob') {
+  me.value = viewer
+  api.get.mockResolvedValue(challenge)
+  const wrapper = mountWithUi(ChallengeDetailView)
+  await flushPromises()
+  return wrapper
+}
+
+const buttonLabels = (wrapper: Awaited<ReturnType<typeof mountView>>) =>
+  wrapper.findAll('button').map((b) => b.text())
+const click = async (wrapper: Awaited<ReturnType<typeof mountView>>, label: string) => {
+  await wrapper
+    .findAll('button')
+    .find((b) => b.text() === label)!
+    .trigger('click')
+  await flushPromises()
+}
+
+describe('ChallengeDetailView', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    confirm.mockResolvedValue(true)
+  })
+
+  it('lets an invited player accept or decline', async () => {
+    const wrapper = await mountView(detail(pending()))
+    api.accept.mockResolvedValue(detail())
+    await click(wrapper, 'challengeActions.accept')
+    expect(api.accept).toHaveBeenCalledWith('c1')
+    expect(buttonLabels(wrapper)).not.toContain('challengeActions.decline')
+  })
+
+  it('lets the challenger withdraw a pending challenge, after confirming', async () => {
+    const wrapper = await mountView(detail(pending()), 'ann')
+    expect(buttonLabels(wrapper)).not.toContain('challengeActions.accept')
+    confirm.mockResolvedValue(false)
+    await click(wrapper, 'challengeActions.withdraw')
+    expect(api.withdraw).not.toHaveBeenCalled()
+    confirm.mockResolvedValue(true)
+    await click(wrapper, 'challengeActions.withdraw')
+    expect(api.withdraw).toHaveBeenCalledWith('c1')
+  })
+
+  it('lets an admin accept for a player who has not answered', async () => {
+    const wrapper = await mountView(detail({ ...pending(), canManage: true }), 'admin')
+    api.acceptOnBehalf.mockResolvedValue(detail())
+    await click(wrapper, 'challengeDetailView.acceptFor')
+    expect(api.acceptOnBehalf).toHaveBeenCalledWith('c1', 'bob')
+  })
+
+  it('offers the admin cancel only while no match of the series stands', async () => {
+    const played = { id: 'm1', playedAt: new Date(), status: 'finalized', winnerSide: 'A' as const }
+    let wrapper = await mountView(detail({ canManage: true, matches: [played] }), 'admin')
+    expect(buttonLabels(wrapper)).not.toContain('challengeActions.cancel')
+    wrapper.unmount()
+
+    wrapper = await mountView(
+      detail({ canManage: true, matches: [{ ...played, status: 'cancelled' }] }),
+      'admin',
+    )
+    await click(wrapper, 'challengeActions.cancel')
+    expect(api.cancel).toHaveBeenCalledWith('c1')
+  })
+
+  it("shows the odds from the viewer's side, and the challenger's to a spectator", async () => {
+    let wrapper = await mountView(detail(), 'bob')
+    expect(wrapper.find('[data-test="challenge-odds"]').text()).toBe('85 %')
+    wrapper.unmount()
+    wrapper = await mountView(detail(), 'eve')
+    expect(wrapper.find('[data-test="challenge-odds"]').text()).toBe('15 %')
+  })
+
+  it('marks the matches the series did not count', async () => {
+    const acceptedAt = new Date('2026-11-01T12:00:00Z')
+    const wrapper = await mountView(
+      detail({
+        acceptedAt,
+        matches: [
+          {
+            id: 'early',
+            playedAt: new Date('2026-11-01T08:00:00Z'),
+            status: 'finalized',
+            winnerSide: 'A',
+          },
+          {
+            id: 'in',
+            playedAt: new Date('2026-11-02T08:00:00Z'),
+            status: 'finalized',
+            winnerSide: 'B',
+          },
+          {
+            id: 'open',
+            playedAt: new Date('2026-11-02T09:00:00Z'),
+            status: 'pending',
+            winnerSide: null,
+          },
+        ],
+      }),
+    )
+    const rows = wrapper.findAll('li a').map((a) => a.text())
+    expect(rows[0]).toContain('challengeDetailView.matchNotCounted')
+    expect(rows[1]).toContain('challengeDetailView.matchWonBy {"names":"BOB"}')
+    expect(rows[2]).toContain('challengeDetailView.matchPending')
+  })
+})

@@ -191,4 +191,10 @@ describe('MmrRecapCard', () => {
     await runToEnd()
     expect(document.body.textContent).toContain('1062 → 1050')
   })
+
+  it('a challenge decider row details the stake and the shield', () => {
+    mountCard([ev({ mmrDelta: 20, displayDelta: 20, challengeDelta: 6, shieldDelta: 7 }), ev()])
+    expect(document.body.querySelectorAll('[data-test="challenge-delta-lines"]')).toHaveLength(1)
+    expect(document.body.textContent).toContain('challengeDeltaLines.shield')
+  })
 })

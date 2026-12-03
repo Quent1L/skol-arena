@@ -238,4 +238,24 @@ describe('MmrRevealAnimation', () => {
     wrapper.unmount()
     expect(vi.getTimerCount()).toBe(0)
   })
+
+  it('a challenge decider shows the stake and the shield once settled, never on a provisional event', async () => {
+    const challenge = {
+      mmrBefore: 1000,
+      mmrAfter: 1020,
+      mmrDelta: 20,
+      challengeDelta: 6,
+      shieldDelta: 7,
+    }
+    mountReveal(challenge)
+    expect(bodyText()).not.toContain('challengeDeltaLines.won')
+    await runToEnd()
+    expect(bodyText()).toContain('challengeDeltaLines.won')
+    expect(bodyText()).toContain('challengeDeltaLines.shield')
+
+    document.body.innerHTML = ''
+    mountReveal({ ...challenge, eventType: 'provisional' })
+    await runToEnd()
+    expect(bodyText()).not.toContain('challengeDeltaLines.won')
+  })
 })

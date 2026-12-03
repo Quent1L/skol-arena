@@ -538,6 +538,52 @@ describe("createOfficialEventsAndBroadcast: displayDelta", () => {
   });
 });
 
+// ─── challenge deltas ride along every path ─────────────────────────────────
+
+describe("challenge and shield deltas", () => {
+  const decider = { ...historyRow("m4", 20), challengeDelta: 6, shieldDelta: 7 };
+
+  it("the finalized decider carries them, to the row and to the live payload", async () => {
+    setSelectResult([{ playerId: "p1" }]);
+    mockPlayerMmrRepo.getMmrHistoryOrdered.mockImplementation(() => Promise.resolve([decider]));
+    mockAnimRepo.getOfficialEventDeltasByPlayer.mockImplementation(() => Promise.resolve(new Map()));
+
+    await mmrAnimationEventService.createOfficialEventsAndBroadcast("m4", "season-1");
+
+    expect(mockAnimRepo.upsert.mock.calls[0][0]).toMatchObject({ challengeDelta: 6, shieldDelta: 7 });
+    const sent = mockWs.send.mock.calls.find((c: any[]) => c[1]?.data?.matchId === "m4");
+    expect(sent?.[1].data).toMatchObject({ challengeDelta: 6, shieldDelta: 7 });
+  });
+
+  it("a replay that settles a challenge on a past match carries them to its recalculated row", async () => {
+    mockPlayerMmrRepo.getMmrHistoryOrderedForPlayers.mockImplementation(() =>
+      Promise.resolve(new Map([["p1", [decider]]])),
+    );
+    mockAnimRepo.getOfficialEventDeltasForPlayers.mockImplementation(() =>
+      Promise.resolve(new Map([["p1", new Map([["m4", { id: "evt-m4", mmrDelta: 7, seenDelta: 7 }]])]])),
+    );
+
+    await mmrAnimationEventService.persistRecalcEvents("season-1", ["p1"]);
+
+    expect(bulkRows()[0]).toMatchObject({ challengeDelta: 6, shieldDelta: 7, displayDelta: 13 });
+  });
+
+  it("a corrected decider carries them to its corrected row", async () => {
+    mockPlayerMmrRepo.getMmrHistoryOrderedForPlayers.mockImplementation(() =>
+      Promise.resolve(new Map([["p1", [decider]]])),
+    );
+    mockAnimRepo.getOfficialEventDeltasForPlayers.mockImplementation(() =>
+      Promise.resolve(
+        new Map([["p1", new Map([["m4", { id: "evt-m4", mmrDelta: -20, seenDelta: -20, viewed: true }]])]]),
+      ),
+    );
+
+    await mmrAnimationEventService.persistCorrectionEvents("m4", "season-1", ["p1"]);
+
+    expect(bulkRows()[0]).toMatchObject({ reason: "match_corrected", challengeDelta: 6, shieldDelta: 7 });
+  });
+});
+
 // ─── getPendingForPlayer: fallback displayDelta on legacy rows ──────────────
 
 describe("getPendingForPlayer", () => {

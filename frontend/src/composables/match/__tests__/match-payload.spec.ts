@@ -44,6 +44,13 @@ describe('match requests', () => {
     expect(request.sides?.[0]).not.toHaveProperty('rank')
   })
 
+  it('links the match to the challenge it counts for, and to none otherwise', () => {
+    expect(buildCreateMatchRequest(state({ challengeId: 'c1' }), options).challengeId).toBe('c1')
+    expect(buildCreateMatchRequest(state({ challengeId: null }), options)).not.toHaveProperty(
+      'challengeId',
+    )
+  })
+
   it('sends the draw pick as a null winner', () => {
     expect(buildCreateMatchRequest(state({ winnerPosition: 0 }), options).winnerPosition).toBeNull()
   })

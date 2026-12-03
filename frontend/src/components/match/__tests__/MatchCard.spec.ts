@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
+import { RouterLinkStub } from '@vue/test-utils'
 import type { ClientMatchCard } from '@skol-arena/shared/types/index'
 import { mountWithUi } from '@/test-support/mount'
 import MatchCard from '../MatchCard.vue'
@@ -74,5 +75,20 @@ describe('MatchCard', () => {
 
     expect(wrapper.text()).toContain('matchCard.win')
     expect(wrapper.text()).toContain('2v1v1')
+  })
+
+  it('links a challenge match to its challenge, and only that one', () => {
+    const duel = [side(1, 1, ['a'], 3), side(2, 2, ['b'], 1)]
+    const linked = mountWithUi(MatchCard, { props: { entry: card(duel, { challengeId: 'c1' }) } })
+    const pill = linked
+      .findAllComponents(RouterLinkStub)
+      .find((link) => link.attributes('data-test') === 'match-card-challenge')!
+    expect(pill.props('to')).toEqual({
+      name: 'challenge-detail',
+      params: { id: 't1', challengeId: 'c1' },
+    })
+
+    const plain = mountWithUi(MatchCard, { props: { entry: card(duel) } })
+    expect(plain.find('[data-test="match-card-challenge"]').exists()).toBe(false)
   })
 })

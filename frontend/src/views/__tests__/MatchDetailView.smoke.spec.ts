@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { createI18n } from 'vue-i18n'
 import { nextTick, ref } from 'vue'
 
@@ -10,6 +10,9 @@ import type { ClientMatchDetail, MatchStatus } from '@skol-arena/shared/types/in
 import MatchDetailView from '../MatchDetailView.vue'
 
 const match = ref<ClientMatchDetail | null>(null)
+const viewer = vi.hoisted(() => ({ role: 'player' }))
+const restoreMatch = vi.hoisted(() => vi.fn())
+const confirm = vi.hoisted(() => vi.fn())
 
 vi.mock('vue-router', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('vue-router')
@@ -26,6 +29,7 @@ vi.mock('@/composables/match/match.service', () => ({
     respondToMatch: vi.fn(),
     finalizeMatch: vi.fn(),
     cancelMatch: vi.fn(),
+    restoreMatch,
     subscribeToMatchUpdates: () => () => undefined,
   }),
 }))
@@ -42,8 +46,10 @@ vi.mock('@/composables/match/match-message.service', () => ({
 }))
 
 vi.mock('@/composables/useAuth', () => ({
-  useAuth: () => ({ appUser: ref({ id: 'p1', role: 'player', displayName: 'Toto' }) }),
+  useAuth: () => ({ appUser: ref({ id: 'p1', role: viewer.role, displayName: 'Toto' }) }),
 }))
+
+vi.mock('@/composables/useConfirmDialog', () => ({ useConfirmDialog: () => confirm }))
 
 vi.mock('@/composables/ranked/ranked.service', () => ({
   useRankedService: () => ({ tiers: ref([]), loadTiers: vi.fn() }),
@@ -349,5 +355,41 @@ describe('MatchDetailView (finalized result correction)', () => {
   it('never offers it to the opponent', async () => {
     const labels = actionLabels(await mountView(selfValidated(1, 'p2')))
     expect(labels).not.toContain(fr.matchDetailView.correctResult)
+  })
+
+  describe('restore', () => {
+    const finalizedThenCancelled = (mode = 'ranked') =>
+      makeMatch('cancelled', {
+        tournament: { ...makeMatch('cancelled').tournament, mode },
+        result: {
+          reportedBy: 'p2',
+          reportedAt: new Date('2026-06-01T14:30:00Z'),
+          finalizedAt: new Date('2026-06-01T15:00:00Z'),
+        },
+      } as Partial<ClientMatchDetail>)
+    const restoreItem = (wrapper: Awaited<ReturnType<typeof mountView>>) =>
+      (
+        wrapper.vm as unknown as { actionItems: { label: string; command: () => unknown }[] }
+      ).actionItems.find((i) => i.label === fr.matchDetailView.restoreMatch)
+
+    afterEach(() => {
+      viewer.role = 'player'
+    })
+
+    it('lets an organiser bring back a match cancelled after it was finalized', async () => {
+      viewer.role = 'tournament_admin'
+      confirm.mockResolvedValue(true)
+      restoreMatch.mockResolvedValue({ id: 'm-1' })
+      const wrapper = await mountView(finalizedThenCancelled())
+      await restoreItem(wrapper)!.command()
+      expect(restoreMatch).toHaveBeenCalledWith('m-1')
+    })
+
+    it('is not offered to a player, on a never-finalized match, or in a bracket', async () => {
+      expect(restoreItem(await mountView(finalizedThenCancelled()))).toBeUndefined()
+      viewer.role = 'tournament_admin'
+      expect(restoreItem(await mountView(makeMatch('cancelled')))).toBeUndefined()
+      expect(restoreItem(await mountView(finalizedThenCancelled('bracket')))).toBeUndefined()
+    })
   })
 })

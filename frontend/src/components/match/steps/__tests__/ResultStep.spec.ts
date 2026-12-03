@@ -293,3 +293,29 @@ describe('ResultStep — score input', () => {
     expect(select).toHaveBeenCalled()
   })
 })
+
+describe('ResultStep — challenge link', () => {
+  const offersLink = (props: Record<string, unknown>) =>
+    mountWithUi(ResultStep, {
+      props: {
+        tournamentId: 't1',
+        playerNames: {},
+        sides,
+        scorePerSide: { 1: 0, 2: 0 },
+        winner: null,
+        outcomeTypeId: null,
+        outcomeReasonId: null,
+        allowDraw: false,
+        ...props,
+      },
+      global: { stubs: { PlayerAvatar: true, ChallengeLinkCheckbox: true } },
+    })
+      .find('challenge-link-checkbox-stub')
+      .exists()
+
+  it('offers "counts for the challenge" on a new ranked match only', () => {
+    expect(offersLink({ isRanked: true, allowChallengeLink: true })).toBe(true)
+    expect(offersLink({ isRanked: true, allowChallengeLink: false })).toBe(false)
+    expect(offersLink({ isRanked: false, allowChallengeLink: true })).toBe(false)
+  })
+})

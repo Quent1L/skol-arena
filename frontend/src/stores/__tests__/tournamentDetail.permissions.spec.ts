@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { ref, computed } from 'vue'
 
@@ -13,6 +14,7 @@ const h = vi.hoisted(() => ({
   loadPlayerMmr: vi.fn(),
   getStats: vi.fn(),
   getPlayerCareer: vi.fn(),
+  challengeSummary: vi.fn(),
   flags: {
     authenticated: true,
     open: true,
@@ -102,6 +104,11 @@ vi.mock('@/composables/player/player.api', () => ({ playerApi: { getStats: h.get
 vi.mock('@/composables/ranked/ranked.api', () => ({
   rankedApi: { getPlayerCareer: h.getPlayerCareer },
 }))
+
+vi.mock('@/composables/challenge/challenge.api', () => ({
+  challengeApi: { summary: h.challengeSummary },
+}))
+vi.mock('@/composables/notification/notification.socket', () => ({ onWsEvent: () => () => {} }))
 
 import { useTournamentDetailStore } from '../tournamentDetail.store'
 
@@ -332,5 +339,41 @@ describe('player profile and career', () => {
 
     leaderboardRef.value = []
     expect(store.playerLeaderboardRank).toBeUndefined()
+  })
+})
+
+describe('challenges', () => {
+  const summary = (enabled: boolean) => ({ enabled, toAnswerCount: 0, blockers: [] })
+
+  it('lets a participant challenge in a ranked season that has them on', async () => {
+    h.challengeSummary.mockResolvedValue(summary(true))
+    h.flags.participant = true
+    tournamentRef.value = { ...tournamentRef.value, id: 't1' }
+    const store = await ready()
+    await flushPromises()
+
+    expect(h.challengeSummary).toHaveBeenCalledWith('t1')
+    expect(store.challengesEnabled).toBe(true)
+    expect(store.canChallenge).toBe(true)
+  })
+
+  it('shows challenges to a spectator without letting them challenge', async () => {
+    h.challengeSummary.mockResolvedValue(summary(true))
+    tournamentRef.value = { ...tournamentRef.value, id: 't1' }
+    const store = await ready()
+    await flushPromises()
+
+    expect(store.challengesEnabled).toBe(true)
+    expect(store.canChallenge).toBe(false)
+  })
+
+  it('never asks outside a ranked season', async () => {
+    h.flags.participant = true
+    tournamentRef.value = { ...tournamentRef.value, id: 't1', mode: 'championship' }
+    const store = await ready()
+    await flushPromises()
+
+    expect(h.challengeSummary).not.toHaveBeenCalled()
+    expect(store.canChallenge).toBe(false)
   })
 })

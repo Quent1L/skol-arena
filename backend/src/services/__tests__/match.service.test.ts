@@ -1869,6 +1869,40 @@ describe("MatchService - Restore and challenge matches", () => {
     await expect(matchService.restoreMatch("m-r", "u-player")).rejects.toBeInstanceOf(ForbiddenError);
   });
 
+  it("checks a new match's link against the challenge before creating it", async () => {
+    repo.getTournament = async () => ({ id: "t-1", status: "open", teamMode: "flex" }) as any;
+    let created: any = null;
+    repo.create = async (data: any) => {
+      created = data;
+      return "m-1";
+    };
+    repo.getById = async (id: string) => ({ id, tournamentId: "t-1", status: "scheduled" }) as any;
+    const checks: unknown[][] = [];
+    (challengeService as any).assertMatchLinkable = async (...args: unknown[]) => {
+      checks.push(args);
+    };
+    const input = {
+      tournamentId: "t-1",
+      challengeId: "ch-1",
+      sides: [
+        { position: 1, playerIds: ["u-1"] },
+        { position: 2, playerIds: ["u-2"] },
+      ],
+    } as CreateMatchRequestData;
+
+    await matchService.createMatch(input, "u-1");
+    expect(checks[0]?.slice(0, 3)).toEqual(["ch-1", "t-1", [["u-1"], ["u-2"]]]);
+    expect(checks[0]?.[3]).toMatchObject({ requireActive: true });
+    expect(created.challengeId).toBe("ch-1");
+
+    created = null;
+    (challengeService as any).assertMatchLinkable = async () => {
+      throw new ConflictError(ErrorCode.CHALLENGE_MATCH_MISMATCH);
+    };
+    await expect(matchService.createMatch(input, "u-1")).rejects.toBeInstanceOf(ConflictError);
+    expect(created).toBeNull();
+  });
+
   it("tells the challenge when one of its matches is cancelled", async () => {
     repo.getById = async () => finalizedThenCancelled({ status: "reported", createdBy: "u-other" });
     usrRepo.getById = async () => ({ id: "u-admin", role: "super_admin" }) as any;

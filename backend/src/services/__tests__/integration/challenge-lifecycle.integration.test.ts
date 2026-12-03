@@ -7,6 +7,7 @@ import * as schema from "../../../db/schema";
 const testDb: PgliteDatabase<typeof schema> = await createTestDatabase();
 
 import { challengeService } from "../../challenge.service";
+import { notificationActionService } from "../../notification-action.service";
 import {
   appUsers,
   challenges,
@@ -77,6 +78,7 @@ describe("Challenge lifecycle (integration)", () => {
   });
 
   beforeEach(async () => {
+    await testDb.delete(notifications);
     await testDb.delete(challenges);
   });
 
@@ -241,5 +243,72 @@ describe("Challenge lifecycle (integration)", () => {
     expect(ongoing.data.map((c) => c.id)).toEqual([sent.id]);
     expect((await challengeService.getSummary(seasonId, bob)).toAnswerCount).toBe(1);
     expect((await challengeService.getSummary(seasonId, ann)).blockers).toEqual(["pending_sent"]);
+  });
+
+  it("keeps the weekly quota when one player accepts two invitations at the same time", async () => {
+    const fromAnn = await send(ann, [bob]);
+    const fromCid = await send(cid, [bob]);
+
+    const outcomes = await Promise.allSettled([
+      challengeService.accept(fromAnn.id, bob),
+      challengeService.accept(fromCid.id, bob),
+    ]);
+
+    const statuses = await Promise.all(
+      [fromAnn.id, fromCid.id].map(async (id) => (await challengeService.getDetail(id, bob)).status),
+    );
+    expect(statuses.filter((s) => s === "active")).toHaveLength(1);
+    expect(statuses).toContain("auto_cancelled");
+    expect(outcomes.filter((o) => o.status === "fulfilled").length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("asks the invited players to answer, and stops asking once they did", async () => {
+    const sent = await send(ann, [bob]);
+    const inbox = async (userId: string) =>
+      testDb
+        .select()
+        .from(notifications)
+        .where(and(eq(notifications.challengeId, sent.id), eq(notifications.userId, userId)));
+
+    const [invitation] = await inbox(bob);
+    expect(invitation).toMatchObject({
+      type: "CHALLENGE_RECEIVED",
+      requiresAction: true,
+      actionUrl: `/tournaments/${seasonId}/challenges/${sent.id}`,
+    });
+    expect(invitation.translationParams).toMatchObject({ challengerName: "Ann", format: "Bo3", stake: 40 });
+    expect(await inbox(ann)).toHaveLength(0);
+    const pending = () => notificationActionService.resolvePendingChallengeActions([{ ...invitation, matchId: null }]);
+    expect((await pending()).has(invitation.id)).toBe(true);
+
+    await challengeService.decline(sent.id, bob);
+    expect((await pending()).size).toBe(0);
+    const [told] = await inbox(ann);
+    expect(told).toMatchObject({ type: "CHALLENGE_UPDATED", titleKey: "notifications.CHALLENGE_DECLINED_TITLE" });
+  });
+
+  it("tells every player when the series starts and when an admin cancels it", async () => {
+    const sent = await send(ann, [bob]);
+    await challengeService.accept(sent.id, bob);
+    await challengeService.adminCancel(sent.id, adminId);
+    const keys = (await testDb.select().from(notifications).where(eq(notifications.challengeId, sent.id)))
+      .filter((n) => n.type === "CHALLENGE_UPDATED")
+      .map(
+        (n) => `${n.userId === ann ? "ann" : "bob"}:${n.titleKey.replace(/^notifications\.CHALLENGE_|_TITLE$/g, "")}`,
+      )
+      .sort();
+    expect(keys).toEqual(["ann:ACCEPTED", "ann:ADMIN_CANCELLED", "bob:ACCEPTED", "bob:ADMIN_CANCELLED"]);
+  });
+
+  it("answers the eligibility of a challenge with every allowed term and what blocks it", async () => {
+    const { terms, blockers, defaultStake } = await challengeService.getEligibility(seasonId, ann, [bob]);
+    expect(defaultStake).toBe(40);
+    expect(blockers).toEqual([]);
+    expect(new Set(terms.map((x) => x.format))).toEqual(new Set(["bo1", "bo3", "bo5"]));
+    for (const x of terms) expect(x.stakeA + x.stakeB).toBe(x.stake);
+
+    const blocked = await challengeService.getEligibility(seasonId, ann, [eve]);
+    expect(blocked.blockers.map((b) => b.blocker)).toEqual(["in_placement"]);
+    expect(blocked.blockers[0].playerIds).toEqual([eve]);
   });
 });
