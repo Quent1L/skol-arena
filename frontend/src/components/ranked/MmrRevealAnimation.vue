@@ -71,10 +71,11 @@
           <Transition name="delta-pop">
             <span
               v-if="phase !== 'entry' && !isProvisional"
-              class="text-2xl font-black"
+              data-testid="mmr-delta"
+              class="text-2xl font-black tabular-nums"
               :class="event.mmrDelta >= 0 ? 'text-emerald-400' : 'text-red-400'"
             >
-              {{ event.mmrDelta >= 0 ? '+' : '' }}{{ event.mmrDelta }}
+              {{ displayDelta >= 0 ? '+' : '' }}{{ displayDelta }}
             </span>
           </Transition>
         </div>
@@ -191,6 +192,15 @@ const counter = useCountUp(() => props.event.mmrAfter, {
   manual: true,
 })
 const displayMmr = counter.value
+// The points won or lost count up with the rating itself, from 0 to the full swing:
+// the gain is felt as it builds rather than dropped in at the end.
+// It follows the rating's progress rather than its difference, so it lands exactly on
+// mmrDelta even where that is not mmrAfter - mmrBefore (a shield, a floor).
+const displayDelta = computed(() => {
+  const { mmrBefore, mmrAfter, mmrDelta } = props.event
+  if (mmrAfter === mmrBefore) return mmrDelta
+  return Math.round((mmrDelta * (displayMmr.value - mmrBefore)) / (mmrAfter - mmrBefore))
+})
 
 const playback = useMmrBarPlayback(
   () => segments.value,
@@ -234,7 +244,7 @@ const rankChangeText = computed(() =>
 )
 
 const rankChangeTextClass = computed(() =>
-  rankDirection.value === 'up' ? 'text-amber-400 animate-bounce' : 'text-red-400 animate-pulse',
+  rankDirection.value === 'up' ? 'text-amber-400' : 'text-red-400',
 )
 
 const mmrCounterClass = computed(() => {
@@ -378,7 +388,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 }
 
 .delta-pop-enter-active {
-  animation: delta-bounce 0.5s ease-out;
+  animation: delta-in 0.3s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 .tier-icon-glow {
@@ -458,20 +468,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   }
 }
 
-@keyframes delta-bounce {
-  0% {
-    transform: scale(0.4) translateY(14px);
+@keyframes delta-in {
+  from {
     opacity: 0;
-  }
-  55% {
-    transform: scale(1.3) translateY(0);
-  }
-  80% {
-    transform: scale(0.9);
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
+    transform: translateY(6px);
   }
 }
 

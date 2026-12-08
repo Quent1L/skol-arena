@@ -79,6 +79,14 @@ describe('MmrRevealAnimation', () => {
     expect(continueBtn()).toBeDefined()
   })
 
+  it('counts the points won up to the full swing, even when it is not after minus before', async () => {
+    // A shield or a floor makes mmrDelta differ from the plain difference.
+    mountReveal({ mmrBefore: 1000, mmrAfter: 1020, mmrDelta: 25 })
+    await runToEnd()
+    const delta = document.body.querySelector('[data-testid="mmr-delta"]')?.textContent?.trim()
+    expect(delta).toBe('+25')
+  })
+
   it('Escape closes only once the card has settled, never mid-reveal', async () => {
     const wrapper = mountReveal({ mmrBefore: 1000, mmrAfter: 1032, mmrDelta: 32 })
 
