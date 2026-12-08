@@ -1,5 +1,9 @@
 <template>
-  <div class="match-detail-view mx-auto w-full max-w-4xl px-3 py-4 sm:px-6 sm:py-6">
+  <div
+    class="match-detail-view mx-auto w-full max-w-4xl px-3 py-4 has-[[data-action-bar]]:max-sm:pb-40 sm:px-6 sm:py-6"
+  >
+    <!-- On a phone the response bar is fixed to the bottom edge (data-action-bar in
+         MatchConfirmation): room is kept for it so it never covers the end of the page. -->
     <!-- Skeleton mirrors the real layout so the page does not jump when data lands -->
     <div v-if="loading" class="space-y-4">
       <USkeleton class="h-[2.5rem] w-full rounded-xl!" />
@@ -61,12 +65,6 @@
       <!-- Hero scoreboard -->
       <SurfacePanel class="reveal" :style="revealDelay(0)" :padded="false">
         <div class="relative overflow-hidden" :class="heroGlowClass">
-          <i
-            class="pointer-events-none absolute -right-4 -top-3 text-7xl text-white/[0.04]"
-            :class="isFinalized ? 'fa fa-trophy' : 'fa fa-hourglass-half'"
-            aria-hidden="true"
-          />
-
           <div class="relative px-3 pt-3 sm:px-5 sm:pt-4">
             <div class="flex flex-wrap items-center gap-2">
               <span
@@ -179,22 +177,25 @@
         />
       </SurfacePanel>
 
-      <!-- Meta strip -->
-      <SurfacePanel v-if="metaItems.length > 0" class="reveal" :style="revealDelay(2)">
-        <div class="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
-          <div v-for="item in metaItems" :key="item.label" class="min-w-0">
-            <div
-              class="font-label flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-muted"
-            >
-              <i :class="item.icon" class="w-3 text-center" aria-hidden="true" />
-              {{ item.label }}
-            </div>
-            <div class="mt-0.5 truncate text-sm font-semibold text-white/90" :title="item.value">
-              {{ item.value }}
-            </div>
-          </div>
+      <!-- Meta: supporting facts, read once to check the result. Plain lines under the
+           score rather than a panel of their own, so the decision below stays in reach. -->
+      <dl
+        v-if="metaItems.length > 0"
+        class="reveal flex flex-wrap gap-x-5 gap-y-1.5 px-1 text-sm"
+        :style="revealDelay(2)"
+      >
+        <div
+          v-for="item in metaItems"
+          :key="item.label"
+          class="flex min-w-0 items-baseline gap-1.5"
+        >
+          <dt class="shrink-0 text-muted">
+            <i :class="item.icon" class="mr-1 w-3 text-center text-xs" aria-hidden="true" />
+            {{ item.label }}
+          </dt>
+          <dd class="truncate font-medium text-white/90" :title="item.value">{{ item.value }}</dd>
         </div>
-      </SurfacePanel>
+      </dl>
 
       <!-- Both children are single-root with their own v-if, so a hidden one collapses to a
            comment node and does not leave a gap in the space-y rhythm. -->
@@ -797,6 +798,9 @@ function metaLabel(key: string): string {
   return (label.endsWith(':') ? label.slice(0, -1) : label).trimEnd()
 }
 
+const sameMinute = (a: Date, b: Date) =>
+  Math.floor(new Date(a).getTime() / 60_000) === Math.floor(new Date(b).getTime() / 60_000)
+
 const metaItems = computed<{ icon: string; label: string; value: string }[]>(() => {
   const m = match.value
   if (!m) return []
@@ -816,20 +820,15 @@ const metaItems = computed<{ icon: string; label: string; value: string }[]>(() 
       value: m.creator.displayName,
     })
   }
-  if (m.result?.reportedAt) {
+  // Entered on the spot is the usual case: only a late entry is worth a line of its own.
+  if (m.result?.reportedAt && !sameMinute(m.result.reportedAt, m.playedAt)) {
     items.push({
       icon: 'fa fa-pen-to-square',
       label: metaLabel('matchDetailView.reportedAt'),
       value: formatDate(m.result.reportedAt),
     })
   }
-  if (m.outcomeType) {
-    items.push({
-      icon: 'fa fa-flag-checkered',
-      label: metaLabel('matchDetailView.outcomeType'),
-      value: m.outcomeType.name,
-    })
-  }
+  // The outcome type is already printed in the scoreboard header.
   if (m.outcomeReason) {
     items.push({
       icon: 'fa fa-circle-info',

@@ -90,6 +90,21 @@ describe('MatchConfirmation', () => {
     expect(wrapper.text()).toContain(withdrawLabel)
   })
 
+  it('drops the deadline and the count once disputed, the result no longer runs on a clock', async () => {
+    const deadline = new Date(Date.now() + 86_400_000)
+    const reported = { ...makeMatch('reported', []), confirmationDeadline: deadline }
+    const disputed = {
+      ...makeMatch('disputed', [makeConfirmation()]),
+      confirmationDeadline: deadline,
+    }
+    const deadlineLabel = fr.matchConfirmation.deadlineLabel.replace(/\s*:\s*$/, '')
+
+    expect(mountConfirmation(reported).text()).toContain(deadlineLabel)
+    const text = mountConfirmation(disputed).text()
+    expect(text).not.toContain(deadlineLabel)
+    expect(text).not.toContain(fr.matchConfirmation.validatedCount.split('}').pop()!.trim())
+  })
+
   it('does not offer the withdrawal to a player who accepted', async () => {
     const wrapper = mountConfirmation(
       makeMatch('disputed', [makeConfirmation({ isConfirmed: true, isContested: false })]),

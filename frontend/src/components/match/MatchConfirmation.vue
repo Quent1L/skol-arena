@@ -20,7 +20,7 @@
         <!-- Once the result is settled the count says nothing: what is left to decide is
              whether someone contests it, and how long they still have to do so. -->
         <span
-          v-if="totalPlayers > 0 && !isFinalized"
+          v-if="totalPlayers > 0 && !isFinalized && !isDisputed"
           class="font-label inline-flex items-center gap-1.5 rounded-full border border-slate-600 bg-slate-900/50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-muted"
         >
           <i class="fa fa-user-check" aria-hidden="true" />
@@ -44,7 +44,7 @@
       <!-- Contested: nothing moves until the entry is corrected or an organizer decides -->
       <div
         v-if="isDisputed"
-        class="space-y-3 rounded-xl border-l-2 border-amber-400 bg-amber-400/[0.08] p-3"
+        class="space-y-3 rounded-xl border border-amber-400/30 bg-amber-400/[0.08] p-3"
       >
         <div class="flex items-center gap-2 text-sm font-semibold text-amber-300">
           <i class="fa fa-gavel" aria-hidden="true" />
@@ -64,9 +64,10 @@
         />
       </div>
 
-      <!-- Deadline -->
+      <!-- Deadline. Gone once disputed: the result no longer validates on its own, so a
+           countdown would read as a threat that does not exist. -->
       <div
-        v-if="match.confirmationDeadline"
+        v-if="match.confirmationDeadline && !isDisputed"
         class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"
       >
         <span class="font-label text-[11px] uppercase tracking-wide text-muted">
@@ -93,7 +94,7 @@
       <div v-if="isFinalized" class="space-y-3 border-t border-slate-700/40 pt-4">
         <div
           v-if="myPostDispute"
-          class="space-y-3 rounded-xl border-l-2 border-match-loss bg-slate-900/40 p-3"
+          class="space-y-3 rounded-xl border border-match-loss/30 bg-slate-900/40 p-3"
         >
           <div class="flex items-center gap-2">
             <i class="fa fa-flag text-lg text-match-loss" aria-hidden="true" />
@@ -129,40 +130,57 @@
       </div>
 
       <!-- Actions for the logged-in player -->
-      <div v-else-if="canUserRespond" class="space-y-3 border-t border-slate-700/40 pt-4">
-        <div v-if="!userResponse">
-          <p class="mb-3 text-sm text-white/70">
-            {{ t('matchConfirmation.questionConfirmResult') }}
-          </p>
+      <div
+        v-else-if="canUserRespond"
+        class="space-y-3 border-t border-slate-700/40 pt-4"
+        :class="{ 'max-sm:border-t-0 max-sm:pt-0': !userResponse }"
+      >
+        <!-- On a phone the question is the reason the player opened the page, so it rides
+             a bar fixed to the bottom edge, in thumb reach whatever the scroll. Accepting
+             is the common path and leads; disputing stays one tap away without competing. -->
+        <template v-if="!userResponse">
+          <!-- In-flow marker: the page reserves room at its bottom while the bar is up. -->
+          <span data-action-bar hidden />
+          <!-- Teleported on a phone: the panel's backdrop-filter and overflow would
+               otherwise trap a fixed element inside it. -->
+          <Teleport to="body" :disabled="!isPhone">
+            <div
+              class="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-30 max-sm:border-t max-sm:border-slate-700/60 max-sm:bg-slate-900 max-sm:px-4 max-sm:pt-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:shadow-[0_-8px_24px_rgb(0_0_0/0.35)]"
+            >
+              <p class="mb-3 text-sm text-white/70 max-sm:mb-2">
+                {{ t('matchConfirmation.questionConfirmResult') }}
+              </p>
 
-          <div class="flex gap-3">
-            <UButton
-              color="success"
-              :label="t('matchConfirmation.acceptBtn')"
-              icon="i-fa7-solid:check"
-              :loading="responding && responseIntent === 'agree'"
-              :disabled="responding"
-              @click="openResponseDialog('agree')"
-              class="flex-1 justify-center"
-              size="lg"
-            />
-            <UButton
-              color="error"
-              :label="t('matchConfirmation.disputeBtn')"
-              icon="i-fa7-solid:xmark"
-              :loading="responding && responseIntent === 'dispute'"
-              :disabled="responding"
-              @click="openResponseDialog('dispute')"
-              class="flex-1 justify-center"
-              size="lg"
-            />
-          </div>
-        </div>
+              <div class="flex gap-3">
+                <UButton
+                  :label="t('matchConfirmation.acceptBtn')"
+                  icon="i-fa7-solid:check"
+                  :loading="responding && responseIntent === 'agree'"
+                  :disabled="responding"
+                  @click="openResponseDialog('agree')"
+                  class="min-h-11 flex-[3] justify-center sm:flex-none"
+                  size="lg"
+                />
+                <UButton
+                  color="neutral"
+                  variant="outline"
+                  :label="t('matchConfirmation.disputeBtn')"
+                  icon="i-fa7-solid:xmark"
+                  :loading="responding && responseIntent === 'dispute'"
+                  :disabled="responding"
+                  @click="openResponseDialog('dispute')"
+                  class="min-h-11 flex-[2] justify-center sm:flex-none"
+                  size="lg"
+                />
+              </div>
+            </div>
+          </Teleport>
+        </template>
 
         <div
           v-else
-          class="space-y-3 rounded-xl border-l-2 bg-slate-900/40 p-3"
-          :class="userResponse.isConfirmed ? 'border-match-win' : 'border-match-loss'"
+          class="space-y-3 rounded-xl border bg-slate-900/40 p-3"
+          :class="userResponse.isConfirmed ? 'border-match-win/30' : 'border-match-loss/30'"
         >
           <div class="flex items-center gap-2">
             <i
@@ -246,7 +264,7 @@
               ? t('matchConfirmation.confirmAcceptanceBtn')
               : t('matchConfirmation.submitDisputeBtn')
           "
-          :color="responseIntent === 'agree' ? 'success' : 'error'"
+          :color="responseIntent === 'agree' ? 'primary' : 'error'"
           :icon="responseIntent === 'agree' ? 'i-fa7-solid:check' : 'i-fa7-solid:flag'"
           :loading="responding"
           @click="submitResponse"
@@ -266,6 +284,7 @@ import SurfacePanel from '@/components/ui/SurfacePanel.vue'
 import { buildConfirmationStatusMap } from '@/composables/match/match-confirmation-status'
 import { formatDistanceToNow } from 'date-fns'
 import { dateFnsLocaleFor } from '@/utils/DateFnsLocale'
+import { useViewport } from '@/composables/useViewport'
 
 interface Props {
   match: ClientMatchDetail
@@ -282,6 +301,10 @@ const props = defineProps<Props>()
 const emit = defineEmits<Emits>()
 
 const { t, locale } = useI18n()
+const { width } = useViewport()
+
+/** Same 640px edge as the `max-sm:` classes that pin the response bar. */
+const isPhone = computed(() => width.value < 640)
 
 const responseDialogVisible = ref(false)
 const responseIntent = ref<'agree' | 'dispute'>('agree')
