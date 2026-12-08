@@ -3,6 +3,16 @@
     class="flex flex-col h-full bg-gray-50 dark:bg-gray-900"
     style="min-height: calc(100vh - 7rem)"
   >
+    <!-- Which tournament this is. The Info tab has its own header; every other tab
+         would otherwise show a table with nothing saying which league it belongs to. -->
+    <h1
+      v-if="activeTab !== 'infos'"
+      class="truncate px-4 pt-3 text-base font-semibold text-white"
+      data-testid="mobile-tournament-name"
+    >
+      {{ store.tournament!.name }}
+    </h1>
+
     <!-- Content Area -->
     <!--
       A column, so the tabs holding a swipeable track can stretch down to the bottom nav:

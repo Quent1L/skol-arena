@@ -1432,6 +1432,7 @@
     "togetherTitle": "Ensemble"
   },
   "playerDetailView": {
+    "clearTournamentScope": "Voir tous les tournois, pas seulement {name}",
     "allDisciplines": "Toutes disciplines",
     "allDisciplinesOption": "Toutes",
     "allOption": "Tous",

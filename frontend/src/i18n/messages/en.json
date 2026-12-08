@@ -1432,6 +1432,7 @@
     "togetherTitle": "Together"
   },
   "playerDetailView": {
+    "clearTournamentScope": "Show every tournament, not only {name}",
     "allDisciplines": "All disciplines",
     "allDisciplinesOption": "All",
     "allOption": "All",

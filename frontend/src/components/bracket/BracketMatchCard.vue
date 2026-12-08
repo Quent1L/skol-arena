@@ -5,8 +5,9 @@
     :tabindex="isClickable ? 0 : -1"
     @click="isClickable && emit('click', match.id)"
   >
-    <!-- Status caption -->
-    <div class="bracket-caption mt-auto mb-1">
+    <!-- Status caption. A validated match says so with its trophy: the caption is kept
+         for what is still moving. -->
+    <div v-if="match.status !== 'finalized'" class="bracket-caption mt-auto mb-1">
       <span class="bracket-status">
         <span class="bracket-status-dot" :class="statusDotClass(match.status)"></span>
         <span class="bracket-status-label" :class="statusTextClass(match.status)">
@@ -28,13 +29,12 @@
             :player-id="getEntryPlayerId(sideA.entryId)"
             size="xs"
           />
-          <abbr
+          <span
             class="bracket-code text-center"
-            :title="getEntryName(sideA.entryId)"
             :class="isWinner(match, sideA) === false ? 'opacity-40' : ''"
           >
-            {{ getEntryCode(sideA.entryId) }}
-          </abbr>
+            {{ getEntryName(sideA.entryId) }}
+          </span>
         </template>
         <template v-else>
           <i class="fas fa-user-clock text-muted text-sm"></i>
@@ -88,13 +88,12 @@
             :player-id="getEntryPlayerId(sideB.entryId)"
             size="xs"
           />
-          <abbr
+          <span
             class="bracket-code text-center"
-            :title="getEntryName(sideB.entryId)"
             :class="isWinner(match, sideB) === false ? 'opacity-40' : ''"
           >
-            {{ getEntryCode(sideB.entryId) }}
-          </abbr>
+            {{ getEntryName(sideB.entryId) }}
+          </span>
         </template>
         <template v-else>
           <i class="fas fa-user-clock text-muted text-sm"></i>
@@ -139,7 +138,9 @@ function getEntryName(entryId: string): string {
   }
 
   if (seed.entry.entryType === 'PLAYER' && seed.entry.players?.length > 0) {
-    return seed.entry.players[0].player.shortName
+    // A first name reads as a person; the three-letter code read as a ticker.
+    const player = seed.entry.players[0].player
+    return player.displayName?.trim().split(/\s+/)[0] || player.shortName
   }
 
   return t('bracketMatchCard.unknown')
@@ -150,10 +151,6 @@ function getEntryPlayerId(entryId: string): string | null {
   const entry = props.seeds.find((s) => s.entryId === entryId)?.entry
   if (entry?.entryType !== 'PLAYER') return null
   return entry.players[0]?.playerId ?? null
-}
-
-function getEntryCode(entryId: string): string {
-  return getEntryName(entryId).toUpperCase()
 }
 
 function isWinner(match: ClientMatchModel, side: MatchSideModel | null): boolean | null {
@@ -227,13 +224,9 @@ function isWinner(match: ClientMatchModel, side: MatchSideModel | null): boolean
 }
 
 .bracket-code {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   color: var(--ui-text-highlighted);
   font-weight: 600;
-  text-transform: uppercase;
-  border: 0;
-  text-decoration: none;
-  cursor: help;
   line-height: 1.2;
   max-width: 5rem;
   overflow: hidden;

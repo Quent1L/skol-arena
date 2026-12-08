@@ -90,6 +90,7 @@
             <UButton
               color="neutral"
               variant="soft"
+              :aria-label="t('playerDetailView.compare')"
               icon="i-fa7-solid:scale-balanced"
               @click="goToCompare"
               size="lg"
@@ -108,6 +109,21 @@
             </UChip>
           </div>
         </div>
+      </div>
+
+      <!-- On a phone the filters live in a drawer: without this the page would be scoped
+           to one tournament with nothing but a dot on an icon to say so. -->
+      <div v-if="scopedTournamentName" class="md:hidden">
+        <UButton
+          color="neutral"
+          variant="outline"
+          size="md"
+          :label="scopedTournamentName"
+          trailing-icon="i-fa7-solid:xmark"
+          :aria-label="t('playerDetailView.clearTournamentScope', { name: scopedTournamentName })"
+          class="max-w-full"
+          @click="statsFilters = { ...statsFilters, tournamentId: undefined }"
+        />
       </div>
 
       <StatsFiltersBar
@@ -440,6 +456,12 @@ function filtersFromQuery(query: RouteLocationNormalizedLoaded['query']): Player
 
 const statsFilters = ref<PlayerStatsFilters>(filtersFromQuery(route.query))
 const showFilterDrawer = ref(false)
+
+const scopedTournamentName = computed(
+  () =>
+    availableTournaments.value.find((tour) => tour.id === statsFilters.value.tournamentId)?.name ??
+    null,
+)
 
 /** Whether the page shows the signed-in player their own record, which the link says. */
 const isOwnProfile = computed(() => appUser.value?.id === playerId.value)
