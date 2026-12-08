@@ -42,7 +42,7 @@
           <div v-if="searching" class="flex justify-center p-8">
             <UIcon name="i-lucide-loader-circle" class="size-8 animate-spin text-muted" />
           </div>
-          <div v-else-if="displayedPlayers.length === 0" class="text-center p-8 text-gray-500">
+          <div v-else-if="displayedPlayers.length === 0" class="text-center p-8 text-gray-400">
             {{ emptyText ?? t('playerPickerDialog.noResults') }}
           </div>
           <div

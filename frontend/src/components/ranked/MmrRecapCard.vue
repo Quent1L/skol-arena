@@ -29,7 +29,7 @@
         <!-- Overall progression across every event in the recap -->
         <div v-if="segments.length" class="px-6 pb-5">
           <div class="flex items-center justify-between mb-1.5 text-xs">
-            <span class="uppercase tracking-widest font-semibold text-gray-500">
+            <span class="uppercase tracking-widest font-semibold text-gray-400">
               {{ t('mmrRecapCard.progression') }}
             </span>
             <span class="font-mono text-gray-300">{{ startMmr }} → {{ displayMmr }}</span>
@@ -78,7 +78,7 @@
                   :players="event.teammates ?? []"
                   size="xs"
                 />
-                <span class="text-gray-500 text-xs font-medium">vs</span>
+                <span class="text-gray-400 text-xs font-medium">vs</span>
                 <PlayerAvatarStack :players="event.opponents ?? []" size="xs" />
               </div>
               <!-- Rank change / recalc badges -->
@@ -114,7 +114,7 @@
               </div>
             </div>
             <!-- Date -->
-            <div v-if="event.playedAt" class="text-gray-500 text-xs shrink-0">
+            <div v-if="event.playedAt" class="text-gray-400 text-xs shrink-0">
               {{ formatMatchDate(event.playedAt) }}
             </div>
             <!-- Delta -->

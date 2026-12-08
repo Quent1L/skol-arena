@@ -29,7 +29,7 @@
           :ref="(el) => setLabelRef(el, index)"
           role="tab"
           :aria-selected="current === option.value"
-          class="subtab-synced subtab-synced-color relative flex-1 h-7 px-1 truncate text-[11px] font-semibold uppercase tracking-wide [--subtab-idle:var(--color-gray-500)] dark:[--subtab-idle:var(--color-gray-400)]"
+          class="subtab-synced subtab-synced-color relative flex-1 h-7 px-1 truncate text-xs font-semibold [--subtab-idle:var(--color-gray-500)] dark:[--subtab-idle:var(--color-gray-400)]"
           :data-test="`subtab-${option.value}`"
           @click="select(option.value)"
         >

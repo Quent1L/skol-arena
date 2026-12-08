@@ -27,7 +27,7 @@
               <i class="fa fa-arrow-right-arrow-left" />
               {{ toggleLabel(stat) }}
             </button>
-            <span class="text-[10px] text-gray-500 tabular-nums">
+            <span class="text-[10px] text-gray-400 tabular-nums">
               {{
                 t('tournamentStatsTab.outcomeTypeFunStats.matchCount', { count: stat.totalMatches })
               }}

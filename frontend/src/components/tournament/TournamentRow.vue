@@ -7,7 +7,7 @@
       class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/5"
       aria-hidden="true"
     >
-      <i :class="[displayIcon, 'text-sm text-gray-500']"></i>
+      <i :class="[displayIcon, 'text-sm text-gray-400']"></i>
     </div>
 
     <div class="min-w-0 flex-1">
@@ -17,7 +17,7 @@
       </div>
     </div>
 
-    <span class="shrink-0 text-xs tabular-nums text-gray-500">{{
+    <span class="shrink-0 text-xs tabular-nums text-gray-400">{{
       formatDate(tournament.endDate)
     }}</span>
     <i class="fa fa-chevron-right shrink-0 text-xs text-gray-600" aria-hidden="true"></i>

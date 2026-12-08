@@ -61,7 +61,7 @@
         <!-- MMR counter -->
         <div class="flex items-center justify-center gap-3 px-6 pb-3">
           <span class="text-gray-400 text-xl font-mono">{{ event.mmrBefore }}</span>
-          <span class="text-gray-500">→</span>
+          <span class="text-gray-400">→</span>
           <span
             data-testid="mmr-counter"
             class="text-3xl font-black font-mono transition-colors duration-500"

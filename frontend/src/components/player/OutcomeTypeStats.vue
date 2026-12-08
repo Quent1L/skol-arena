@@ -16,7 +16,7 @@
             >{{ s.draws }}{{ t('outcomeTypeStats.drawSuffix') }}</span
           >
           <span class="text-red-400">{{ s.losses }}{{ t('outcomeTypeStats.lossSuffix') }}</span>
-          <span class="text-gray-500 tabular-nums w-10 text-right">{{ s.winRate }}%</span>
+          <span class="text-gray-400 tabular-nums w-10 text-right">{{ s.winRate }}%</span>
         </div>
       </div>
     </div>

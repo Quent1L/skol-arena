@@ -174,7 +174,7 @@ onUnmounted(clearTimers)
 }
 
 .update-title {
-  font-family: 'Rajdhani', sans-serif;
+  font-family: var(--font-headline);
   font-weight: 700;
   font-size: 1.25rem;
   color: #a78bfa;
@@ -238,7 +238,7 @@ onUnmounted(clearTimers)
 }
 
 .update-percent {
-  font-family: 'Rajdhani', sans-serif;
+  font-family: var(--font-headline);
   font-size: 0.8125rem;
   color: rgba(167, 139, 250, 0.75);
   margin: -18px 0 0;
@@ -246,7 +246,7 @@ onUnmounted(clearTimers)
 }
 
 .update-version {
-  font-family: 'Rajdhani', sans-serif;
+  font-family: var(--font-headline);
   font-size: 1.125rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -256,7 +256,7 @@ onUnmounted(clearTimers)
 }
 
 .update-files {
-  font-family: 'Rajdhani', sans-serif;
+  font-family: var(--font-headline);
   font-size: 0.75rem;
   color: rgba(167, 139, 250, 0.5);
   margin: -20px 0 0;
@@ -288,7 +288,7 @@ onUnmounted(clearTimers)
   border-radius: 6px;
   background: transparent;
   color: #a78bfa;
-  font-family: 'Rajdhani', sans-serif;
+  font-family: var(--font-headline);
   font-weight: 700;
   font-size: 0.875rem;
   letter-spacing: 0.03em;

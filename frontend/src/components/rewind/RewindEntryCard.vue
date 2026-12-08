@@ -12,7 +12,7 @@
         </span>
         <span
           v-if="unwatched"
-          class="rounded-full bg-indigo-500 px-2 py-0.5 text-[10px] font-bold uppercase text-white"
+          class="rounded-full bg-indigo-500 px-2 py-0.5 text-xs font-bold text-white"
         >
           {{ t('rewind.entry.new') }}
         </span>

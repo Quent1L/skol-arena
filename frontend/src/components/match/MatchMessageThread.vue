@@ -30,7 +30,7 @@
           <!-- System messages are timeline events, not speech: a hairline, not a bubble -->
           <div v-if="entry.message.kind === 'system'" class="flex items-center gap-2 py-1">
             <span class="h-px flex-1 bg-slate-700/60" aria-hidden="true" />
-            <span class="font-label text-center text-[11px] uppercase tracking-wide text-muted">
+            <span class="font-label text-center text-xs text-muted">
               {{ renderBody(entry.message) }}
               <!-- An event is only readable against a timeline: say when it happened -->
               <span class="whitespace-nowrap text-white/40">

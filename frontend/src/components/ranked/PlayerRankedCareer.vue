@@ -9,7 +9,7 @@
         <div class="text-xs font-bold text-gray-400 uppercase tracking-wide">
           {{ t('playerRankedCareer.title') }}
         </div>
-        <div class="text-xs text-gray-500 mt-0.5">
+        <div class="text-xs text-gray-400 mt-0.5">
           {{
             detailed ? t('playerRankedCareer.subtitle') : t('playerRankedCareer.subtitleCompact')
           }}
@@ -33,7 +33,7 @@
         <span class="font-bold text-sm text-white">
           {{ group.disciplineName || t('playerRankedCareer.noDiscipline') }}
         </span>
-        <span class="ml-auto text-xs text-gray-500 shrink-0">
+        <span class="ml-auto text-xs text-gray-400 shrink-0">
           {{ t('playerRankedCareer.seasonCount', group.seasons.length) }}
         </span>
       </div>
@@ -97,7 +97,7 @@
               />
             </div>
             <div
-              class="text-[11px] text-gray-500 truncate leading-tight"
+              class="text-[11px] text-gray-400 truncate leading-tight"
               :title="season.seasonName"
             >
               {{ season.seasonName }}
@@ -122,7 +122,7 @@
             >
               {{ season.seasonName }}
             </RouterLink>
-            <span class="text-xs text-gray-500 shrink-0">
+            <span class="text-xs text-gray-400 shrink-0">
               {{ formatDate(season.startDate) }} → {{ formatDate(season.endDate) }}
             </span>
             <span
@@ -174,7 +174,7 @@
               </div>
               <div class="text-xs text-gray-400 mt-0.5">
                 {{ t('playerRankedCareer.matches') }}
-                <span class="text-gray-500">· {{ record(season) }}</span>
+                <span class="text-gray-400">· {{ record(season) }}</span>
               </div>
             </div>
           </div>
@@ -183,7 +183,7 @@
     </div>
   </div>
 
-  <div v-else class="text-center py-8 text-gray-500 text-sm" data-test="ranked-career-empty">
+  <div v-else class="text-center py-8 text-gray-400 text-sm" data-test="ranked-career-empty">
     <i class="fa fa-chart-line text-3xl mb-3 block opacity-30" />
     {{ t('playerRankedCareer.empty') }}
   </div>

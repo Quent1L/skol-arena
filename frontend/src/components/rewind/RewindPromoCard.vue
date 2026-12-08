@@ -10,7 +10,7 @@
 
     <div class="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div class="min-w-0">
-        <div class="text-[11px] font-semibold uppercase tracking-widest text-indigo-200">
+        <div class="text-xs font-semibold text-indigo-200">
           {{ t('rewind.promo.eyebrow') }}
         </div>
         <h2 class="truncate text-lg font-black">

@@ -68,7 +68,7 @@
             <div class="font-semibold text-sm leading-tight">{{ badge.label }}</div>
             <span
               v-if="badge.recurrence === 'once'"
-              class="text-[10px] uppercase tracking-wide font-bold text-amber-600 dark:text-amber-400"
+              class="text-xs font-bold text-amber-600 dark:text-amber-400"
             >
               {{ t('tournamentBadgesTab.lifetimeBadge') }}
             </span>

@@ -93,7 +93,7 @@
               ? 'text-orange-400'
               : mmr.lossStreak > 1
                 ? 'text-blue-400'
-                : 'text-gray-500'
+                : 'text-gray-400'
           "
         >
           {{
@@ -126,7 +126,7 @@
           <div class="text-xs text-gray-400 mt-0.5">{{ t('playerMmrProfile.peakLabel') }}</div>
           <div
             v-if="careerPeak"
-            class="text-xs text-gray-500 truncate"
+            class="text-xs text-gray-400 truncate"
             :title="careerPeak.seasonName"
             data-test="peak-season"
           >
@@ -141,7 +141,7 @@
             class="text-xl font-black tabular-nums"
             :class="
               weekly.matchesPlayed === 0
-                ? 'text-gray-500'
+                ? 'text-gray-400'
                 : weekly.mmrGained >= 0
                   ? 'text-green-400'
                   : 'text-red-400'
@@ -156,7 +156,7 @@
           <div class="text-xs text-gray-400 mt-0.5">
             {{ t('playerMmrProfile.weeklyMmrLabel') }}
           </div>
-          <div v-if="weekly.matchesPlayed > 0" class="text-xs text-gray-500">
+          <div v-if="weekly.matchesPlayed > 0" class="text-xs text-gray-400">
             {{ t('playerMmrProfile.weeklyMmrMatches', weekly.matchesPlayed) }}
           </div>
         </div>
@@ -252,7 +252,7 @@
                 : '—'
             }}
           </div>
-          <div class="text-[10px] text-gray-500">
+          <div class="text-[10px] text-gray-400">
             {{ opponentQuality.vsStronger.matchesPlayed }} {{ t('playerMmrProfile.matchesCount') }}
           </div>
         </div>
@@ -268,7 +268,7 @@
                 : '—'
             }}
           </div>
-          <div class="text-[10px] text-gray-500">
+          <div class="text-[10px] text-gray-400">
             {{ opponentQuality.vsEqual.matchesPlayed }} {{ t('playerMmrProfile.matchesCount') }}
           </div>
         </div>
@@ -284,7 +284,7 @@
                 : '—'
             }}
           </div>
-          <div class="text-[10px] text-gray-500">
+          <div class="text-[10px] text-gray-400">
             {{ opponentQuality.vsWeaker.matchesPlayed }} {{ t('playerMmrProfile.matchesCount') }}
           </div>
         </div>

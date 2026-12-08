@@ -8,7 +8,7 @@
     <span>{{
       t(own ? 'playerRankedCareer.viewHistoryOwn' : 'playerRankedCareer.viewHistory')
     }}</span>
-    <i class="fa fa-chevron-right text-xs text-gray-500 ml-auto" />
+    <i class="fa fa-chevron-right text-xs text-gray-400 ml-auto" />
   </RouterLink>
 </template>
 

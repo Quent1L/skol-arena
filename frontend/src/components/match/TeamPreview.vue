@@ -6,7 +6,7 @@
         {{ teamAName }}
       </h4>
       <ul class="text-sm space-y-1">
-        <li v-if="teamAPlayers.length === 0" class="text-gray-500">
+        <li v-if="teamAPlayers.length === 0" class="text-gray-400">
           {{ t('teamPreview.noPlayersSelected') }}
         </li>
         <li v-for="(p, idx) in teamAPlayers" :key="`a-${idx}`">{{ p }}</li>
@@ -19,7 +19,7 @@
         {{ teamBName }}
       </h4>
       <ul class="text-sm space-y-1">
-        <li v-if="teamBPlayers.length === 0" class="text-gray-500">
+        <li v-if="teamBPlayers.length === 0" class="text-gray-400">
           {{ t('teamPreview.noPlayersSelected') }}
         </li>
         <li v-for="(p, idx) in teamBPlayers" :key="`b-${idx}`">{{ p }}</li>

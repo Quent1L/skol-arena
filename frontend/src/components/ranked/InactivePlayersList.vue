@@ -6,11 +6,11 @@
     <!-- Section header -->
     <div class="flex items-center gap-3 px-4 py-3">
       <div class="w-1 h-5 rounded-full shrink-0 bg-gray-600" />
-      <i class="fa fa-user-slash text-sm w-4 text-center shrink-0 text-gray-500" />
+      <i class="fa fa-user-slash text-sm w-4 text-center shrink-0 text-gray-400" />
       <span class="font-bold text-sm text-gray-300">{{
         t('rankedLeaderboard.inactiveSection')
       }}</span>
-      <span class="text-xs text-gray-500 ml-auto shrink-0">{{
+      <span class="text-xs text-gray-400 ml-auto shrink-0">{{
         t('rankedLeaderboard.inactiveUnranked')
       }}</span>
     </div>

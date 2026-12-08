@@ -319,7 +319,7 @@ function readSourceBox(): Box {
  */
 async function measure(): Promise<void> {
   sourceBox.value = readSourceBox()
-  // The slot is sized in `em`, so its box is only final once Exo 2 is in.
+  // The slot is sized in `em`, so its box is only final once the display font is in.
   await document.fonts?.ready
   await nextTick()
   const slot = slotEl.value
@@ -477,8 +477,8 @@ onUnmounted(() => {
   transform: translate(-50%, -50%);
   display: flex;
   align-items: baseline;
-  font-family: 'Exo 2', 'Rajdhani', sans-serif;
-  font-weight: 900;
+  font-family: var(--font-headline);
+  font-weight: 700;
   font-size: clamp(1.75rem, 8vw, 4.5rem);
   letter-spacing: 0.04em;
   color: #f5f6f8;
@@ -512,7 +512,7 @@ onUnmounted(() => {
 
 /* Sized off the headline so the mark scales with the type. The diamond sits on
    the baseline, where a question mark's dot belongs; at 1.15em the hook rises
-   well above the Exo 2 caps — deliberately oversized, the mark is the punchline
+   well above the display caps — deliberately oversized, the mark is the punchline
    and read too small at cap height. Width follows the mark's own ratio
    (0.6625); the margin stands in for the space. */
 .egg-slot {

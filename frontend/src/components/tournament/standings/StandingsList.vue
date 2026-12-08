@@ -10,7 +10,7 @@
 
   <UAlert v-else-if="error" color="error" variant="subtle" :title="error" />
 
-  <div v-else-if="entries.length === 0" class="text-center py-12 text-gray-500">
+  <div v-else-if="entries.length === 0" class="text-center py-12 text-gray-400">
     <i class="fa fa-trophy text-4xl mb-4 block opacity-30"></i>
     {{ t('standingsTable.noStandings') }}
   </div>
@@ -23,7 +23,7 @@
       <span class="font-bold text-sm text-primary-300">{{ title }}</span>
       <button
         type="button"
-        class="ml-auto shrink-0 text-gray-500 hover:text-gray-300 transition-colors"
+        class="ml-auto shrink-0 text-gray-400 hover:text-gray-300 transition-colors"
         :aria-label="t('standingsTable.howRankingTooltip')"
         data-testid="standings-info"
         @click="emit('show-info')"
@@ -34,7 +34,7 @@
 
     <!-- Large screens show the tiebreakers as columns; a phone opens them per row. -->
     <div
-      class="hidden md:flex items-center gap-3 px-4 pb-1.5 text-[10px] font-bold uppercase tracking-wide text-gray-500"
+      class="hidden md:flex items-center gap-3 px-4 pb-1.5 text-xs font-bold text-gray-400"
       data-testid="standings-columns"
     >
       <div class="flex-1" />
@@ -57,7 +57,7 @@
       <!-- Players who left keep their results but no position: the server lists them last. -->
       <div
         v-if="index === firstInactiveIndex"
-        class="flex items-center gap-2 px-4 pt-4 pb-2 border-t border-dashed border-white/10 text-[10px] font-bold uppercase tracking-wide text-gray-500"
+        class="flex items-center gap-2 px-4 pt-4 pb-2 border-t border-dashed border-white/10 text-xs font-bold text-gray-400"
         data-testid="standings-inactive-header"
       >
         <i class="fa fa-user-slash" />
@@ -153,7 +153,7 @@
 
           <div class="w-10 text-right shrink-0">
             <div class="font-black text-sm tabular-nums">{{ entry.points }}</div>
-            <div class="text-[10px] text-gray-500 md:hidden">{{ t('standingsTable.ptsUnit') }}</div>
+            <div class="text-[10px] text-gray-400 md:hidden">{{ t('standingsTable.ptsUnit') }}</div>
           </div>
         </component>
 
@@ -164,7 +164,7 @@
             color="neutral"
             variant="ghost"
             size="sm"
-            class="mx-1.5 shrink-0 rounded-full text-gray-500 md:hidden"
+            class="mx-1.5 shrink-0 rounded-full text-gray-400 md:hidden"
             :aria-label="t('standingsTable.tiebreakerDetails', { name: entry.name })"
           />
           <template #content>

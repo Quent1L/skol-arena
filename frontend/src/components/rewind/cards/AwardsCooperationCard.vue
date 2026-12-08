@@ -21,7 +21,7 @@
 
       <div class="flex items-center gap-3 text-lg font-bold">
         <span>{{ season.cooperation.duo.players[0].displayName }}</span>
-        <i class="fa fa-plus text-xs text-gray-500" />
+        <i class="fa fa-plus text-xs text-gray-400" />
         <span>{{ season.cooperation.duo.players[1].displayName }}</span>
       </div>
 

@@ -197,7 +197,7 @@
       <!-- Ranked tournament but player not found in season -->
       <div
         v-else-if="isRankedTournament && !rankedMmr && !rankedLoading"
-        class="text-center py-12 text-gray-500"
+        class="text-center py-12 text-gray-400"
       >
         <i class="fa fa-user-slash text-4xl mb-4 block opacity-30"></i>
         <p>{{ t('playerDetailView.notInRankedSeason') }}</p>
@@ -267,7 +267,7 @@
                 class="text-xs px-2 py-0.5 rounded-full bg-gray-700 text-gray-300 font-medium"
                 >{{ modeLabel(group.mode) }}</span
               >
-              <span class="ml-auto text-xs text-gray-500">{{
+              <span class="ml-auto text-xs text-gray-400">{{
                 t('playerDetailView.tournamentCount', { count: group.entries.length })
               }}</span>
             </div>
@@ -365,7 +365,7 @@
       </template>
 
       <!-- Empty state -->
-      <div v-else-if="!loading && !rankedLoading" class="text-center py-12 text-gray-500">
+      <div v-else-if="!loading && !rankedLoading" class="text-center py-12 text-gray-400">
         <i class="fa fa-chart-bar text-4xl mb-4 block opacity-30"></i>
         <p>{{ t('playerDetailView.noStats') }}</p>
       </div>

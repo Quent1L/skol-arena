@@ -13,7 +13,7 @@
 
     <!-- Nobody is ahead of anybody: a podium would invent a hierarchy. -->
     <div v-if="board.isFlat" data-test="honour-roll">
-      <p class="text-[11px] text-gray-500 mb-2">
+      <p class="text-[11px] text-gray-400 mb-2">
         {{ t('tournamentStatsTab.outcomeTypeFunStats.noRanking') }}
       </p>
       <p class="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">
@@ -40,7 +40,7 @@
           }}</span>
         </component>
       </div>
-      <p v-if="board.omittedCount" class="text-[10px] text-gray-500 mt-2" data-test="more-tied">
+      <p v-if="board.omittedCount" class="text-[10px] text-gray-400 mt-2" data-test="more-tied">
         {{ moreTiedLabel }}
       </p>
     </div>
@@ -63,12 +63,12 @@
         :bar-class="barClass"
         :tournament-id="tournamentId"
       />
-      <p v-if="board.omittedCount" class="text-[10px] text-gray-500 pt-1.5" data-test="more-tied">
+      <p v-if="board.omittedCount" class="text-[10px] text-gray-400 pt-1.5" data-test="more-tied">
         {{ moreTiedLabel }}
       </p>
     </div>
 
-    <p v-else class="text-xs text-gray-500 py-1.5">
+    <p v-else class="text-xs text-gray-400 py-1.5">
       {{ t('tournamentStatsTab.outcomeTypeFunStats.noRateData') }}
     </p>
   </div>

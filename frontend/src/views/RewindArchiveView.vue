@@ -23,7 +23,7 @@
 
     <div v-else-if="groups.length > 0" class="flex flex-col gap-8">
       <section v-for="group in groups" :key="group.discipline ?? 'none'">
-        <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500">
+        <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-400">
           {{ group.discipline ?? t('rewind.archive.noDiscipline') }}
         </h2>
 
@@ -43,7 +43,7 @@
                 </span>
                 <span
                   v-if="!entry.viewedAt"
-                  class="shrink-0 rounded-full bg-indigo-500 px-2 py-0.5 text-[10px] font-bold uppercase text-white"
+                  class="shrink-0 rounded-full bg-indigo-500 px-2 py-0.5 text-xs font-bold text-white"
                 >
                   {{ t('rewind.archive.unwatched') }}
                 </span>

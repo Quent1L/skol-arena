@@ -47,13 +47,13 @@
                 }"
               />
             </div>
-            <span class="text-[10px] text-gray-500 tabular-nums shrink-0">
+            <span class="text-[10px] text-gray-400 tabular-nums shrink-0">
               {{ t('tournamentStatsTab.weeklyMmr.matchCount', entry.matchesPlayed) }}
             </span>
           </div>
         </div>
       </div>
-      <p v-else class="text-xs text-gray-500 py-1.5">
+      <p v-else class="text-xs text-gray-400 py-1.5">
         {{ t('tournamentStatsTab.weeklyMmr.empty') }}
       </p>
     </div>

@@ -3,9 +3,12 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-headline: 'Space Grotesk', sans-serif;
-  --font-body: 'Manrope', sans-serif;
-  --font-label: 'Inter', sans-serif;
+  /* Two families: Manrope for everything read, Space Grotesk for what is shown off
+     (scores, ranks, headings). `--font-sans` is what Nuxt UI and the body use. */
+  --font-sans: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  --font-headline: 'Space Grotesk', ui-sans-serif, sans-serif;
+  --font-body: var(--font-sans);
+  --font-label: var(--font-sans);
 
   /* Match outcome semantic tokens */
   --color-match-win: var(--color-green-400);
@@ -21,4 +24,10 @@
   [role='button']:not(:disabled) {
     cursor: pointer;
   }
+}
+
+/* Nuxt UI dims secondary text to neutral-500, 3.2:1 on the slate surfaces: under the
+   4.5:1 small text needs. The app is dark-only, so one step lighter is the fix. */
+.dark {
+  --ui-text-dimmed: var(--ui-color-neutral-400);
 }

@@ -25,7 +25,7 @@
           />
           <span class="truncate">{{ p.displayName }}</span>
         </RouterLink>
-        <span class="text-xs text-gray-500">{{
+        <span class="text-xs text-gray-400">{{
           t('playerRelationStats.matchCount', { count: p.count })
         }}</span>
       </div>
@@ -73,12 +73,12 @@
                   ? 'text-emerald-400'
                   : p.chemistryDelta < 0
                     ? 'text-red-400'
-                    : 'text-gray-500'
+                    : 'text-gray-400'
               "
               >{{ p.chemistryDelta > 0 ? '+' : '' }}{{ p.chemistryDelta }}%</span
             >
           </div>
-          <div class="text-[10px] text-gray-500">
+          <div class="text-[10px] text-gray-400">
             {{ t('playerRelationStats.matchCount', { count: p.count }) }}
           </div>
         </div>
@@ -116,7 +116,7 @@
           <div class="text-xs text-red-400">
             {{ p.winRate }}{{ t('playerRelationStats.winRateSuffix') }}
           </div>
-          <div class="text-[10px] text-gray-500">
+          <div class="text-[10px] text-gray-400">
             {{ t('playerRelationStats.confrontationCount', { count: p.count }) }}
           </div>
         </div>

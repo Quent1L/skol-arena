@@ -7,7 +7,7 @@
           <span class="text-gray-400 text-xs">{{
             t('matchOutcomeDistribution.matchCount', { count: item.count })
           }}</span>
-          <span class="text-gray-500">•</span>
+          <span class="text-gray-400">•</span>
           <span class="text-gray-400 text-xs">{{ pct(item.count) }} %</span>
         </div>
       </div>

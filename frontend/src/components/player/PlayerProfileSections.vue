@@ -50,7 +50,7 @@
           <span class="text-red-400">{{ format.losses }}</span>
         </span>
         <span class="tabular-nums font-black text-white text-right">{{ format.winRate }}%</span>
-        <span class="tabular-nums text-gray-500 text-right">{{ format.matchesPlayed }} m</span>
+        <span class="tabular-nums text-gray-400 text-right">{{ format.matchesPlayed }} m</span>
       </div>
     </div>
   </div>

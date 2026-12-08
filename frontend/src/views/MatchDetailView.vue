@@ -52,7 +52,7 @@
         <div class="flex shrink-0 items-center gap-1.5">
           <span class="flex h-1.5 w-1.5 rounded-full" :class="statusDotClass(match.status)" />
           <span
-            class="font-label text-[10px] font-bold uppercase tracking-tighter"
+            class="font-label text-xs font-bold tracking-tighter"
             :class="statusTextClass(match.status)"
           >
             {{ statusLabel(match.status) }}
@@ -69,7 +69,7 @@
             <div class="flex flex-wrap items-center gap-2">
               <span
                 v-if="modeLabel"
-                class="font-label rounded-full border border-slate-600/60 bg-slate-900/50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted"
+                class="font-label rounded-full border border-slate-600/60 bg-slate-900/50 px-2 py-0.5 text-xs font-bold text-muted"
               >
                 {{ modeLabel }}
               </span>

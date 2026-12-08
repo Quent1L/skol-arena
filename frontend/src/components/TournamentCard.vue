@@ -62,7 +62,7 @@
       </div>
 
       <!-- Bottom: participants + dates, or the results affordance once finished -->
-      <div class="flex items-center gap-2 border-t border-white/10 pt-2 text-xs text-gray-500">
+      <div class="flex items-center gap-2 border-t border-white/10 pt-2 text-xs text-gray-400">
         <i class="fa fa-users text-gray-600" aria-hidden="true"></i>
         <span class="tabular-nums">{{
           t('tournamentCard.participants', tournament.participantCount ?? 0)

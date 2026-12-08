@@ -28,7 +28,7 @@
     </div>
 
     <!-- No tiers configured -->
-    <div v-if="!props.tiers.length" class="text-center py-12 text-gray-500">
+    <div v-if="!props.tiers.length" class="text-center py-12 text-gray-400">
       <i class="fa fa-trophy text-4xl mb-4 block opacity-30"></i>
       {{ t('rankedLeaderboard.noTiers') }}
     </div>
@@ -52,7 +52,7 @@
           <span class="font-bold text-sm" :style="{ color: tierTextColor(group.tier) }">{{
             tierName(group.tier)
           }}</span>
-          <span class="text-xs text-gray-500 ml-auto shrink-0">{{
+          <span class="text-xs text-gray-400 ml-auto shrink-0">{{
             tierThreshold(group.tier)
           }}</span>
         </div>
@@ -71,7 +71,7 @@
             "
           >
             <!-- Global rank -->
-            <div class="w-5 text-center text-xs font-bold text-gray-500 shrink-0">
+            <div class="w-5 text-center text-xs font-bold text-gray-400 shrink-0">
               {{ rankOf(player) }}
             </div>
 

@@ -27,13 +27,13 @@
             class="text-xl transition duration-300"
             :class="[
               tab.icon,
-              activeTab === tab.id ? 'text-primary-400 scale-110' : 'text-gray-500',
+              activeTab === tab.id ? 'text-primary-400 scale-110' : 'text-gray-400',
             ]"
           />
         </UChip>
         <span
           class="relative z-10 text-xs font-semibold transition duration-300"
-          :class="activeTab === tab.id ? 'text-white' : 'text-gray-500'"
+          :class="activeTab === tab.id ? 'text-white' : 'text-gray-400'"
           >{{ tab.label }}</span
         >
       </button>
@@ -78,13 +78,13 @@
             class="text-xl transition duration-300"
             :class="[
               tab.icon,
-              activeTab === tab.id ? 'text-primary-400 scale-110' : 'text-gray-500',
+              activeTab === tab.id ? 'text-primary-400 scale-110' : 'text-gray-400',
             ]"
           />
         </UChip>
         <span
           class="relative z-10 text-xs font-semibold transition duration-300"
-          :class="activeTab === tab.id ? 'text-white' : 'text-gray-500'"
+          :class="activeTab === tab.id ? 'text-white' : 'text-gray-400'"
           >{{ tab.label }}</span
         >
       </button>
@@ -117,13 +117,13 @@
             class="text-xl transition duration-300"
             :class="[
               tab.icon,
-              activeTab === tab.id ? 'text-primary-400 scale-110' : 'text-gray-500',
+              activeTab === tab.id ? 'text-primary-400 scale-110' : 'text-gray-400',
             ]"
           />
         </UChip>
         <span
           class="relative z-10 text-xs font-semibold transition duration-300"
-          :class="activeTab === tab.id ? 'text-white' : 'text-gray-500'"
+          :class="activeTab === tab.id ? 'text-white' : 'text-gray-400'"
           >{{ tab.label }}</span
         >
       </button>

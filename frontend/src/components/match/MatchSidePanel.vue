@@ -34,7 +34,7 @@
          what they are validating even when the score does not imply the winner. -->
     <span
       v-if="isWinner && !isFinalized"
-      class="font-label mt-1 rounded-full border border-match-win/30 bg-match-win/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-match-win/90"
+      class="font-label mt-1 rounded-full border border-match-win/30 bg-match-win/10 px-1.5 py-0.5 text-xs font-bold text-match-win/90"
     >
       {{ t('matchDetailView.declaredWinner') }}
     </span>
@@ -70,7 +70,7 @@
         >
           <span
             v-if="player.exceededMatchLimit"
-            class="font-label shrink-0 rounded-full border border-slate-600 bg-slate-700/50 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted"
+            class="font-label shrink-0 rounded-full border border-slate-600 bg-slate-700/50 px-1.5 py-0.5 text-xs font-bold text-muted"
           >
             {{ t('matchDetailView.overLimit') }}
           </span>

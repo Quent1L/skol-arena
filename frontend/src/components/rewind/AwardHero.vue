@@ -16,7 +16,7 @@
         </span>
         <span
           v-if="isMine"
-          class="shrink-0 rounded-full bg-amber-400/20 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-amber-300"
+          class="shrink-0 rounded-full bg-amber-400/20 px-2 py-0.5 text-xs font-bold text-amber-300"
         >
           {{ t('rewind.awards.yours') }}
         </span>

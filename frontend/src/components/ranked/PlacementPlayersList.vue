@@ -7,7 +7,7 @@
       <span class="font-bold text-sm text-gray-300">{{
         t('rankedLeaderboard.placementSection')
       }}</span>
-      <span class="text-xs text-gray-500 ml-auto shrink-0">{{
+      <span class="text-xs text-gray-400 ml-auto shrink-0">{{
         t('rankedLeaderboard.placementUnranked')
       }}</span>
     </div>

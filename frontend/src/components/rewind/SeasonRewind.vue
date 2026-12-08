@@ -42,7 +42,7 @@
            bottom nav with it — slide in and out mid-swipe. -->
       <div class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div v-if="loading" class="flex h-full items-center justify-center">
-          <i class="fa fa-spinner fa-spin text-2xl text-gray-500" />
+          <i class="fa fa-spinner fa-spin text-2xl text-gray-400" />
         </div>
 
         <div v-else-if="!bundle" class="flex h-full items-center justify-center px-6 text-center">
@@ -92,7 +92,7 @@
 
         <!-- On mobile the tap zones carry navigation, so the footer is reduced to
              the position indicator. -->
-        <span class="flex-1 text-center text-xs tabular-nums text-gray-500">
+        <span class="flex-1 text-center text-xs tabular-nums text-gray-400">
           {{ deck.index.value + 1 }} / {{ deck.cards.value.length }}
         </span>
 

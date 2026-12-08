@@ -72,6 +72,5 @@ function goToMatch(matchId: string): void {
 .tournament-bracket-root {
   width: 100%;
   padding: 1.25rem 0;
-  font-family: 'Work Sans', 'Helvetica Neue', Arial, sans-serif;
 }
 </style>

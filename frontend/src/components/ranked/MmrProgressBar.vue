@@ -4,14 +4,14 @@
     <div class="bar-labels h-4 mb-1.5 text-[11px] font-semibold relative">
       <Transition name="bar-label" mode="out-in">
         <div :key="activeIndex" class="absolute inset-0 flex items-center justify-between">
-          <span class="font-mono text-gray-500">{{ segment.minMmr }}</span>
+          <span class="font-mono text-gray-400">{{ segment.minMmr }}</span>
           <span
             v-if="showTierName && segment.tier"
             class="uppercase tracking-widest"
             :style="{ color: tierHex }"
             >{{ tierName(segment.tier) }}</span
           >
-          <span class="font-mono text-gray-500">{{
+          <span class="font-mono text-gray-400">{{
             segment.isOpenEnded ? '∞' : segment.maxMmr
           }}</span>
         </div>

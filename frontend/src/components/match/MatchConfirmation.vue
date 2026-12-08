@@ -10,7 +10,7 @@
       <div class="flex flex-wrap items-center gap-2">
         <span
           v-if="match.tournament?.validationMode"
-          class="font-label inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide"
+          class="font-label inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold"
           :class="validationModeBannerClass"
         >
           <i :class="['fa', validationModeIcon]" aria-hidden="true" />
@@ -21,7 +21,7 @@
              whether someone contests it, and how long they still have to do so. -->
         <span
           v-if="totalPlayers > 0 && !isFinalized && !isDisputed"
-          class="font-label inline-flex items-center gap-1.5 rounded-full border border-slate-600 bg-slate-900/50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-muted"
+          class="font-label inline-flex items-center gap-1.5 rounded-full border border-slate-600 bg-slate-900/50 px-2.5 py-1 text-xs font-bold text-muted"
         >
           <i class="fa fa-user-check" aria-hidden="true" />
           {{
@@ -70,7 +70,7 @@
         v-if="match.confirmationDeadline && !isDisputed"
         class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"
       >
-        <span class="font-label text-[11px] uppercase tracking-wide text-muted">
+        <span class="font-label text-xs text-muted">
           {{ t('matchConfirmation.deadlineLabel') }}
         </span>
         <span class="font-semibold text-white/90">{{

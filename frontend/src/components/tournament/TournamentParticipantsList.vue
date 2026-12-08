@@ -46,7 +46,7 @@
               }}
             </div>
           </div>
-          <div v-if="participant.matchesPlayed > 0" class="text-sm text-gray-500 shrink-0">
+          <div v-if="participant.matchesPlayed > 0" class="text-sm text-gray-400 shrink-0">
             {{ t('tournamentParticipantsList.matchCount', { count: participant.matchesPlayed }) }}
           </div>
           <i class="fa fa-chevron-right text-gray-400 text-xs shrink-0"></i>
