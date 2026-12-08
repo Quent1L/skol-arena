@@ -174,7 +174,7 @@ usePageTransitions()
 /* Rotation transition (for special effects) */
 .rotate-enter-active,
 .rotate-leave-active {
-  transition: all 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  transition: all 0.45s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 .rotate-enter-from {

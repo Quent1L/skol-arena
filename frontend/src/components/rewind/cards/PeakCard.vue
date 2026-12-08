@@ -6,7 +6,6 @@
   >
     <div class="flex flex-col items-center gap-2">
       <div class="relative flex h-20 w-20 items-center justify-center">
-        <div class="absolute inset-0 rounded-full bg-purple-500/20 blur-2xl" />
         <i class="fa fa-mountain relative text-4xl text-purple-300" />
       </div>
 

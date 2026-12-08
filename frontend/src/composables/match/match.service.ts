@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n'
 import { useAppToast } from '@/composables/useAppToast'
 import { onWsEvent } from '@/composables/notification/notification.socket'
 import { matchApi } from './match.api'
+import { acceptedOutcome } from './accepted-outcome'
+import { useAuth } from '@/composables/useAuth'
 import { useParticipantService } from '../participant.service'
 import { useVotePrompt } from '../votes/useVotePrompt'
 import type {
@@ -44,6 +46,7 @@ export function useMatchService() {
   const router = useRouter()
   const toast = useAppToast()
   const { t } = useI18n()
+  const { appUser } = useAuth()
   const { getTournamentParticipants } = useParticipantService()
 
   const validationResult = ref<ValidationResult | null>(null)
@@ -300,10 +303,14 @@ export function useMatchService() {
   ): Promise<ClientMatchModel> => {
     try {
       const match = await matchApi.confirmResult(id, data)
+      // The last answer closes the match: that is the moment to say how it ended.
+      const outcome = acceptedOutcome(match, appUser.value?.id)
+      const key =
+        outcome === 'won' ? 'closedWon' : outcome === 'lost' ? 'closedLost' : 'confirmSuccess'
       toast.add({
         severity: 'success',
-        summary: t('matchService.toast.confirmSuccessSummary'),
-        detail: t('matchService.toast.confirmSuccessDetail'),
+        summary: t(`matchService.toast.${key}Summary`),
+        detail: t(`matchService.toast.${key}Detail`),
         life: 3000,
       })
       return match

@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="promoted"
-    class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-700 p-5 text-white shadow-lg"
+    class="relative overflow-hidden rounded-2xl bg-primary-700 p-5 text-white shadow-lg"
   >
     <i
       class="fa fa-film pointer-events-none absolute -right-4 -top-4 text-8xl text-white/10"
@@ -10,13 +10,13 @@
 
     <div class="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div class="min-w-0">
-        <div class="text-xs font-semibold text-indigo-200">
+        <div class="text-xs font-semibold text-primary-200">
           {{ t('rewind.promo.eyebrow') }}
         </div>
         <h2 class="truncate text-lg font-black">
           {{ t('rewind.promo.title', { season: promoted.seasonName }) }}
         </h2>
-        <p v-if="subtitle" class="text-sm text-indigo-100">
+        <p v-if="subtitle" class="text-sm text-primary-100">
           {{ subtitle }}
         </p>
       </div>

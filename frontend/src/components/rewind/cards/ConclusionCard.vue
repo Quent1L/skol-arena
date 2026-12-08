@@ -6,7 +6,6 @@
   >
     <div class="flex flex-col items-center gap-3">
       <div class="relative flex h-16 w-16 items-center justify-center">
-        <div class="absolute inset-0 rounded-full bg-indigo-500/20 blur-2xl" />
         <i class="fa fa-hand-peace relative text-4xl text-indigo-300" />
       </div>
 
