@@ -4,8 +4,9 @@
     class="rounded-xl border border-gray-200 bg-white p-4 sm:p-6 dark:border-gray-800 dark:bg-gray-800"
     data-test="challenge-rules"
   >
-    <div class="mb-4 font-semibold text-gray-900 dark:text-white">
-      ⚔️ {{ t('challengeRulesCard.title') }}
+    <div class="mb-4 flex items-center gap-2 font-semibold text-gray-900 dark:text-white">
+      <i class="fa-solid fa-khanda text-orange-400" aria-hidden="true" />
+      {{ t('challengeRulesCard.title') }}
     </div>
 
     <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">

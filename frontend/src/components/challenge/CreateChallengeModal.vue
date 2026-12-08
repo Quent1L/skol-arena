@@ -66,9 +66,9 @@
 
         <p v-if="selected" class="text-sm" data-test="challenge-preview">
           {{ t('createChallengeModal.ifYouWin') }}
-          <span class="font-bold text-emerald-400">+{{ selected.stakeA }}</span>
+          <span class="font-medium tabular-nums text-match-win">+{{ selected.stakeA }}</span>
           · {{ t('createChallengeModal.ifYouLose') }}
-          <span class="font-bold text-red-400">−{{ selected.stakeB }}</span>
+          <span class="font-medium tabular-nums text-match-loss">−{{ selected.stakeB }}</span>
           <span class="block text-xs text-muted">{{ t('createChallengeModal.plusMatches') }}</span>
         </p>
 

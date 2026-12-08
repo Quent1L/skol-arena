@@ -1,7 +1,7 @@
 <template>
   <div class="relative flex min-w-0 flex-1 flex-col items-center gap-1">
     <div v-if="isWinner" class="absolute -top-6 left-1/2 -translate-x-1/2">
-      <i class="fa fa-trophy shrink-0 text-xs text-yellow-500"></i>
+      <i class="fa fa-trophy shrink-0 text-xs text-warning" aria-hidden="true"></i>
     </div>
     <PlayerAvatarStack :players="players" size="md" />
     <span
@@ -10,16 +10,16 @@
       class="font-label max-w-full min-w-0 truncate text-center font-semibold tracking-tight text-highlighted"
       >{{ player.displayName }}</span
     >
-    <span class="font-headline text-xs font-black tabular-nums" data-test="challenge-side-stakes">
+    <span class="font-headline text-xs font-medium tabular-nums" data-test="challenge-side-stakes">
       <template v-if="applied !== null">
-        <span :class="applied >= 0 ? 'text-emerald-400' : 'text-red-400'">{{
+        <span :class="applied >= 0 ? 'text-match-win' : 'text-match-loss'">{{
           formatSigned(applied)
         }}</span>
       </template>
       <template v-else-if="showStakes">
-        <span class="text-emerald-400">{{ formatSigned(stakes.win) }}</span>
+        <span class="text-match-win">{{ formatSigned(stakes.win) }}</span>
         <span class="text-muted"> / </span>
-        <span class="text-red-400">{{ formatSigned(-stakes.lose) }}</span>
+        <span class="text-match-loss">{{ formatSigned(-stakes.lose) }}</span>
       </template>
     </span>
   </div>

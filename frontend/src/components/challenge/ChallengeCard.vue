@@ -1,13 +1,13 @@
 <template>
   <div
-    class="group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border border-slate-700/10 bg-slate-800 transition-all duration-300 hover:bg-slate-700"
+    class="group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border border-slate-700/10 bg-slate-800 transition-colors duration-200 hover:bg-slate-700"
     data-test="challenge-card"
     @click="open"
   >
     <div class="relative z-10 flex flex-1 flex-col px-3 pt-2.5 pb-2">
       <div class="mb-2 flex items-center justify-between gap-2">
         <span class="font-label text-xs text-muted">
-          <i class="fa-solid fa-khanda text-orange-400"></i>
+          <i class="fa-solid fa-khanda text-orange-400" aria-hidden="true"></i>
           {{
             t('challengeCard.header', {
               format: formatLabel(challenge.format),
@@ -32,12 +32,15 @@
 
       <div class="mt-auto flex items-center justify-between border-t border-slate-700/10 pt-2">
         <div class="flex items-center gap-1.5">
-          <span class="flex h-1.5 w-1.5 shrink-0 rounded-full" :class="dotClass"></span>
+          <span
+            class="flex h-1.5 w-1.5 shrink-0 rounded-full"
+            :class="statusDotClass(challenge.status)"
+          ></span>
           <span class="font-label text-xs text-muted" data-test="challenge-footer">{{
             footer
           }}</span>
         </div>
-        <i class="fa fa-chevron-right text-xs leading-none text-muted"></i>
+        <i class="fa fa-chevron-right text-xs leading-none text-muted" aria-hidden="true"></i>
       </div>
     </div>
   </div>
@@ -48,7 +51,7 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { ClientChallenge } from '@skol-arena/shared/types/index'
-import { answeredCount, formatLabel, timeLeft } from '@/utils/challenge-display'
+import { answeredCount, formatLabel, statusDotClass, timeLeft } from '@/utils/challenge-display'
 import ChallengeSideColumn from './ChallengeSideColumn.vue'
 
 const props = defineProps<{ challenge: ClientChallenge }>()
@@ -101,19 +104,6 @@ const footer = computed(() => {
       return t('challengeCard.footer.expired', { score: score.value })
     default:
       return t(`challengeStatus.${c.status}`)
-  }
-})
-
-const dotClass = computed(() => {
-  switch (props.challenge.status) {
-    case 'pending':
-      return 'bg-amber-400'
-    case 'active':
-      return 'bg-emerald-400 animate-pulse'
-    case 'completed':
-      return 'bg-sky-400'
-    default:
-      return 'bg-slate-500'
   }
 })
 </script>
