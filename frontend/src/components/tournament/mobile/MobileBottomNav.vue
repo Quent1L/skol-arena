@@ -40,6 +40,7 @@
 
       <button
         @click="emit('create-match')"
+        :aria-label="t('matchFormStepperMobile.titleNew')"
         class="flex-none flex flex-col items-center justify-center w-16 mx-2"
         style="transform: translateY(-14px)"
       >
@@ -47,7 +48,7 @@
           class="w-16 h-16 rounded-full bg-primary-500 flex flex-col items-center justify-center shadow-lg"
         >
           <i class="fas fa-plus text-white text-xl mb-1 font-semibold" />
-          <span class="text-white text-xs font-semibold">{{ t('common.create') }}</span>
+          <span class="text-white text-xs font-semibold">{{ t('mobileBottomNav.match') }}</span>
         </div>
       </button>
 
@@ -166,7 +167,7 @@ const tabs = computed<NavTab[]>(() =>
 const baseTabs = computed<NavTab[]>(() => {
   if (props.tournamentMode === 'ranked') {
     return [
-      { id: 'infos', label: t('mobileBottomNav.detail'), icon: 'fas fa-info-circle' },
+      { id: 'infos', label: t('mobileBottomNav.info'), icon: 'fas fa-info-circle' },
       { id: 'standings', label: t('mobileBottomNav.standings'), icon: 'fas fa-trophy' },
       { id: 'matches', label: t('mobileBottomNav.matches'), icon: 'fas fa-gamepad' },
       { id: 'stats', label: t('mobileBottomNav.stats'), icon: 'fas fa-chart-pie' },

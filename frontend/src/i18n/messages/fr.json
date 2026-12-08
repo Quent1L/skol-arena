@@ -989,7 +989,7 @@
   "matchFormStepperDesktop": {
     "completeMatch": "Compléter le match",
     "correctResult": "Corriger le résultat",
-    "createMatch": "Créer un match",
+    "createMatch": "Nouveau match",
     "teamsStep": "Équipes"
   },
   "matchFormStepperMobile": {
@@ -999,7 +999,7 @@
     "scheduleMatch": "Programmer le match",
     "titleCorrect": "Corriger le résultat",
     "titleEdit": "Compléter le match",
-    "titleNew": "Nouveau Match"
+    "titleNew": "Nouveau match"
   },
   "matchList": {
     "disputedOnly": "Litiges",
@@ -1161,8 +1161,8 @@
   },
   "mobileBottomNav": {
     "bracket": "Bracket",
-    "detail": "Détail",
     "info": "Info",
+    "match": "Match",
     "matches": "Matchs",
     "standings": "Classement",
     "stats": "Stats"
@@ -1449,7 +1449,7 @@
     "last10Matches": "Historique des 10 derniers matchs",
     "lossesShort": "D",
     "matches": "Matchs",
-    "matchesPlayedAbbr": "MJ",
+    "matchesPlayedAbbr": "Joués",
     "mode": "Mode",
     "noStats": "Pas encore de statistique…",
     "notInRankedSeason": "Ce joueur ne participe pas à cette saison ranked.",
@@ -1864,7 +1864,7 @@
     "adminUsers": "Gestion des utilisateurs",
     "adminUsersBreadcrumb": "Utilisateurs",
     "adminUsersEdit": "Modifier l'utilisateur",
-    "createMatch": "Créer un match",
+    "createMatch": "Nouveau match",
     "editBreadcrumb": "Modifier",
     "forgotPassword": "Mot de passe oublié",
     "home": "Accueil",
@@ -2219,12 +2219,12 @@
     "buchholzDesc": "Score Buchholz — indicateur de difficulté du parcours.",
     "buchholzExplanationLine1": "Il correspond à la somme des points des adversaires affrontés.",
     "buchholzExplanationLine2": "Pour les matchs en équipe (2v2, 3v3, etc.), on prend la moyenne des points des joueurs adverses pour chaque match. Un Buchholz élevé signifie que vous avez affronté des joueurs mieux classés.",
-    "columnBuchholz": "Buch.",
+    "columnBuchholz": "Parcours",
     "columnDraws": "N",
     "columnLosses": "D",
-    "columnVictoryQuality": "Qual.",
+    "columnVictoryQuality": "Qualité",
     "columnWinLossRatio": "V/D",
-    "columnWinRate": "Win%",
+    "columnWinRate": "% vict.",
     "columnWins": "V",
     "criteriaPoints": "Points totaux",
     "criteriaWinLossRatio": "Ratio victoires / défaites",
@@ -2240,11 +2240,13 @@
     "loss": "Défaite",
     "noMatchesPlayed": "Aucun match joué",
     "noStandings": "Aucun classement disponible pour le moment",
+    "officialHint": "Seuls les matchs validés comptent.",
     "official": "Officiel",
     "officialDesc": "uniquement les matchs validés",
     "officialVsProvisional": "Classement officiel vs provisoire",
     "pointsAwarded": "Points attribués",
     "provisional": "Provisoire",
+    "provisionalHint": "Compte aussi les résultats en attente de validation.",
     "provisionalDesc": "matchs validés + matchs en attente de validation",
     "ptPerResult": "pt/rés.",
     "ptUnit": "pt",
@@ -2390,7 +2392,7 @@
       "summary": "Accès refusé"
     },
     "backToHome": "Retour à l'accueil",
-    "createMatchBtn": "Créer un match",
+    "createMatchBtn": "Nouveau match",
     "joinBtn": "Participer",
     "mode": {
       "bracket": "Bracket",
@@ -2456,7 +2458,7 @@
   },
   "tournamentHeader": {
     "alreadyRegistered": "Déjà inscrit",
-    "createMatch": "Créer un match",
+    "createMatch": "Nouveau match",
     "modeBracket": "Bracket",
     "modeChampionship": "Championnat",
     "modeRanked": "Ranked",

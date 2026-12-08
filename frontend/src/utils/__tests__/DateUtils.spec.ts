@@ -9,10 +9,10 @@ import {
 describe('useDateUtils', () => {
   describe('dateToStringDDMMYYYY', () => {
     // dateToStringDDMMYYYY()
-    test('should parse date to string format DD/MM/YYYY', () => {
+    test('spells the month out, so the day and month cannot be swapped', () => {
       const parsedDate = dateToStringDDMMYYYY(new Date('2021-09-12T00:00:00'))
 
-      expect(parsedDate).toBe('12/09/2021')
+      expect(parsedDate).toMatch(/^12 sept?\.? 2021$/i)
 
       const wrongDate = dateToStringDDMMYYYY(undefined)
 

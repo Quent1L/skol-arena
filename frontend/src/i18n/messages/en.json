@@ -989,7 +989,7 @@
   "matchFormStepperDesktop": {
     "completeMatch": "Complete match",
     "correctResult": "Correct result",
-    "createMatch": "Create a match",
+    "createMatch": "New match",
     "teamsStep": "Teams"
   },
   "matchFormStepperMobile": {
@@ -999,7 +999,7 @@
     "scheduleMatch": "Schedule match",
     "titleCorrect": "Correct result",
     "titleEdit": "Complete match",
-    "titleNew": "New Match"
+    "titleNew": "New match"
   },
   "matchList": {
     "disputedOnly": "Disputes",
@@ -1161,8 +1161,8 @@
   },
   "mobileBottomNav": {
     "bracket": "Bracket",
-    "detail": "Detail",
     "info": "Info",
+    "match": "Match",
     "matches": "Matches",
     "standings": "Standings",
     "stats": "Stats"
@@ -1449,7 +1449,7 @@
     "last10Matches": "Last 10 matches",
     "lossesShort": "L",
     "matches": "Matches",
-    "matchesPlayedAbbr": "MP",
+    "matchesPlayedAbbr": "Played",
     "mode": "Mode",
     "noStats": "No statistics available",
     "notInRankedSeason": "This player does not participate in this ranked season.",
@@ -1529,7 +1529,7 @@
     "bestPartnersTooltip": "Ranked by win rate weighted by match count (rate × √matches), from {count} matches played together. A perfect rate over 2 matches therefore stays behind a good rate over 20.",
     "confrontationCount": "{count} encounter | {count} encounters",
     "frequentPartners": "Frequent partners",
-    "matchCount": "{count} match(es)",
+    "matchCount": "{count} match | {count} matches",
     "toughOpponents": "Tough opponents",
     "toughOpponentsTooltip": "Ranked by loss rate weighted by match count (rate × √matches), from {count} encounters. The most frequent opponent is therefore not necessarily the toughest one.",
     "winRateSuffix": "% W"
@@ -1864,7 +1864,7 @@
     "adminUsers": "User management",
     "adminUsersBreadcrumb": "Users",
     "adminUsersEdit": "Edit user",
-    "createMatch": "Create a match",
+    "createMatch": "New match",
     "editBreadcrumb": "Edit",
     "forgotPassword": "Forgot password",
     "home": "Home",
@@ -2219,12 +2219,12 @@
     "buchholzDesc": "Buchholz score — difficulty of path indicator.",
     "buchholzExplanationLine1": "It corresponds to the sum of points of opponents faced.",
     "buchholzExplanationLine2": "For team matches (2v2, 3v3, etc.), we take the average of the points of opposing players per match. A high Buchholz means you faced better-ranked players.",
-    "columnBuchholz": "Buch.",
+    "columnBuchholz": "Path",
     "columnDraws": "D",
     "columnLosses": "L",
-    "columnVictoryQuality": "Qual.",
+    "columnVictoryQuality": "Quality",
     "columnWinLossRatio": "W/L",
-    "columnWinRate": "Win%",
+    "columnWinRate": "Win %",
     "columnWins": "W",
     "criteriaPoints": "Total points",
     "criteriaWinLossRatio": "Win/loss ratio",
@@ -2240,11 +2240,13 @@
     "loss": "Loss",
     "noMatchesPlayed": "No matches played",
     "noStandings": "No standings available",
+    "officialHint": "Only validated matches count.",
     "official": "Official",
     "officialDesc": "validated matches only",
     "officialVsProvisional": "Official vs provisional ranking",
     "pointsAwarded": "Points awarded",
     "provisional": "Provisional",
+    "provisionalHint": "Also counts results still waiting to be validated.",
     "provisionalDesc": "validated matches + matches pending validation",
     "ptPerResult": "pt/res.",
     "ptUnit": "pt",
@@ -2390,7 +2392,7 @@
       "summary": "Access denied"
     },
     "backToHome": "Back to home",
-    "createMatchBtn": "Create a match",
+    "createMatchBtn": "New match",
     "joinBtn": "Join",
     "mode": {
       "bracket": "Bracket",
@@ -2456,7 +2458,7 @@
   },
   "tournamentHeader": {
     "alreadyRegistered": "Already registered",
-    "createMatch": "Create match",
+    "createMatch": "New match",
     "modeBracket": "Bracket",
     "modeChampionship": "Championship",
     "modeRanked": "Ranked",

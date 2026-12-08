@@ -12,6 +12,7 @@
     >
       <template v-for="option in modeOptions" :key="option.value" #[option.value]>
         <div class="leaderboard mx-auto">
+          <p class="px-1 pb-2 text-sm text-muted">{{ modeHint(option.value) }}</p>
           <StandingsList v-bind="listPropsFor(option.value)" @show-info="infoVisible = true" />
         </div>
       </template>
@@ -26,6 +27,7 @@
         @update:model-value="setMode"
       />
       <div class="leaderboard w-full min-w-0">
+        <p class="px-1 pb-2 text-sm text-muted">{{ modeHint(mode) }}</p>
         <StandingsList v-bind="listPropsFor(mode)" @show-info="infoVisible = true" />
       </div>
     </div>
@@ -189,6 +191,10 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const { t } = useI18n()
+
+/** One line under the switch: what each view counts, without opening the help. */
+const modeHint = (value: 'official' | 'provisional') =>
+  t(value === 'official' ? 'standingsTable.officialHint' : 'standingsTable.provisionalHint')
 const { isMobile } = useViewport()
 
 const infoVisible = ref(false)
