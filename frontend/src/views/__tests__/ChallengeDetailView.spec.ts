@@ -155,4 +155,16 @@ describe('ChallengeDetailView', () => {
     expect(rows[1]).toContain('challengeDetailView.matchWonBy {"names":"BOB"}')
     expect(rows[2]).toContain('challengeDetailView.matchPending')
   })
+
+  it('offers to record a match of an open series to its players only', async () => {
+    const selector = '[data-test="challenge-record-match"]'
+    let wrapper = await mountView(detail(), 'bob')
+    expect(wrapper.find(selector).exists()).toBe(true)
+    wrapper.unmount()
+    wrapper = await mountView(detail(), 'eve')
+    expect(wrapper.find(selector).exists()).toBe(false)
+    wrapper.unmount()
+    wrapper = await mountView(detail(pending()), 'bob')
+    expect(wrapper.find(selector).exists()).toBe(false)
+  })
 })

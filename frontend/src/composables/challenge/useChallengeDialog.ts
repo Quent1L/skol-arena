@@ -1,8 +1,9 @@
 import { ref } from 'vue'
 
 export interface ChallengeTarget {
-  id: string
-  displayName: string
+  /** Omitted for a challenge started from the list: the opponent is picked in the dialog. */
+  id?: string
+  displayName?: string
   /** The season challenged in: a kept-alive page of another season must not open it. */
   tournamentId: string
 }

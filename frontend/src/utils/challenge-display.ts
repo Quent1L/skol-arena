@@ -53,3 +53,17 @@ export function answeredCount(challenge: ClientChallenge): number {
 export const formatSigned = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0')
 
 export const formatLabel = (format: string) => format.replace('bo', 'Bo')
+
+/** The status dot shared by the card and the detail page. Steady: a series is not a live feed. */
+export function statusDotClass(status: ClientChallenge['status']): string {
+  switch (status) {
+    case 'pending':
+      return 'bg-warning'
+    case 'active':
+      return 'bg-success'
+    case 'completed':
+      return 'bg-info'
+    default:
+      return 'bg-match-neutral'
+  }
+}

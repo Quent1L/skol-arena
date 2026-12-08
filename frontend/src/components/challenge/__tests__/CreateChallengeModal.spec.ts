@@ -54,13 +54,13 @@ const button = (label: string) => buttons().find((b) => b.textContent?.trim() ==
 const sendButton = () => button('createChallengeModal.send')
 const preview = () => $('[data-test="challenge-preview"]')?.textContent?.replace(/\s+/g, ' ')
 
-async function mountModal(allowDoubles = false) {
+async function mountModal(allowDoubles = false, opponent: string | null = 'bob') {
   const wrapper = mountWithUi(CreateChallengeModal, {
     props: {
       open: true,
       tournamentId: 't1',
-      opponentId: 'bob',
-      opponentName: 'Bob',
+      opponentId: opponent ?? undefined,
+      opponentName: opponent ? 'Bob' : undefined,
       currentUserId: 'ann',
       allowDoubles,
     },
@@ -83,6 +83,22 @@ describe('CreateChallengeModal', () => {
     expect(eligibility).toHaveBeenCalledWith('t1', ['bob'], undefined)
     expect(preview()).toContain('+6')
     expect(preview()).toContain('−34')
+    expect(sendButton().disabled).toBe(false)
+  })
+
+  it('without a given opponent, waits for one to be picked before pricing', async () => {
+    participants.mockResolvedValue([
+      { userId: 'ann', user: { displayName: 'Ann' } },
+      { userId: 'bob', user: { displayName: 'Bob' } },
+    ])
+    wrapper = await mountModal(false, null)
+    expect(eligibility).not.toHaveBeenCalled()
+    expect(sendButton().disabled).toBe(true)
+    const picker = (wrapper.findAllComponents(USelectMenu) as unknown as VueWrapper[])[0]
+    expect((picker.props() as { items: unknown }).items).toEqual([{ value: 'bob', label: 'Bob' }])
+    picker.vm.$emit('update:modelValue', 'bob')
+    await flushPromises()
+    expect(eligibility).toHaveBeenCalledWith('t1', ['bob'], undefined)
     expect(sendButton().disabled).toBe(false)
   })
 

@@ -462,7 +462,10 @@
         "message": "Only accept for {name} if the challenge was agreed in person. The action is logged and {name} is notified."
       }
     },
-    "matchNotCounted": "Does not count for the challenge"
+    "matchNotCounted": "Does not count for the challenge",
+    "recordMatch": "Record a match",
+    "terms": "Terms",
+    "score": "Series"
   },
   "challengeFormat": {
     "bo1": "Bo1",
@@ -478,7 +481,8 @@
     "finished": "Finished",
     "noOngoing": "No challenge in progress.",
     "noFinished": "No finished challenge yet.",
-    "loadMore": "Show more"
+    "loadMore": "Show more",
+    "create": "Start a challenge"
   },
   "challengeRulesCard": {
     "title": "Challenges",
@@ -501,6 +505,10 @@
     "explainShield": "Shield: if the matches of the series cost the winner points, they still end at +{n}; the difference is taken from the losing side."
   },
   "challengeStatus": {
+    "pending": "Pending",
+    "active": "In progress",
+    "completed": "Completed",
+    "expired": "Expired",
     "declined": "Declined",
     "lapsed": "Unanswered",
     "withdrawn": "Withdrawn",
@@ -630,7 +638,9 @@
     "ifYouLose": "if you lose:",
     "plusMatches": "On top of the usual points of each match.",
     "message": "Message (optional)",
-    "send": "Send the challenge"
+    "send": "Send the challenge",
+    "newTitle": "New challenge",
+    "opponent": "Opponent"
   },
   "createMatchView": {
     "errorSummary": "Error",

@@ -17,6 +17,10 @@ import { outcomeReasonApi } from '@/composables/outcome-reason.api'
 import { disciplineApi } from '@/composables/discipline/discipline.api'
 import { MATCH_FORM_KEY, type MatchFormContext } from '@/composables/match/match-form.context'
 import MatchFormSkeleton from '@/components/match/MatchFormSkeleton.vue'
+import {
+  makeChallenge,
+  makeParticipant as makeChallengeParticipant,
+} from '@/test-support/challenge-factory'
 import CreateMatchView from '../CreateMatchView.vue'
 import type {
   BaseTournament,
@@ -43,6 +47,8 @@ vi.mock('@/composables/participant.service', () => ({ useParticipantService: vi.
 vi.mock('@/composables/outcome-type.api')
 vi.mock('@/composables/outcome-reason.api')
 vi.mock('@/composables/discipline/discipline.api')
+const challengeGet = vi.hoisted(() => vi.fn())
+vi.mock('@/composables/challenge/challenge.api', () => ({ challengeApi: { get: challengeGet } }))
 
 function makeClientTournament(over: Partial<ClientBaseTournament> = {}): ClientBaseTournament {
   const base = makeTournament(over as Partial<BaseTournament>)
@@ -189,12 +195,12 @@ beforeEach(() => {
 })
 
 async function mountView(
-  routeOverrides: { tournamentId?: string; matchId?: string } = {},
+  routeOverrides: { tournamentId?: string; matchId?: string; challengeId?: string } = {},
   authOverrides: Partial<AuthMockState> = {},
 ) {
   vi.mocked(useRoute).mockReturnValue({
     params: { tournamentId: routeOverrides.tournamentId ?? 't1' },
-    query: { matchId: routeOverrides.matchId },
+    query: { matchId: routeOverrides.matchId, challengeId: routeOverrides.challengeId },
   } as unknown as ReturnType<typeof useRoute>)
 
   vi.mocked(useAuth).mockReturnValue(
@@ -332,6 +338,23 @@ describe('CreateMatchView', () => {
   it('user who turned the setting off: not auto-added', async () => {
     const wrapper = await mountView({}, { role: 'player', autoSelectSelfInMatch: false })
     expect(getProbe(wrapper).vm.formState.allPlayerIds).toEqual([])
+  })
+
+  it('from a challenge: the line-up is its two sides, side A first', async () => {
+    challengeGet.mockResolvedValue({
+      ...makeChallenge(),
+      participants: [
+        makeChallengeParticipant('u3', 'B'),
+        makeChallengeParticipant('u1', 'A'),
+        makeChallengeParticipant('u2', 'B'),
+      ],
+    })
+    const wrapper = await mountView({ challengeId: 'c1' })
+    expect(challengeGet).toHaveBeenCalledWith('c1')
+    expect(getProbe(wrapper).vm.formState.sides).toEqual([
+      { position: 1, playerIds: ['u1'] },
+      { position: 2, playerIds: ['u3', 'u2'] },
+    ])
   })
 
   it('non-participant user: not auto-added to allPlayerIds', async () => {

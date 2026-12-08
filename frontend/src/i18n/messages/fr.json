@@ -462,7 +462,10 @@
         "message": "Accepte pour {name} uniquement si le défi a été convenu de vive voix. L'action est journalisée et {name} est notifié."
       }
     },
-    "matchNotCounted": "Ne compte pas pour le défi"
+    "matchNotCounted": "Ne compte pas pour le défi",
+    "recordMatch": "Saisir un match",
+    "terms": "Conditions",
+    "score": "Série"
   },
   "challengeFormat": {
     "bo1": "Bo1",
@@ -478,7 +481,8 @@
     "finished": "Terminés",
     "noOngoing": "Aucun défi en cours.",
     "noFinished": "Aucun défi terminé pour l'instant.",
-    "loadMore": "Voir plus"
+    "loadMore": "Voir plus",
+    "create": "Lancer un défi"
   },
   "challengeRulesCard": {
     "title": "Défis",
@@ -501,6 +505,10 @@
     "explainShield": "Bouclier : si les matchs de la série ont coûté des points au gagnant, il finit quand même à +{n}, la différence est prise au camp perdant."
   },
   "challengeStatus": {
+    "pending": "En attente",
+    "active": "En cours",
+    "completed": "Terminé",
+    "expired": "Expiré",
     "declined": "Refusé",
     "lapsed": "Sans réponse",
     "withdrawn": "Retiré",
@@ -630,7 +638,9 @@
     "ifYouLose": "si tu perds :",
     "plusMatches": "En plus des points habituels de chaque match.",
     "message": "Message (facultatif)",
-    "send": "Envoyer le défi"
+    "send": "Envoyer le défi",
+    "newTitle": "Nouveau défi",
+    "opponent": "Adversaire"
   },
   "createMatchView": {
     "errorSummary": "Erreur",

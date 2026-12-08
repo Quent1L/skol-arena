@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import type { ChallengeListQuery } from '@skol-arena/shared/types/index'
 import { mountWithUi } from '@/test-support/mount'
 import { makeChallenge, makeParticipant } from '@/test-support/challenge-factory'
+import { useChallengeDialog } from '@/composables/challenge/useChallengeDialog'
 import ChallengeList from '../ChallengeList.vue'
 
 vi.mock('vue-i18n', () => ({
@@ -43,8 +44,8 @@ function serve(pages: Partial<Record<ChallengeListQuery['section'], unknown[]>>,
   }))
 }
 
-async function mountList() {
-  const wrapper = mountWithUi(ChallengeList, { props: { tournamentId: 't1' } })
+async function mountList(canCreate = false) {
+  const wrapper = mountWithUi(ChallengeList, { props: { tournamentId: 't1', canCreate } })
   await flushPromises()
   return wrapper
 }
@@ -105,5 +106,14 @@ describe('ChallengeList', () => {
     wsHandler?.({ tournamentId: 't1' })
     await flushPromises()
     expect(list).toHaveBeenCalledTimes(3)
+  })
+
+  it('opens the challenge dialog without an opponent, only for who can challenge', async () => {
+    serve({})
+    expect((await mountList()).find('[data-test="challenge-create"]').exists()).toBe(false)
+    const wrapper = await mountList(true)
+    await wrapper.find('[data-test="challenge-create"]').trigger('click')
+    expect(useChallengeDialog().target.value).toEqual({ tournamentId: 't1' })
+    useChallengeDialog().closeChallenge()
   })
 })

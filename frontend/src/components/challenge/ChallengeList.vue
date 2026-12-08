@@ -1,5 +1,16 @@
 <template>
   <div class="flex flex-col gap-6" data-test="challenge-list">
+    <UButton
+      v-if="canCreate"
+      class="self-end"
+      icon="i-fa7-solid:khanda"
+      color="warning"
+      variant="soft"
+      :label="t('challengeList.create')"
+      data-test="challenge-create"
+      @click="openChallenge({ tournamentId })"
+    />
+
     <section v-if="toAnswer.length > 0" data-test="challenges-to-answer">
       <h3 class="mb-2 text-sm font-semibold text-highlighted">{{ t('challengeList.toAnswer') }}</h3>
       <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -61,13 +72,19 @@ import { useI18n } from 'vue-i18n'
 import type { ClientChallenge } from '@skol-arena/shared/types/index'
 import { challengeApi } from '@/composables/challenge/challenge.api'
 import { onChallengesUpdated, useChallengeActions } from '@/composables/challenge/challenge.service'
+import { useChallengeDialog } from '@/composables/challenge/useChallengeDialog'
 import ChallengeCard from './ChallengeCard.vue'
 
 const PAGE = 20
 
-const props = defineProps<{ tournamentId: string }>()
+const props = defineProps<{
+  tournamentId: string
+  /** The viewer can send challenges: offer one without going through a profile. */
+  canCreate?: boolean
+}>()
 
 const { t } = useI18n()
+const { openChallenge } = useChallengeDialog()
 const { busy, act } = useChallengeActions()
 
 const toAnswer = ref<ClientChallenge[]>([])

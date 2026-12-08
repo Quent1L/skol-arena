@@ -1,7 +1,24 @@
 <template>
-  <UModal v-model:open="open" :title="t('createChallengeModal.title', { name: opponentName })">
+  <UModal
+    v-model:open="open"
+    :title="
+      opponentName
+        ? t('createChallengeModal.title', { name: opponentName })
+        : t('createChallengeModal.newTitle')
+    "
+  >
     <template #body>
       <div class="flex flex-col gap-4" data-test="create-challenge">
+        <UFormField v-if="!props.opponentId" :label="t('createChallengeModal.opponent')">
+          <USelectMenu
+            v-model="pickedOpponentId"
+            :items="opponentItems"
+            value-key="value"
+            class="w-full"
+            data-test="challenge-opponent"
+          />
+        </UFormField>
+
         <UTabs v-if="allowDoubles" v-model="mode" :items="modeItems" :content="false" size="sm" />
 
         <div v-if="mode === '2v2'" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -100,8 +117,9 @@ const MAX = CHALLENGE_MESSAGE_MAX
 
 const props = defineProps<{
   tournamentId: string
-  opponentId: string
-  opponentName: string
+  /** Omitted when opened from the challenge list: the opponent is picked in the dialog. */
+  opponentId?: string
+  opponentName?: string
   /** The season allows sides of two: offer the 2v2 mode. */
   allowDoubles?: boolean
   currentUserId: string
@@ -121,6 +139,11 @@ const message = ref('')
 const eligibility = ref<ChallengeEligibility | null>(null)
 const players = ref<{ value: string; label: string }[]>([])
 const sending = ref(false)
+const pickedOpponentId = ref<string | undefined>()
+const opponentId = computed(() => props.opponentId ?? pickedOpponentId.value)
+const opponentName = computed(
+  () => props.opponentName ?? players.value.find((p) => p.value === pickedOpponentId.value)?.label,
+)
 
 const modeItems = computed(() => [
   { label: '1v1', value: '1v1' },
@@ -128,7 +151,7 @@ const modeItems = computed(() => [
 ])
 
 const taken = computed(
-  () => new Set([props.currentUserId, props.opponentId, partnerId.value, secondOpponentId.value]),
+  () => new Set([props.currentUserId, opponentId.value, partnerId.value, secondOpponentId.value]),
 )
 const playerItems = computed(() =>
   players.value.filter(
@@ -139,14 +162,26 @@ const playerItems = computed(() =>
   ),
 )
 
-const opponents = computed(() =>
-  mode.value === '2v2' && secondOpponentId.value
-    ? [props.opponentId, secondOpponentId.value]
-    : [props.opponentId],
+const opponentItems = computed(() =>
+  players.value.filter(
+    (p) =>
+      p.value === pickedOpponentId.value ||
+      (p.value !== props.currentUserId &&
+        p.value !== partnerId.value &&
+        p.value !== secondOpponentId.value),
+  ),
 )
+
+const opponents = computed(() => {
+  if (!opponentId.value) return []
+  return mode.value === '2v2' && secondOpponentId.value
+    ? [opponentId.value, secondOpponentId.value]
+    : [opponentId.value]
+})
 const partner = computed(() => (mode.value === '2v2' ? partnerId.value : undefined))
 const sidesReady = computed(
-  () => mode.value === '1v1' || (!!partnerId.value && !!secondOpponentId.value),
+  () =>
+    !!opponentId.value && (mode.value === '1v1' || (!!partnerId.value && !!secondOpponentId.value)),
 )
 
 const formats = computed(() => [...new Set(eligibility.value?.terms.map((x) => x.format) ?? [])])
@@ -203,4 +238,5 @@ async function send() {
 
 watch([open, opponents, partner], refreshEligibility, { immediate: true })
 watch(mode, (m) => m === '2v2' && loadPlayers())
+watch(open, (o) => o && !props.opponentId && loadPlayers(), { immediate: true })
 </script>

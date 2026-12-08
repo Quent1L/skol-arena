@@ -124,7 +124,9 @@
             <div class="p-2"><MatchList v-bind="matchListProps" /></div>
           </template>
           <template #challenges>
-            <div class="p-2"><ChallengeList :tournament-id="store.tournamentId" /></div>
+            <div class="p-2">
+              <ChallengeList :tournament-id="store.tournamentId" :can-create="store.canChallenge" />
+            </div>
           </template>
         </SubTabTrack>
       </div>

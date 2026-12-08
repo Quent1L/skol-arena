@@ -63,8 +63,10 @@ import { outcomeTypeApi } from '@/composables/outcome-type.api'
 import { outcomeReasonApi } from '@/composables/outcome-reason.api'
 import { disciplineApi } from '@/composables/discipline/discipline.api'
 import { rankedApi } from '@/composables/ranked/ranked.api'
+import { challengeApi } from '@/composables/challenge/challenge.api'
 import type { PlayerStandings } from '@/composables/match/match-balance'
 import type {
+  ChallengeDetail,
   ClientBaseTournament,
   ClientMatchDetail,
   MatchSideInput,
@@ -80,6 +82,7 @@ const toast = useAppToast()
 const tournamentId = route.params.tournamentId as string
 const matchId = route.query.matchId as string | undefined
 const sourceMatchId = route.query.sourceMatchId as string | undefined
+const challengeId = route.query.challengeId as string | undefined
 
 const { playersMap, setPlayersMap, getMatch } = useMatchService()
 const { loadTournamentWithErrorHandling } = useTournamentService()
@@ -207,6 +210,26 @@ function applyRematch(match: ClientMatchDetail) {
   formState.value.allPlayerIds = sides.flatMap((s) => s.playerIds ?? [])
 }
 
+/** Hydrates the line-up from the challenge the match is played for: side A first. */
+function applyChallenge(challenge: ChallengeDetail) {
+  const sides: MatchSideInput[] = (['A', 'B'] as const).map((side, i) => ({
+    position: i + 1,
+    playerIds: challenge.participants.filter((p) => p.side === side).map((p) => p.id),
+  }))
+  formState.value.sides = sides
+  formState.value.allPlayerIds = sides.flatMap((s) => s.playerIds ?? [])
+}
+
+/** Same contract as `fetchSourceMatch`: a failure leaves an empty form. */
+async function fetchChallenge(): Promise<ChallengeDetail | null> {
+  if (!challengeId) return null
+  try {
+    return await challengeApi.get(challengeId)
+  } catch {
+    return null
+  }
+}
+
 /**
  * The match this form starts from, if any. Failing to load it is reported and
  * leaves an empty form rather than blocking the whole wizard: the user can still
@@ -259,10 +282,11 @@ async function loadForm() {
   isLoading.value = true
   loadError.value = false
   try {
-    const [tournamentResult, rawParticipants, sourceMatch] = await Promise.all([
+    const [tournamentResult, rawParticipants, sourceMatch, challenge] = await Promise.all([
       loadTournamentWithErrorHandling(tournamentId),
       getTournamentParticipants(tournamentId),
       fetchSourceMatch(),
+      fetchChallenge(),
     ])
 
     tournament.value = tournamentResult
@@ -284,6 +308,8 @@ async function loadForm() {
     if (sourceMatch) {
       if (matchId) applyExistingMatch(sourceMatch)
       else applyRematch(sourceMatch)
+    } else if (challenge) {
+      applyChallenge(challenge)
     } else if (appUser.value?.autoSelectSelfInMatch) {
       // Opt-out setting, for organisers who mostly enter other people's matches.
       // Only on a blank form: hydrating from a match replaces `allPlayerIds`

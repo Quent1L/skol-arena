@@ -1,53 +1,87 @@
 <template>
-  <div class="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4" data-test="challenge-detail">
-    <UButton
-      icon="i-fa7-solid:arrow-left"
-      color="neutral"
-      variant="ghost"
-      class="self-start"
-      :label="t('challengeDetailView.back')"
-      :to="{ path: `/tournaments/${tournamentId}/matches`, query: { matchesSub: 'challenges' } }"
-    />
-
-    <div v-if="loading && !challenge" class="flex justify-center py-12">
-      <UIcon name="i-lucide-loader-circle" class="size-10 animate-spin text-muted" />
+  <div
+    class="mx-auto flex w-full max-w-4xl flex-col gap-4 px-3 py-4 sm:px-6 sm:py-6"
+    data-test="challenge-detail"
+  >
+    <div v-if="loading && !challenge" class="space-y-4">
+      <USkeleton class="h-[2.5rem] w-full rounded-xl!" />
+      <USkeleton class="h-[12rem] w-full rounded-2xl!" />
     </div>
 
     <template v-else-if="challenge">
-      <ChallengeCard :challenge="challenge" class="pointer-events-none" />
+      <!-- Top bar: same shape as the match detail page. -->
+      <div
+        class="sticky top-0 z-20 -mx-3 flex items-center gap-2 border-b border-slate-700/40 bg-gray-900/85 px-3 py-2 backdrop-blur-md sm:-mx-6 sm:px-6"
+      >
+        <UButton
+          color="neutral"
+          variant="ghost"
+          icon="i-fa7-solid:arrow-left"
+          size="lg"
+          class="rounded-full"
+          :aria-label="t('challengeDetailView.back')"
+          :to="{
+            path: `/tournaments/${tournamentId}/matches`,
+            query: { matchesSub: 'challenges' },
+          }"
+        />
+        <div class="font-label min-w-0 flex-1 truncate text-sm font-semibold text-white/80">
+          <i class="fa-solid fa-khanda text-orange-400" aria-hidden="true" />
+          {{
+            t('challengeCard.header', {
+              format: formatLabel(challenge.format),
+              stake: challenge.stake,
+            })
+          }}
+        </div>
+        <div class="flex shrink-0 items-center gap-1.5">
+          <span class="flex h-1.5 w-1.5 rounded-full" :class="statusDotClass(challenge.status)" />
+          <span class="font-label text-xs text-muted" data-test="challenge-status">
+            {{ t(`challengeStatus.${challenge.status}`) }}
+          </span>
+        </div>
+      </div>
 
-      <UCard>
-        <dl class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-          <div>
-            <dt class="text-muted">{{ t('challengeDetailView.odds') }}</dt>
-            <dd class="font-semibold text-highlighted" data-test="challenge-odds">
-              {{ oddsLabel }}
-            </dd>
+      <!-- Hero: the two sides and the series score. -->
+      <SurfacePanel :padded="false">
+        <div class="flex items-center gap-2 px-2 pb-4 pt-8 sm:gap-6 sm:px-5 sm:pb-6">
+          <ChallengeSideColumn :challenge="challenge" side="A" />
+          <div
+            v-if="challenge.status !== 'pending'"
+            class="font-headline flex shrink-0 items-center gap-2 text-4xl font-semibold tabular-nums tracking-tight text-highlighted sm:gap-4 sm:text-6xl"
+            data-test="challenge-score"
+          >
+            <span>{{ challenge.winsA }}</span>
+            <span class="h-8 w-px shrink-0 bg-slate-600/60 sm:h-12" aria-hidden="true" />
+            <span>{{ challenge.winsB }}</span>
           </div>
-          <div>
-            <dt class="text-muted">{{ t('challengeDetailView.shield') }}</dt>
-            <dd class="font-semibold text-highlighted">
-              {{ t('challengeDetailView.shieldValue', { n: challenge.shieldMinGain }) }}
-            </dd>
+          <div v-else class="font-headline shrink-0 text-2xl font-medium text-muted sm:text-3xl">
+            {{ t('matchCard.vs') }}
           </div>
-          <div v-if="dueDate">
-            <dt class="text-muted">{{ dueLabel }}</dt>
-            <dd class="font-semibold text-highlighted">{{ dueDate }}</dd>
-          </div>
-          <div v-if="challenge.shieldTotal > 0">
-            <dt class="text-muted">{{ t('challengeDetailView.shieldApplied') }}</dt>
-            <dd class="font-semibold text-highlighted">+{{ challenge.shieldTotal }}</dd>
-          </div>
-        </dl>
-        <p v-if="challenge.message" class="mt-3 text-sm text-muted italic">
-          « {{ challenge.message }} »
-        </p>
-        <p class="mt-3 text-xs text-muted">{{ t('challengeDetailView.matchesCountNormally') }}</p>
-      </UCard>
+          <ChallengeSideColumn :challenge="challenge" side="B" />
+        </div>
+      </SurfacePanel>
 
-      <UCard>
+      <!-- Meta strip -->
+      <SurfacePanel>
+        <div class="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
+          <div v-for="item in metaItems" :key="item.label" class="min-w-0">
+            <div class="font-label text-xs text-muted">{{ item.label }}</div>
+            <div
+              class="mt-1 text-sm font-medium tabular-nums text-highlighted"
+              :data-test="item.test"
+            >
+              {{ item.value }}
+            </div>
+          </div>
+        </div>
+        <p v-if="challenge.message" class="mt-4 text-sm text-toned">« {{ challenge.message }} »</p>
+        <p class="mt-4 text-xs text-muted">{{ t('challengeDetailView.matchesCountNormally') }}</p>
+      </SurfacePanel>
+
+      <SurfacePanel>
         <template #header>
-          <h2 class="text-sm font-semibold">{{ t('challengeDetailView.participants') }}</h2>
+          <SectionHeader icon="fa fa-users" :title="t('challengeDetailView.participants')" />
         </template>
         <ul class="flex flex-col gap-2">
           <li
@@ -75,17 +109,21 @@
             </span>
           </li>
         </ul>
-      </UCard>
+      </SurfacePanel>
 
-      <UCard v-if="challenge.matches.length > 0">
+      <SurfacePanel v-if="challenge.matches.length > 0">
         <template #header>
-          <h2 class="text-sm font-semibold">{{ t('challengeDetailView.series') }}</h2>
+          <SectionHeader
+            icon="fa fa-list-ol"
+            :title="t('challengeDetailView.series')"
+            :count="challenge.matches.length"
+          />
         </template>
         <ul class="flex flex-col gap-2">
           <li v-for="m in challenge.matches" :key="m.id">
             <RouterLink
               :to="`/matches/${m.id}`"
-              class="flex justify-between text-sm hover:underline"
+              class="flex justify-between gap-2 text-sm tabular-nums hover:underline"
             >
               <span :class="m.status === 'cancelled' ? 'text-muted line-through' : ''">
                 {{ formatDay(m.playedAt) }}
@@ -94,9 +132,21 @@
             </RouterLink>
           </li>
         </ul>
-      </UCard>
+      </SurfacePanel>
 
       <div class="flex flex-col gap-2 sm:flex-row">
+        <UButton
+          v-if="canRecordMatch"
+          block
+          icon="i-fa7-solid:plus"
+          :label="t('challengeDetailView.recordMatch')"
+          :to="{
+            name: 'create-match',
+            params: { tournamentId },
+            query: { challengeId: challenge.id },
+          }"
+          data-test="challenge-record-match"
+        />
         <template v-if="awaitsMe">
           <UButton
             block
@@ -145,8 +195,15 @@ import { challengeApi } from '@/composables/challenge/challenge.api'
 import { onChallengesUpdated, useChallengeActions } from '@/composables/challenge/challenge.service'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useAuth } from '@/composables/useAuth'
-import { awaitsAnswerFrom, viewerSide } from '@/utils/challenge-display'
-import ChallengeCard from '@/components/challenge/ChallengeCard.vue'
+import {
+  awaitsAnswerFrom,
+  formatLabel,
+  statusDotClass,
+  viewerSide,
+} from '@/utils/challenge-display'
+import ChallengeSideColumn from '@/components/challenge/ChallengeSideColumn.vue'
+import SectionHeader from '@/components/ui/SectionHeader.vue'
+import SurfacePanel from '@/components/ui/SurfacePanel.vue'
 
 const route = useRoute()
 const { t, locale } = useI18n()
@@ -177,6 +234,39 @@ const canAdminCancel = computed(
     challenge.value.status === 'active' &&
     challenge.value.matches.every((m) => m.status === 'cancelled'),
 )
+
+/** An open series a participant (or an organiser) can still add a match to. */
+const canRecordMatch = computed(() => {
+  const c = challenge.value
+  if (c?.status !== 'active') return false
+  if (c.deadline && new Date(c.deadline).getTime() <= Date.now()) return false
+  return c.canManage || c.participants.some((p) => p.id === me.value)
+})
+
+const metaItems = computed(() => {
+  const c = challenge.value!
+  const items = [
+    {
+      label: t('challengeDetailView.odds'),
+      value: oddsLabel.value,
+      test: 'challenge-odds',
+    },
+    {
+      label: t('challengeDetailView.shield'),
+      value: t('challengeDetailView.shieldValue', { n: c.shieldMinGain }),
+      test: 'challenge-shield',
+    },
+  ]
+  if (dueDate.value)
+    items.push({ label: dueLabel.value, value: dueDate.value, test: 'challenge-due' })
+  if (c.shieldTotal > 0)
+    items.push({
+      label: t('challengeDetailView.shieldApplied'),
+      value: `+${c.shieldTotal}`,
+      test: 'challenge-shield-applied',
+    })
+  return items
+})
 
 function canAcceptFor(p: ChallengeParticipant): boolean {
   return (
@@ -223,8 +313,8 @@ function responseLabel(p: ChallengeParticipant): string {
 }
 
 function responseClass(response: ChallengeParticipant['response']): string {
-  if (response === 'accepted') return 'text-emerald-400'
-  return response === 'declined' ? 'text-red-400' : 'text-amber-400'
+  if (response === 'accepted') return 'text-success'
+  return response === 'declined' ? 'text-error' : 'text-warning'
 }
 
 /** Played inside the window and no later than the decider: what the replay counted. */

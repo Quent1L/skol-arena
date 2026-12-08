@@ -7,7 +7,11 @@
       @update:model-value="setSub"
     />
     <div class="min-w-0 flex-1">
-      <ChallengeList v-if="showChallenges" :tournament-id="store.tournamentId" />
+      <ChallengeList
+        v-if="showChallenges"
+        :tournament-id="store.tournamentId"
+        :can-create="store.canChallenge"
+      />
       <MatchList
         v-else
         :tournament-id="store.tournamentId"
