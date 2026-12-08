@@ -45,6 +45,22 @@ describe('MatchCard', () => {
     expect(wrapper.text()).toContain('1v1')
   })
 
+  it('reads a duel as two scoreboard rows, my side first and the loser dimmed', () => {
+    const wrapper = mountWithUi(MatchCard, {
+      props: {
+        entry: card([side(1, 1, ['a'], 10), side(2, 2, ['me'], 6)]),
+        currentPlayerId: 'me',
+      },
+    })
+
+    const rows = wrapper.findAll('[data-testid="match-card-duel"] li')
+    expect(rows).toHaveLength(2)
+    expect(rows[0]!.text()).toMatch(/ME\s*6$/)
+    expect(rows[1]!.text()).toMatch(/A\s*10$/)
+    expect(rows[0]!.find('.text-muted').exists()).toBe(true)
+    expect(rows[1]!.find('.fa-trophy').exists()).toBe(true)
+  })
+
   it('lists three sides by placement with their scores', () => {
     const wrapper = mountWithUi(MatchCard, { props: { entry: card(threeWay) } })
 

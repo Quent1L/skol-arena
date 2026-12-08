@@ -3,21 +3,29 @@
     class="group relative overflow-hidden rounded-xl bg-slate-800 border border-slate-700/10 hover:bg-slate-700 transition duration-300 cursor-pointer flex flex-col"
     @click="navigateToMatch(entry.id)"
   >
-    <div class="px-3 pt-2.5 pb-2 relative z-10 flex flex-col flex-1">
-      <!-- Top row: format badge + outcomeType + result badge + MMR -->
-      <div class="flex items-center justify-between mb-2">
-        <div class="flex items-center gap-1.5">
-          <span class="font-label text-xs text-muted">{{ formatBadge }}</span>
-          <span v-if="entry.outcomeType" class="font-label text-xs text-muted"
-            >· {{ entry.outcomeType.name }}</span
-          >
+    <div class="relative z-10 flex flex-1 flex-col px-3 pt-2.5 pb-2">
+      <!-- One line of context: where the match stands, when, what format. Then the
+           result pills. The sides follow as rows: the card reads like a scoreboard. -->
+      <div class="mb-1.5 flex items-center justify-between gap-2">
+        <div class="flex min-w-0 items-center gap-1.5 text-xs">
+          <span
+            class="flex h-1.5 w-1.5 shrink-0 rounded-full"
+            :class="statusDotClass(entry.status)"
+          />
+          <span class="shrink-0 font-semibold" :class="statusTextClass(entry.status)">
+            {{ statusLabel(entry.status) }}
+          </span>
+          <span class="min-w-0 truncate text-muted">
+            · {{ formatDate(entry.playedAt) }} · {{ formatBadge
+            }}<template v-if="entry.outcomeType"> · {{ entry.outcomeType.name }}</template>
+          </span>
           <RouterLink
             v-if="entry.challengeId"
             :to="{
               name: 'challenge-detail',
               params: { id: entry.tournament.id, challengeId: entry.challengeId },
             }"
-            class="font-label rounded-full border border-orange-400/30 bg-orange-400/10 px-1.5 text-xs text-orange-300"
+            class="shrink-0 rounded-full border border-orange-400/30 bg-orange-400/10 px-1.5 text-xs text-orange-300"
             data-test="match-card-challenge"
             @click.stop
           >
@@ -81,108 +89,38 @@
         </li>
       </ol>
 
-      <!-- Center: left side | score | right side -->
-      <div v-else class="flex items-center gap-2 pt-3 flex-1 justify-center">
-        <!-- Left side (my side when player mode, side A when neutral) -->
-        <div class="flex-1 flex flex-col items-center gap-1 relative">
-          <div
-            v-if="entry.status !== 'cancelled' && leftSide?.isWinner"
-            class="absolute -top-6 left-1/2 -translate-x-1/2"
-          >
-            <i class="fa fa-trophy text-yellow-500 flex-shrink-0 text-xs"></i>
-          </div>
-          <PlayerAvatarStack :players="leftSide?.players ?? []" size="md" />
+      <!-- Two sides: my side first in player mode, A then B otherwise -->
+      <ul v-else class="flex flex-1 flex-col gap-0.5" data-testid="match-card-duel">
+        <li
+          v-for="side in duelSides"
+          :key="side.position"
+          class="flex items-center gap-2 rounded-md px-1.5 py-1"
+          :class="isMySide(side) ? 'bg-slate-700/60' : ''"
+        >
+          <PlayerAvatarStack :players="side.players" size="sm" />
           <span
-            v-if="leftSide?.teamName"
-            class="max-w-full truncate text-center text-xs font-semibold text-primary"
-            >{{ leftSide.teamName }}</span
+            class="min-w-0 flex-1 truncate text-sm"
+            :class="
+              side.isWinner || !hasWinner
+                ? 'font-semibold text-highlighted'
+                : 'font-medium text-muted'
+            "
+            >{{ side.teamName ?? side.players.map((p) => p.displayName).join(' / ') }}</span
           >
-          <div class="flex flex-col items-center gap-0.5">
-            <span
-              v-for="player in (leftSide?.players ?? []).slice(0, 2)"
-              :key="player.id"
-              class="flex max-w-full items-center justify-center gap-1"
-            >
-              <span
-                class="font-label font-semibold tracking-tight truncate text-center text-highlighted min-w-0"
-                >{{ player.displayName }}</span
-              >
-              <MvpBadge v-if="player.isMvp" icon-only />
-            </span>
-          </div>
-        </div>
-
-        <!-- Score (only when scoreEnabled and scores exist) -->
-        <div
-          v-if="showScore"
-          class="font-headline text-2xl font-semibold tracking-tight flex items-center gap-1.5 shrink-0"
-          :class="scoreColorClass"
-        >
-          <span>{{ leftSide?.score ?? 0 }}</span>
-          <span class="text-base">-</span>
-          <span>{{ rightSide?.score ?? 0 }}</span>
-        </div>
-        <div
-          v-else
-          class="font-headline text-2xl tracking-tight flex items-center gap-1.5 shrink-0"
-        >
-          {{ t('matchCard.vs') }}
-        </div>
-
-        <!-- Right side (opponent when player mode, side B when neutral) -->
-        <div class="flex-1 flex flex-col items-center gap-1 relative">
-          <div
-            v-if="entry.status !== 'cancelled' && rightSide?.isWinner"
-            class="absolute -top-6 left-1/2 -translate-x-1/2"
-          >
-            <i class="fa fa-trophy text-yellow-500 shrink-0 text-xs"></i>
-          </div>
-          <PlayerAvatarStack :players="rightSide?.players ?? []" size="md" />
+          <MvpBadge v-if="side.players.some((p) => p.isMvp)" icon-only />
+          <i
+            v-if="hasWinner && side.isWinner"
+            class="fa fa-trophy shrink-0 text-xs text-yellow-500"
+            :aria-label="t('matchCard.winner')"
+          />
           <span
-            v-if="rightSide?.teamName"
-            class="max-w-full truncate text-center text-xs font-semibold text-primary"
-            >{{ rightSide.teamName }}</span
+            v-if="showScore"
+            class="w-7 shrink-0 text-right font-headline text-lg font-semibold tabular-nums"
+            :class="side.isWinner || !hasWinner ? 'text-highlighted' : 'text-muted'"
+            >{{ side.score ?? 0 }}</span
           >
-          <div class="flex flex-col items-center gap-0.5">
-            <span
-              v-for="player in (rightSide?.players ?? []).slice(0, 2)"
-              :key="player.id"
-              class="flex max-w-full items-center justify-center gap-1"
-            >
-              <span
-                class="font-label font-semibold tracking-tight truncate text-center text-highlighted min-w-0"
-                >{{ player.displayName }}</span
-              >
-              <MvpBadge v-if="player.isMvp" icon-only />
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Footer: date + status + link -->
-      <div class="flex justify-between items-center mt-auto pt-2 border-t border-slate-700/10">
-        <div class="flex flex-wrap gap-3">
-          <div class="flex items-center gap-1.5">
-            <span
-              class="flex h-1.5 w-1.5 rounded-full shrink-0"
-              :class="statusDotClass(entry.status)"
-            ></span>
-            <span class="font-label text-xs font-semibold" :class="statusTextClass(entry.status)">
-              {{ statusLabel(entry.status) }}
-            </span>
-          </div>
-          <span class="font-label text-xs text-muted">
-            {{ formatDate(entry.playedAt) }}
-          </span>
-        </div>
-        <RouterLink
-          :to="`/matches/${entry.id}`"
-          @click.stop
-          class="text-muted hover:text-highlighted transition-colors active:scale-90"
-        >
-          <i class="fa fa-chevron-right text-xs leading-none"></i>
-        </RouterLink>
-      </div>
+        </li>
+      </ul>
     </div>
 
     <!-- Bottom accent bar -->
@@ -235,6 +173,11 @@ const rightSide = computed(() => {
 })
 
 const isNway = computed(() => isNwayMatch(props.entry.sides))
+const duelSides = computed(() => [leftSide.value, rightSide.value].filter((side) => !!side))
+/** A cancelled match or a draw crowns nobody: both rows then read at full strength. */
+const hasWinner = computed(
+  () => props.entry.status !== 'cancelled' && duelSides.value.some((side) => side.isWinner),
+)
 const placedSides = computed(() => sortByPlacement(props.entry.sides))
 const showNwayScore = computed(
   () => props.entry.tournament.scoreEnabled && props.entry.sides.every((s) => s.score != null),
@@ -286,13 +229,6 @@ const showScore = computed(() => {
     leftSide.value?.score != null &&
     rightSide.value?.score != null
   )
-})
-
-const scoreColorClass = computed(() => {
-  if (!props.currentPlayerId) return 'text-highlighted'
-  if (outcome.value === 'WIN') return 'text-match-win'
-  if (outcome.value === 'LOSS') return 'text-match-loss/80'
-  return 'text-match-neutral'
 })
 
 const formatBadge = computed(() => {
