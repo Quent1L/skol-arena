@@ -231,12 +231,13 @@ async function handleLogout() {
 </script>
 
 <style scoped>
+/* Primary, not red: release notes are news, not an alarm. */
 .unseen-dot {
   position: absolute;
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 9999px;
-  background-color: var(--color-red-500);
+  background-color: var(--ui-primary);
 }
 
 /* The version line doubles as a hidden trigger. It stays inert-looking until a

@@ -27,9 +27,9 @@ describe('RecentFormBadges', () => {
 
   it('color by result: V green, D red, N gray', () => {
     const badges = mountWith('fr', ['V', 'D', 'N']).findAll('.w-4.h-4')
-    expect(badges[0].classes()).toContain('bg-green-600')
-    expect(badges[1].classes()).toContain('bg-red-600')
-    expect(badges[2].classes()).toContain('bg-gray-600')
+    expect(badges[0].classes()).toContain('text-match-win')
+    expect(badges[1].classes()).toContain('text-match-loss')
+    expect(badges[2].classes()).toContain('text-gray-300')
   })
 
   it('no badge with no results', () => {

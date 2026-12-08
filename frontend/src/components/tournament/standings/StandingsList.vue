@@ -160,11 +160,11 @@
         <!-- Outside the link: opening the tiebreakers must not open the profile. -->
         <UPopover>
           <UButton
-            icon="i-fa7-solid:circle-question"
+            icon="i-fa7-solid:ellipsis-vertical"
             color="neutral"
             variant="ghost"
             size="sm"
-            class="mx-1.5 shrink-0 rounded-full text-gray-400 md:hidden"
+            class="mx-1 shrink-0 rounded-full text-dimmed md:hidden"
             :aria-label="t('standingsTable.tiebreakerDetails', { name: entry.name })"
           />
           <template #content>

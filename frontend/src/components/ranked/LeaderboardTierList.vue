@@ -38,8 +38,7 @@
       <div
         v-for="group in tierGroups"
         :key="group.tier.id"
-        class="rounded-2xl overflow-hidden"
-        :class="tierCardClass(group.tier)"
+        class="rounded-2xl overflow-hidden bg-gray-800/60"
       >
         <!-- Tier header -->
         <div class="flex items-center gap-3 px-4 py-3">
@@ -202,7 +201,6 @@ import ChallengeButton from '@/components/challenge/ChallengeButton.vue'
 import RecentFormBadges from '@/components/player/RecentFormBadges.vue'
 import {
   TIER_BAR_CLASS as TIER_BAR,
-  TIER_CARD_CLASS as TIER_CARD,
   tierStyleIdx,
   getTierIconClass,
   getTierTextHex,
@@ -277,10 +275,6 @@ function tierTextColor(tier: ClientRankTier): string {
 
 function tierIconClass(tier: ClientRankTier): string {
   return getTierIconClass(tier)
-}
-
-function tierCardClass(tier: ClientRankTier): string {
-  return TIER_CARD[tierStyleIdx(tier)] ?? 'bg-gray-800/70'
 }
 
 function tierBarClass(tier: ClientRankTier): string {

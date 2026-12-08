@@ -22,13 +22,6 @@ export const TIER_BAR_CLASS = [
   'bg-orange-400',
   'bg-purple-500',
 ]
-export const TIER_CARD_CLASS = [
-  'bg-gray-800/70',
-  'bg-blue-950/60',
-  'bg-amber-950/60',
-  'bg-orange-950/60',
-  'bg-purple-950/60',
-]
 export const TIER_ICON_BG_CLASS = [
   'bg-gray-600',
   'bg-blue-600',

@@ -5,7 +5,13 @@
         v-for="(r, i) in results"
         :key="i"
         class="w-4 h-4 rounded text-[9px] font-bold flex items-center justify-center shrink-0"
-        :class="r === 'V' ? 'bg-green-600' : r === 'D' ? 'bg-red-600' : 'bg-gray-600'"
+        :class="
+          r === 'V'
+            ? 'bg-match-win/20 text-match-win'
+            : r === 'D'
+              ? 'bg-match-loss/20 text-match-loss'
+              : 'bg-gray-500/20 text-gray-300'
+        "
       >
         {{ letter(r) }}
       </div>
