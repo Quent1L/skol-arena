@@ -24,9 +24,8 @@
       />
     </div>
 
-    <!-- Two sides. With scores, each side carries its own score and the winner follows
-         from them; a tap on a side still picks it, for the result a score does not tell
-         (a forfeit). Without scores, the tap is the whole input. -->
+    <!-- Two sides. Each side carries its own score, and a tap on a side names the
+         winner: always an explicit choice, since the higher score does not always win. -->
     <div v-else class="flex flex-col gap-2">
       <span class="text-sm font-medium"
         >{{ scoreEnabled !== false ? t('resultStep.score') : t('resultStep.selectWinner') }}
@@ -347,18 +346,6 @@ function pickWinner(position: number) {
   winnerModel.value = position
 }
 
-/**
- * The higher score wins, as everywhere else in the app (ranksFromScores). A level score
- * is a draw where draws exist and leaves the pick open otherwise. A 0-0 untouched form
- * says nothing yet.
- */
-function winnerFromScores(scores: Record<number, number>): number | null | undefined {
-  const [a, b] = sidesModel.value.map((s) => scores[s.position] ?? 0)
-  if (a === undefined || b === undefined || (a === 0 && b === 0)) return undefined
-  if (a !== b) return sidesModel.value[a > b ? 0 : 1]!.position
-  return props.allowDraw ? 0 : null
-}
-
 // The field always shows a number (0 at first): typing next to it gives "08" or "80",
 // and "80" is clamped to the max on blur. Selecting on focus makes typing replace it.
 function selectAll(event: FocusEvent) {
@@ -368,10 +355,9 @@ function selectAll(event: FocusEvent) {
 function setScore(position: number, value: number) {
   touched.value = true
   const scores = { ...scorePerSideModel.value, [position]: value }
+  // Never picks the winner: the higher score does not always win (forfeit, sudden-death
+  // rules, other outcome types), so the winner stays an explicit choice.
   scorePerSideModel.value = scores
-  if (isNway.value || props.scoreEnabled === false) return
-  const derived = winnerFromScores(scores)
-  if (derived !== undefined) winnerModel.value = derived
 }
 
 const positions = computed(() => sidesModel.value.map((s) => s.position))

@@ -216,21 +216,10 @@ describe('ResultStep — validation', () => {
     expect(mountStep({ winner: 1 }).vm.validationMessages).toEqual([])
   })
 
-  it('takes the winner from the scores, a level score being a draw only where draws exist', () => {
-    const winnerAfter = (a: number, b: number, allowDraw = false) => {
-      // The parent owns the scores: start from side 1's, then type side 2's.
-      const { vm, updates } = mountStep({
-        scoreEnabled: true,
-        allowDraw,
-        scorePerSide: { 1: a, 2: 0 },
-      })
-      vm.setScore(2, b)
-      return updates.winner?.at(-1) ?? null
-    }
-    expect(winnerAfter(10, 6)).toBe(1)
-    expect(winnerAfter(4, 10)).toBe(2)
-    expect(winnerAfter(5, 5, true)).toBe(0)
-    expect(winnerAfter(5, 5, false)).toBeNull()
+  it('never picks the winner from the scores: the higher score does not always win', () => {
+    const { vm, updates } = mountStep({ scoreEnabled: true, scorePerSide: { 1: 10, 2: 0 } })
+    vm.setScore(2, 6)
+    expect(updates.winner).toBeUndefined()
   })
 
   it('leaves the winner alone when scores are off', () => {
