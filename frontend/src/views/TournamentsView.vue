@@ -44,6 +44,10 @@
     </template>
 
     <template v-else>
+      <!-- Results waiting on this player come first: answering them is the most
+           frequent thing a player opens the app for. -->
+      <AwaitingResponseStrip v-if="isAuthenticated" />
+
       <!-- My events. Dropped entirely when empty: a player with nothing joined
            should land straight on what there is to join. -->
       <section v-if="myEvents.length > 0" class="space-y-3">
@@ -201,6 +205,7 @@ import TournamentRow from '@/components/tournament/TournamentRow.vue'
 import SectionHeader from '@/components/ui/SectionHeader.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import RewindPromoCard from '@/components/rewind/RewindPromoCard.vue'
+import AwaitingResponseStrip from '@/components/match/AwaitingResponseStrip.vue'
 import type { ClientTournamentSummary } from '@skol-arena/shared'
 
 /**

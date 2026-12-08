@@ -179,6 +179,39 @@ describe("matchRepository (integration)", () => {
       expect(bracketOnly.data.length).toBeGreaterThanOrEqual(3);
     });
 
+    it("lists only the reported results still waiting on the viewer", async () => {
+      const ownTournamentId = await seed.createTournament(admin);
+      await insertTournamentConfigs(testDb, ownTournamentId);
+      const id = await matchRepository.create({
+        tournamentId: ownTournamentId,
+        sides: [
+          { position: 1, playerIds: [ann!] },
+          { position: 2, playerIds: [cat!] },
+        ],
+        scoreA: 2,
+        scoreB: 1,
+        status: "reported",
+        reportedBy: ann,
+        playedAt: earlier,
+        createdBy: admin,
+      });
+      await testDb.insert(schema.matchConfirmations).values({ matchId: id, playerId: ann!, isConfirmed: true });
+      const awaiting = (viewer: string | null) =>
+        matchRepository.listMatchCards(
+          { tournamentId: ownTournamentId, awaitingMe: true, limit: 10, offset: 0 },
+          null,
+          viewer,
+        );
+
+      expect((await awaiting(cat!)).data.map((c) => c.matchId)).toEqual([id]);
+      expect((await awaiting(ann!)).data).toEqual([]);
+      expect((await awaiting(dan!)).data).toEqual([]);
+      expect((await awaiting(null)).data).toEqual([]);
+
+      await testDb.insert(schema.matchConfirmations).values({ matchId: id, playerId: cat!, isContested: true });
+      expect((await awaiting(cat!)).data).toEqual([]);
+    });
+
     it("keeps competitions that belong to no organisation visible to everyone", async () => {
       const visible = await matchRepository.listMatchCards({ tournamentId, limit: 10, offset: 0 }, [MISSING]);
       expect(visible.total).toBe(3);

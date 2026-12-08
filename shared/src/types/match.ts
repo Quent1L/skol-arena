@@ -812,8 +812,15 @@ export const listMatchCardsQuerySchema = z.object({
     .enum(["true", "false"])
     .transform((v) => v === "true")
     .optional(),
+  /** Only the reported results still waiting for the caller's own accept or dispute. */
+  awaitingMe: z
+    .enum(["true", "false"])
+    .transform((v) => v === "true")
+    .optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
   offset: z.coerce.number().int().min(0).default(0),
 });
 
 export type ListMatchCardsQuery = z.infer<typeof listMatchCardsQuerySchema>;
+/** The same filters as sent on the wire, where booleans travel as "true" / "false". */
+export type ListMatchCardsParams = Partial<z.input<typeof listMatchCardsQuerySchema>>;

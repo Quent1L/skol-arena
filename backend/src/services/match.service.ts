@@ -351,7 +351,7 @@ export class MatchService {
    */
   async listMatchCards(filters: ListMatchCardsQuery, viewerId: string | null): Promise<PaginatedMatchCards> {
     const visibleOrganizationIds = await visibleOrganizationIdsFor(viewerId);
-    const { data: rows, total } = await matchRepository.listMatchCards(filters, visibleOrganizationIds);
+    const { data: rows, total } = await matchRepository.listMatchCards(filters, visibleOrganizationIds, viewerId);
     if (rows.length === 0) return { data: [], total: 0, hasMore: false };
 
     const matchIds = rows.map((r) => r.matchId);

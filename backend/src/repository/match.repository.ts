@@ -131,6 +131,29 @@ function updateResultInputs(
   });
 }
 
+/**
+ * A reported result the viewer plays in and has neither accepted nor disputed yet. The
+ * reporter is auto-confirmed on entry, so their own report never shows up. Without a
+ * viewer nothing can be waiting on them, hence the always-false branch.
+ */
+function awaitingResponseFrom(viewerId: string | null) {
+  if (!viewerId) return sql`FALSE`;
+  return and(
+    eq(matches.status, "reported"),
+    sql`EXISTS (
+      SELECT 1 FROM match_sides ms
+      JOIN tournament_entry_players tep ON tep.entry_id = ms.entry_id
+      WHERE ms.match_id = ${matches.id} AND tep.player_id = ${viewerId}
+    )`,
+    sql`NOT EXISTS (
+      SELECT 1 FROM match_confirmations mc
+      WHERE mc.match_id = ${matches.id} AND mc.player_id = ${viewerId}
+        AND mc.is_post_finalization = FALSE
+        AND (mc.is_confirmed OR mc.is_contested)
+    )`,
+  );
+}
+
 export class MatchRepository {
   /**
    * Create a new match
@@ -520,8 +543,13 @@ export class MatchRepository {
    * The filter has to run here rather than on the result: the page is cut in SQL,
    * so dropping rows afterwards would return short pages and a wrong total.
    */
-  async listMatchCards(filters: ListMatchCardsQuery, visibleOrganizationIds: string[] | null) {
+  async listMatchCards(
+    filters: ListMatchCardsQuery,
+    visibleOrganizationIds: string[] | null,
+    viewerId: string | null = null,
+  ) {
     const conditions = [];
+    if (filters.awaitingMe) conditions.push(awaitingResponseFrom(viewerId));
     const visibility = organizationVisibilityCondition(tournaments.organizationId, visibleOrganizationIds);
     if (visibility) conditions.push(visibility);
     if (filters.tournamentId) {

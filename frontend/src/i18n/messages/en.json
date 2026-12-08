@@ -231,6 +231,9 @@
     "appTitle": "Skol Arena",
     "pageTitle": "Skol Arena - {title}"
   },
+  "awaitingResponse": {
+    "title": "Waiting for you"
+  },
   "auth": {
     "errors": {
       "codes": {

@@ -16,7 +16,7 @@ import type {
   ContestMatchRequestData,
   RespondToMatchRequestData,
   FinalizeMatchRequestData,
-  ListMatchCardsQuery,
+  ListMatchCardsParams,
   PaginatedMatchCards,
   ClientValidateMatchRequest,
   MatchStatus,
@@ -272,11 +272,7 @@ export function useMatchService() {
     return await matchApi.getById(id)
   }
 
-  const listMatches = async (
-    filters?: Omit<Partial<ListMatchCardsQuery>, 'bracketMode'> & {
-      bracketMode?: 'true' | 'false'
-    },
-  ): Promise<PaginatedMatchCards> => {
+  const listMatches = async (filters?: ListMatchCardsParams): Promise<PaginatedMatchCards> => {
     return await matchApi.list(filters)
   }
 
