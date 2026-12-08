@@ -21,11 +21,20 @@ function makeSummary(over: Partial<ClientTournamentSummary> = {}): ClientTournam
 }
 
 describe('TournamentCard', () => {
-  it('shows name, status and mode', () => {
-    const wrapper = mount(TournamentCard, { props: { tournament: makeSummary() } })
+  it('shows name and mode, and no pill for an event simply under way', () => {
+    const live = makeSummary({ endDate: new Date(Date.now() + 10 * 86_400_000) })
+    const wrapper = mount(TournamentCard, { props: { tournament: live } })
     expect(wrapper.text()).toContain('Summer Cup')
-    expect(wrapper.text()).toContain('tournamentCard.status.ongoing')
     expect(wrapper.text()).toContain('tournamentCard.mode.championship')
+    expect(wrapper.text()).not.toContain('tournamentCard.status.ongoing')
+  })
+
+  it('says an event past its last day is waiting to be closed', () => {
+    const wrapper = mount(TournamentCard, {
+      props: { tournament: makeSummary({ endDate: new Date(Date.now() - 86_400_000) }) },
+    })
+    expect(wrapper.text()).toContain('tournamentCard.status.overdue')
+    expect(wrapper.text()).not.toContain('tournamentCard.period.endingSoon')
   })
 
   it('visual accent depending on the mode', () => {

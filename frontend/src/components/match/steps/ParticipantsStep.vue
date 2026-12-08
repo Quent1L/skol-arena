@@ -51,7 +51,7 @@
             color="error"
             variant="link"
             icon="i-fa7-solid:xmark"
-            :aria-label="t('common.delete')"
+            :aria-label="t('participantsStep.removePlayer', { name: getPlayerName(playerId) })"
             @click="removePlayer(playerId)"
           />
         </div>

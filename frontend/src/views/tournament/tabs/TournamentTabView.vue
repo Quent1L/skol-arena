@@ -10,11 +10,12 @@
 import { computed, defineAsyncComponent } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { isTournamentTab, type TournamentTab } from './tab-names'
 
 const route = useRoute()
 const { t } = useI18n()
 
-const tabComponents: Record<string, ReturnType<typeof defineAsyncComponent>> = {
+const tabComponents: Record<TournamentTab, ReturnType<typeof defineAsyncComponent>> = {
   infos: defineAsyncComponent(() => import('./TournamentInfosTab.vue')),
   participants: defineAsyncComponent(() => import('./TournamentParticipantsTab.vue')),
   settings: defineAsyncComponent(() => import('./TournamentSettingsTab.vue')),
@@ -27,7 +28,7 @@ const tabComponents: Record<string, ReturnType<typeof defineAsyncComponent>> = {
 }
 
 const resolvedTab = computed(() => {
-  const tab = route.params.tab as string
-  return tabComponents[tab] ?? null
+  const tab = route.params.tab
+  return isTournamentTab(tab) ? tabComponents[tab] : null
 })
 </script>

@@ -1377,6 +1377,7 @@
     }
   },
   "participantsStep": {
+    "removePlayer": "Retirer {name}",
     "addPlayers": "Ajouter des joueurs",
     "next": "Suivant",
     "pickerTitle": "Sélectionner les joueurs",
@@ -2369,6 +2370,7 @@
       "draft": "Brouillon",
       "finished": "Terminé",
       "ongoing": "En cours",
+      "overdue": "Terminé, à clôturer",
       "open": "Ouvert"
     },
     "viewResults": "Voir le bilan",

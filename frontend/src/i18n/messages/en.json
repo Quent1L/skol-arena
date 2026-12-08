@@ -1377,6 +1377,7 @@
     }
   },
   "participantsStep": {
+    "removePlayer": "Remove {name}",
     "addPlayers": "Add players",
     "next": "Next",
     "pickerTitle": "Select players",
@@ -2369,6 +2370,7 @@
       "draft": "Draft",
       "finished": "Finished",
       "ongoing": "Ongoing",
+      "overdue": "Ended, awaiting close",
       "open": "Open"
     },
     "viewResults": "View results",

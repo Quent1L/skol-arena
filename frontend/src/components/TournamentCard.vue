@@ -5,9 +5,10 @@
     @click="$emit('click', tournament)"
   >
     <div class="flex flex-1 flex-col gap-3">
-      <!-- Top row: status pill -->
-      <div class="flex items-center gap-2">
+      <!-- Top row: status pill, only when the status says something the dates do not -->
+      <div v-if="showStatusPill || showParticipantChip" class="flex items-center gap-2">
         <span
+          v-if="showStatusPill"
           class="status-pill rounded-md px-2 py-0.5 text-xs font-medium"
           :class="statusPillClass"
         >
@@ -108,6 +109,19 @@ defineEmits<{
 
 const isFinished = computed(() => props.tournament.status === 'finished')
 
+/**
+ * Still open or ongoing after its last day: nobody has closed it yet. Reading "Ongoing,
+ * ending soon" on an event that ended weeks ago is what this state is for.
+ */
+const isOverdue = computed(
+  () =>
+    ['open', 'ongoing'].includes(props.tournament.status) &&
+    new Date(props.tournament.endDate).getTime() <= Date.now(),
+)
+
+/** Ongoing is the normal state of a live event: a pill on every card would say nothing. */
+const showStatusPill = computed(() => props.tournament.status !== 'ongoing' || isOverdue.value)
+
 // Status pill
 const statusConfig: Record<string, { pillClass: string }> = {
   draft: {
@@ -123,6 +137,7 @@ const statusConfig: Record<string, { pillClass: string }> = {
 }
 
 const statusLabel = computed(() => {
+  if (isOverdue.value) return t('tournamentCard.status.overdue')
   const labels: Record<string, string> = {
     draft: t('tournamentCard.status.draft'),
     open: t('tournamentCard.status.open'),
@@ -221,7 +236,7 @@ const timeProgress = computed(() => {
 const periodLabel = computed(() => {
   const { status, startDate, endDate } = props.tournament
   const now = Date.now()
-  if (status === 'finished') return t('tournamentCard.period.finished')
+  if (status === 'finished' || isOverdue.value) return t('tournamentCard.period.finished')
   if (status === 'draft') {
     const daysUntil = Math.ceil((new Date(startDate).getTime() - now) / 86_400_000)
     if (daysUntil <= 0) return t('tournamentCard.period.soon')
@@ -235,9 +250,9 @@ const periodLabel = computed(() => {
     return t('tournamentCard.period.startsIn', { days: daysUntil })
   }
   if (status === 'ongoing') {
-    const daysLeft = Math.ceil((new Date(endDate).getTime() - now) / 86_400_000)
-    if (daysLeft <= 0) return t('tournamentCard.period.endingSoon')
-    return t('tournamentCard.period.daysLeft', { days: daysLeft })
+    const msLeft = new Date(endDate).getTime() - now
+    if (msLeft < 86_400_000) return t('tournamentCard.period.endingSoon')
+    return t('tournamentCard.period.daysLeft', { days: Math.ceil(msLeft / 86_400_000) })
   }
   return '-'
 })

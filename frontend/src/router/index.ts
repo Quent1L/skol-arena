@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import { createRouter, createWebHistory } from 'vue-router'
+import { isTournamentTab } from '@/views/tournament/tabs/tab-names'
 import type { RouteRecordRaw } from 'vue-router'
 import { requireAuth, requireSettingsAccess, redirectIfAuthenticated } from './guards'
 import {
@@ -154,6 +155,13 @@ const routes: RouteRecordRaw[] = [
         name: 'tournament-tab',
         component: () => import('@/views/tournament/tabs/TournamentTabView.vue'),
         meta: { hideBreadcrumb: true },
+        // A mistyped or outdated tab lands on the tournament rather than on a blank page.
+        beforeEnter: (to) =>
+          isTournamentTab(to.params.tab) || {
+            name: 'tournament-detail',
+            params: { id: to.params.id },
+            query: to.query,
+          },
       },
     ],
   },
