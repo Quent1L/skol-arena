@@ -169,7 +169,7 @@ function deltaPillClass(delta: number): string {
 
 <style scoped>
 .crown {
-  animation: crown-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: crown-pop 420ms cubic-bezier(0.25, 1, 0.5, 1) both;
 }
 
 @keyframes crown-pop {
