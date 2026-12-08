@@ -14,7 +14,7 @@
 
       <div class="h-2 bg-white/10 rounded-full overflow-hidden">
         <div
-          class="h-full rounded-full bg-indigo-500 transition-all duration-500"
+          class="h-full rounded-full bg-indigo-500 transition duration-500"
           :style="{ width: `${pct(item.count)}%` }"
         />
       </div>

@@ -1,14 +1,12 @@
 <template>
-  <div
-    class="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 px-4"
-  >
+  <div class="min-h-screen flex items-center justify-center bg-default px-4">
     <div class="max-w-sm w-full text-center space-y-8">
       <div class="flex justify-center">
         <SkolLogo :width="280" />
       </div>
 
       <div class="space-y-3">
-        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{{ t(titleKey) }}</h1>
+        <h1 class="text-2xl font-semibold text-white">{{ t(titleKey) }}</h1>
         <p class="text-gray-500 dark:text-gray-400 text-sm">
           {{ t(descriptionKey) }}
         </p>

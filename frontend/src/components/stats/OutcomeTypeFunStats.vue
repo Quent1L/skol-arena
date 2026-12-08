@@ -7,7 +7,7 @@
       data-test="outcome-type-card"
     >
       <div
-        class="transition-all duration-150 ease-out"
+        class="transition duration-150 ease-out"
         :class="isSwapping(stat) ? 'opacity-0 -translate-y-1' : 'opacity-100 translate-y-0'"
       >
         <!-- Mobile stacks the title on its own row: truncating it hid which outcome type the card is about. -->

@@ -53,12 +53,7 @@
                     v-if="store.tournament.status === 'ongoing'"
                     class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 text-xs font-semibold"
                   >
-                    <span class="relative flex h-2 w-2">
-                      <span
-                        class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"
-                      ></span>
-                      <span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
-                    </span>
+                    <span class="inline-flex h-2 w-2 rounded-full bg-amber-500"></span>
                     {{ t('tournamentDetailView.status.ongoing') }}
                   </span>
                   <span
@@ -125,7 +120,7 @@
                 <UBadge v-if="tab.badge" color="error" size="sm" :label="String(tab.badge)" />
               </button>
               <div
-                class="absolute bottom-0 h-0.5 bg-primary-600 dark:bg-primary-400 transition-all duration-300 ease-out"
+                class="absolute bottom-0 h-0.5 bg-primary-600 dark:bg-primary-400 transition duration-300 ease-out"
                 :style="indicatorStyle"
               />
             </div>

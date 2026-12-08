@@ -85,7 +85,7 @@
         <button
           v-if="!composerOpen"
           type="button"
-          class="composer-trigger group flex w-full items-center gap-2.5 rounded-2xl border border-slate-700/50 bg-slate-900/40 px-3 py-2.5 text-left transition-all duration-200 hover:border-primary/40 hover:bg-slate-900/70 active:scale-[0.99]"
+          class="composer-trigger group flex w-full items-center gap-2.5 rounded-2xl border border-slate-700/50 bg-slate-900/40 px-3 py-2.5 text-left transition duration-200 hover:border-primary/40 hover:bg-slate-900/70 active:scale-[0.99]"
           @click="openComposer"
         >
           <PlayerAvatar

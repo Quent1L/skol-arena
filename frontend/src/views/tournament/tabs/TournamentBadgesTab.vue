@@ -48,7 +48,7 @@
         >
           <button
             type="button"
-            class="h-full w-full flex flex-col items-center justify-center text-center p-4 rounded-xl gap-2 transition-all hover:scale-[1.03] hover:shadow-md cursor-pointer"
+            class="h-full w-full flex flex-col items-center justify-center text-center p-4 rounded-xl gap-2 transition cursor-pointer"
             :class="
               isEarned(badge.ruleId)
                 ? 'bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-700 hover:border-purple-400 dark:hover:border-purple-500'

@@ -67,7 +67,7 @@
         </div>
         <div class="h-2 bg-white/10 rounded-full overflow-hidden">
           <div
-            class="h-full rounded-full transition-all duration-500"
+            class="h-full rounded-full transition duration-500"
             :class="progressBarClass"
             :style="{ width: `${lpProgress.percent}%` }"
           />

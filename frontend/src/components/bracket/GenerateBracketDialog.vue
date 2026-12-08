@@ -27,7 +27,7 @@
           </span>
           <div class="grid grid-cols-2 gap-3">
             <div
-              class="border rounded-lg p-4 cursor-pointer transition-all"
+              class="border rounded-lg p-4 cursor-pointer transition"
               :class="
                 formData.bracketType === 'single_elimination'
                   ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
@@ -43,7 +43,7 @@
             </div>
 
             <div
-              class="border rounded-lg p-4 cursor-pointer transition-all"
+              class="border rounded-lg p-4 cursor-pointer transition"
               :class="
                 formData.bracketType === 'double_elimination'
                   ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
@@ -67,7 +67,7 @@
           </span>
           <div class="grid grid-cols-2 gap-3">
             <div
-              class="border rounded-lg p-4 cursor-pointer transition-all"
+              class="border rounded-lg p-4 cursor-pointer transition"
               :class="
                 formData.seedingType === 'random'
                   ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
@@ -85,7 +85,7 @@
             </div>
 
             <div
-              class="border rounded-lg p-4 cursor-pointer transition-all"
+              class="border rounded-lg p-4 cursor-pointer transition"
               :class="
                 formData.seedingType === 'championship_based'
                   ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'

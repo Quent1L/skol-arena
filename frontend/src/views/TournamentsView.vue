@@ -75,13 +75,13 @@
           v-for="tag in modeFilters"
           :key="`mode-${tag.key}`"
           type="button"
-          class="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-1.5 transition-all duration-150 active:scale-95"
+          class="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-1.5 transition duration-150 active:scale-95"
           :class="chipClass(selectedModes.includes(tag.key))"
           :aria-pressed="selectedModes.includes(tag.key)"
           @click="toggleMode(tag.key)"
         >
           <i :class="tag.icon" class="text-xs"></i>
-          <span class="font-label text-xs font-bold uppercase tracking-wider">{{ tag.label }}</span>
+          <span class="font-label text-xs font-semibold">{{ tag.label }}</span>
         </button>
 
         <span
@@ -94,25 +94,23 @@
           v-for="discipline in disciplineFilters"
           :key="`discipline-${discipline.key}`"
           type="button"
-          class="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-1.5 transition-all duration-150 active:scale-95"
+          class="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-1.5 transition duration-150 active:scale-95"
           :class="chipClass(selectedDisciplines.includes(discipline.key))"
           :aria-pressed="selectedDisciplines.includes(discipline.key)"
           @click="toggleDiscipline(discipline.key)"
         >
           <i :class="discipline.icon" class="text-xs"></i>
-          <span class="font-label text-xs font-bold uppercase tracking-wider">{{
-            discipline.label
-          }}</span>
+          <span class="font-label text-xs font-semibold">{{ discipline.label }}</span>
         </button>
 
         <button
           v-if="hasActiveFilters"
           type="button"
-          class="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-700/20 bg-slate-800 px-4 py-1.5 text-muted transition-all duration-150 active:scale-95"
+          class="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-700/20 bg-slate-800 px-4 py-1.5 text-muted transition duration-150 active:scale-95"
           @click="clearFilters"
         >
           <i class="fa fa-filter-circle-xmark text-xs"></i>
-          <span class="font-label text-xs font-bold uppercase tracking-wider">{{
+          <span class="font-label text-xs font-semibold">{{
             t('tournamentsView.filters.reset')
           }}</span>
         </button>

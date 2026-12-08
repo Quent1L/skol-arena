@@ -8,7 +8,7 @@
         class="flex-1 relative flex flex-col items-center justify-center py-2 px-1 rounded-xl min-h-[3.5rem]"
       >
         <div
-          class="absolute inset-0 rounded-xl transition-all duration-300 ease-out"
+          class="absolute inset-0 rounded-xl transition duration-300 ease-out"
           :class="
             activeTab === tab.id
               ? 'opacity-100 scale-100 bg-gray-700/70'
@@ -24,7 +24,7 @@
           :data-test="`nav-badge-${tab.id}`"
         >
           <i
-            class="text-xl transition-all duration-300"
+            class="text-xl transition duration-300"
             :class="[
               tab.icon,
               activeTab === tab.id ? 'text-primary-400 scale-110' : 'text-gray-500',
@@ -32,7 +32,7 @@
           />
         </UChip>
         <span
-          class="relative z-10 text-xs font-semibold uppercase tracking-wide transition-all duration-300"
+          class="relative z-10 text-xs font-semibold transition duration-300"
           :class="activeTab === tab.id ? 'text-white' : 'text-gray-500'"
           >{{ tab.label }}</span
         >
@@ -46,10 +46,8 @@
         <div
           class="w-16 h-16 rounded-full bg-primary-500 flex flex-col items-center justify-center shadow-lg"
         >
-          <i class="fas fa-plus text-white text-xl mb-1 font-bold" />
-          <span class="text-white text-[10px] font-bold uppercase tracking-wide">{{
-            t('common.create')
-          }}</span>
+          <i class="fas fa-plus text-white text-xl mb-1 font-semibold" />
+          <span class="text-white text-xs font-semibold">{{ t('common.create') }}</span>
         </div>
       </button>
 
@@ -60,7 +58,7 @@
         class="flex-1 relative flex flex-col items-center justify-center py-2 px-1 rounded-xl min-h-[3.5rem]"
       >
         <div
-          class="absolute inset-0 rounded-xl transition-all duration-300 ease-out"
+          class="absolute inset-0 rounded-xl transition duration-300 ease-out"
           :class="
             activeTab === tab.id
               ? 'opacity-100 scale-100 bg-gray-700/70'
@@ -76,7 +74,7 @@
           :data-test="`nav-badge-${tab.id}`"
         >
           <i
-            class="text-xl transition-all duration-300"
+            class="text-xl transition duration-300"
             :class="[
               tab.icon,
               activeTab === tab.id ? 'text-primary-400 scale-110' : 'text-gray-500',
@@ -84,7 +82,7 @@
           />
         </UChip>
         <span
-          class="relative z-10 text-xs font-semibold uppercase tracking-wide transition-all duration-300"
+          class="relative z-10 text-xs font-semibold transition duration-300"
           :class="activeTab === tab.id ? 'text-white' : 'text-gray-500'"
           >{{ tab.label }}</span
         >
@@ -99,7 +97,7 @@
         class="flex-1 relative flex flex-col items-center justify-center py-2 px-1 rounded-xl min-h-[3.5rem]"
       >
         <div
-          class="absolute inset-0 rounded-xl transition-all duration-300 ease-out"
+          class="absolute inset-0 rounded-xl transition duration-300 ease-out"
           :class="
             activeTab === tab.id
               ? 'opacity-100 scale-100 bg-gray-700/70'
@@ -115,7 +113,7 @@
           :data-test="`nav-badge-${tab.id}`"
         >
           <i
-            class="text-xl transition-all duration-300"
+            class="text-xl transition duration-300"
             :class="[
               tab.icon,
               activeTab === tab.id ? 'text-primary-400 scale-110' : 'text-gray-500',
@@ -123,7 +121,7 @@
           />
         </UChip>
         <span
-          class="relative z-10 text-xs font-semibold uppercase tracking-wide transition-all duration-300"
+          class="relative z-10 text-xs font-semibold transition duration-300"
           :class="activeTab === tab.id ? 'text-white' : 'text-gray-500'"
           >{{ tab.label }}</span
         >

@@ -1,6 +1,6 @@
 <template>
   <div
-    class="group relative overflow-hidden rounded-xl bg-slate-800 border border-slate-700/10 hover:bg-slate-700 transition-all duration-300 cursor-pointer flex flex-col"
+    class="group relative overflow-hidden rounded-xl bg-slate-800 border border-slate-700/10 hover:bg-slate-700 transition duration-300 cursor-pointer flex flex-col"
     @click="navigateToMatch(entry.id)"
   >
     <div class="px-3 pt-2.5 pb-2 relative z-10 flex flex-col flex-1">
@@ -27,7 +27,7 @@
         <div class="flex items-center gap-1.5 shrink-0">
           <span
             v-if="currentPlayerId && entry.pointsDelta != null"
-            class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full border font-headline font-black tabular-nums text-sm"
+            class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full border font-headline font-semibold tabular-nums text-sm"
             :class="mmrPillClass(entry.pointsDelta)"
           >
             <i class="fa fa-star text-xs"></i>
@@ -35,7 +35,7 @@
           </span>
           <span
             v-if="currentPlayerId && entry.mmrDelta != null"
-            class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full border font-headline font-black tabular-nums text-sm"
+            class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full border font-headline font-semibold tabular-nums text-sm"
             :class="mmrPillClass(entry.mmrDelta)"
           >
             <i class="fa fa-bolt text-xs"></i>
@@ -43,7 +43,7 @@
           </span>
           <span
             v-if="currentPlayerId"
-            class="font-headline text-xs font-black uppercase tracking-tighter px-1.5 py-0.5 rounded border"
+            class="font-headline text-xs font-semibold px-1.5 py-0.5 rounded border"
             :class="resultBadgeClass"
           >
             {{ outcomeLabel }}
@@ -60,7 +60,7 @@
           :class="isMySide(side) ? 'bg-slate-700/60' : ''"
         >
           <span
-            class="w-5 shrink-0 text-center font-headline font-black tabular-nums"
+            class="w-5 shrink-0 text-center font-headline font-semibold tabular-nums"
             :class="
               side.rank === 1 && entry.status !== 'cancelled' ? 'text-yellow-500' : 'text-muted'
             "
@@ -69,13 +69,13 @@
           <PlayerAvatarStack :players="side.players" size="sm" />
           <span
             class="min-w-0 flex-1 truncate font-label text-sm text-highlighted"
-            :class="isMySide(side) ? 'font-bold' : 'font-semibold'"
+            :class="isMySide(side) ? 'font-semibold' : 'font-medium'"
             >{{ side.teamName ?? side.players.map((p) => p.displayName).join(' / ') }}</span
           >
           <MvpBadge v-if="side.players.some((p) => p.isMvp)" icon-only />
           <span
             v-if="showNwayScore"
-            class="shrink-0 font-headline font-black tabular-nums text-highlighted"
+            class="shrink-0 font-headline font-semibold tabular-nums text-highlighted"
             >{{ side.score ?? 0 }}</span
           >
         </li>
@@ -94,7 +94,7 @@
           <PlayerAvatarStack :players="leftSide?.players ?? []" size="md" />
           <span
             v-if="leftSide?.teamName"
-            class="max-w-full truncate text-center text-xs font-semibold uppercase tracking-wide text-primary"
+            class="max-w-full truncate text-center text-xs font-semibold text-primary"
             >{{ leftSide.teamName }}</span
           >
           <div class="flex flex-col items-center gap-0.5">
@@ -115,7 +115,7 @@
         <!-- Score (only when scoreEnabled and scores exist) -->
         <div
           v-if="showScore"
-          class="font-headline text-2xl font-black tracking-tighter flex items-center gap-1.5 shrink-0"
+          class="font-headline text-2xl font-semibold tracking-tight flex items-center gap-1.5 shrink-0"
           :class="scoreColorClass"
         >
           <span>{{ leftSide?.score ?? 0 }}</span>
@@ -124,7 +124,7 @@
         </div>
         <div
           v-else
-          class="font-headline text-2xl tracking-tighter flex items-center gap-1.5 shrink-0"
+          class="font-headline text-2xl tracking-tight flex items-center gap-1.5 shrink-0"
         >
           {{ t('matchCard.vs') }}
         </div>
@@ -140,7 +140,7 @@
           <PlayerAvatarStack :players="rightSide?.players ?? []" size="md" />
           <span
             v-if="rightSide?.teamName"
-            class="max-w-full truncate text-center text-xs font-semibold uppercase tracking-wide text-primary"
+            class="max-w-full truncate text-center text-xs font-semibold text-primary"
             >{{ rightSide.teamName }}</span
           >
           <div class="flex flex-col items-center gap-0.5">
@@ -167,14 +167,11 @@
               class="flex h-1.5 w-1.5 rounded-full shrink-0"
               :class="statusDotClass(entry.status)"
             ></span>
-            <span
-              class="font-label text-[10px] uppercase font-bold tracking-tighter"
-              :class="statusTextClass(entry.status)"
-            >
+            <span class="font-label text-xs font-semibold" :class="statusTextClass(entry.status)">
               {{ statusLabel(entry.status) }}
             </span>
           </div>
-          <span class="font-label text-xs text-muted uppercase">
+          <span class="font-label text-xs text-muted">
             {{ formatDate(entry.playedAt) }}
           </span>
         </div>
@@ -190,7 +187,7 @@
 
     <!-- Bottom accent bar -->
     <div
-      class="absolute bottom-0 left-0 h-0.5 w-0 transition-all duration-500 group-hover:w-full"
+      class="absolute bottom-0 left-0 h-0.5 w-0 transition duration-500 group-hover:w-full"
       :class="accentBarClass"
     ></div>
   </div>

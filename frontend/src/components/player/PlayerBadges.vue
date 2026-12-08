@@ -19,7 +19,7 @@
       <UPopover v-for="group in grouped" :key="group.ruleId">
         <button
           type="button"
-          class="relative flex flex-col items-center text-center p-3 rounded-xl bg-slate-100 dark:bg-slate-800 gap-2 cursor-pointer transition-all hover:scale-[1.03] hover:shadow-md"
+          class="relative flex flex-col items-center text-center p-3 rounded-xl bg-slate-100 dark:bg-slate-800 gap-2 cursor-pointer transition"
         >
           <span
             v-if="group.awards.length > 1"

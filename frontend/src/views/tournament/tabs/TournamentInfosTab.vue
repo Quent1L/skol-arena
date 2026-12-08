@@ -37,7 +37,7 @@
       <!-- Participants -->
       <button
         @click="navigateTo('participants')"
-        class="group flex items-center justify-between p-4 sm:p-5 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-primary-400 dark:hover:border-primary-500 hover:shadow-md active:scale-[0.98] transition-all text-left cursor-pointer"
+        class="group flex items-center justify-between p-4 sm:p-5 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-primary-400 dark:hover:border-primary-500 active:scale-[0.98] transition text-left cursor-pointer"
       >
         <div class="flex items-center gap-3">
           <div
@@ -65,7 +65,7 @@
       <!-- Format -->
       <button
         @click="navigateTo('settings')"
-        class="group flex items-center justify-between p-4 sm:p-5 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-primary-400 dark:hover:border-primary-500 hover:shadow-md active:scale-[0.98] transition-all text-left cursor-pointer"
+        class="group flex items-center justify-between p-4 sm:p-5 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-primary-400 dark:hover:border-primary-500 active:scale-[0.98] transition text-left cursor-pointer"
         data-testid="settings-card"
       >
         <div class="flex items-center gap-3">
@@ -92,7 +92,7 @@
       <button
         v-if="store.tournament!.teamMode === 'static'"
         @click="navigateTo('teams')"
-        class="group flex items-center justify-between p-4 sm:p-5 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-primary-400 dark:hover:border-primary-500 hover:shadow-md active:scale-[0.98] transition-all text-left cursor-pointer"
+        class="group flex items-center justify-between p-4 sm:p-5 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-primary-400 dark:hover:border-primary-500 active:scale-[0.98] transition text-left cursor-pointer"
       >
         <div class="flex items-center gap-3">
           <div
@@ -120,7 +120,7 @@
       <button
         v-if="store.tournament!.mode === 'ranked'"
         @click="navigateTo('badges')"
-        class="group flex items-center justify-between p-4 sm:p-5 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-primary-400 dark:hover:border-primary-500 hover:shadow-md active:scale-[0.98] transition-all text-left cursor-pointer"
+        class="group flex items-center justify-between p-4 sm:p-5 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-primary-400 dark:hover:border-primary-500 active:scale-[0.98] transition text-left cursor-pointer"
       >
         <div class="flex items-center gap-3">
           <div
@@ -146,7 +146,7 @@
       <button
         v-if="store.tournament!.rulesId"
         @click="router.push(`/rules/${store.tournament!.rulesId}`)"
-        class="group flex items-center justify-between p-4 sm:p-5 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-primary-400 dark:hover:border-primary-500 hover:shadow-md active:scale-[0.98] transition-all text-left cursor-pointer"
+        class="group flex items-center justify-between p-4 sm:p-5 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-primary-400 dark:hover:border-primary-500 active:scale-[0.98] transition text-left cursor-pointer"
       >
         <div class="flex items-center gap-3">
           <div

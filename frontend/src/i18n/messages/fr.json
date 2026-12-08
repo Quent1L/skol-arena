@@ -1165,12 +1165,12 @@
   },
   "notFoundView": {
     "administration": "Administration",
-    "description": "Désolé, la page que vous recherchez n'existe pas ou a été déplacée. Vérifiez l'URL ou",
+    "description": "Désolé, la page que vous recherchez n'existe pas ou a été déplacée. Vérifiez l'URL ou utilisez les liens ci-dessous.",
     "goBack": "Retour en arrière",
     "goHome": "Retour à l'accueil",
     "login": "Se connecter",
     "notLoggedIn": "Vous n'êtes pas connecté",
-    "quickLinks": "Ou essayez ces liens :",
+    "quickLinks": "Liens utiles",
     "register": "S'inscrire",
     "title": "Page introuvable",
     "tournaments": "Tournois"

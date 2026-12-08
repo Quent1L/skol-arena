@@ -7,7 +7,7 @@
         <button
           v-if="!props.playerMode && props.currentPlayerId"
           @click="toggleMyMatches"
-          class="flex items-center gap-1.5 px-4 py-1.5 rounded-full border whitespace-nowrap transition-all duration-150 active:scale-95 shrink-0 cursor-pointer"
+          class="flex items-center gap-1.5 px-4 py-1.5 rounded-full border whitespace-nowrap transition duration-150 active:scale-95 shrink-0 cursor-pointer"
           :class="
             myMatchesActive
               ? 'bg-primary border-primary text-inverted'
@@ -25,7 +25,7 @@
             v-for="f in outcomeFilters"
             :key="f.value"
             @click="toggleOutcome(f.value)"
-            class="flex items-center gap-1.5 px-4 py-1.5 rounded-full border whitespace-nowrap transition-all duration-150 active:scale-95 shrink-0 cursor-pointer"
+            class="flex items-center gap-1.5 px-4 py-1.5 rounded-full border whitespace-nowrap transition duration-150 active:scale-95 shrink-0 cursor-pointer"
             :class="
               activeOutcomes.has(f.value)
                 ? 'bg-slate-600 border-slate-500 text-highlighted'
@@ -40,7 +40,7 @@
         <button
           v-if="props.showDisputedFilter"
           @click="toggleDisputedOnly"
-          class="flex items-center gap-1.5 px-4 py-1.5 rounded-full border whitespace-nowrap transition-all duration-150 active:scale-95 shrink-0 cursor-pointer"
+          class="flex items-center gap-1.5 px-4 py-1.5 rounded-full border whitespace-nowrap transition duration-150 active:scale-95 shrink-0 cursor-pointer"
           :class="
             disputedOnly
               ? 'bg-amber-500 border-amber-500 text-slate-950'
@@ -56,7 +56,7 @@
         <button
           v-if="isAnyFilterActive"
           @click="resetFilters"
-          class="flex items-center justify-center w-8 h-8 rounded-full border bg-slate-800 border-slate-700/20 text-muted hover:text-red-400 transition-all duration-150 active:scale-95 shrink-0 cursor-pointer"
+          class="flex items-center justify-center w-8 h-8 rounded-full border bg-slate-800 border-slate-700/20 text-muted hover:text-red-400 transition duration-150 active:scale-95 shrink-0 cursor-pointer"
           :title="t('matchList.resetFilters')"
         >
           <i class="fa fa-filter-circle-xmark text-xs"></i>

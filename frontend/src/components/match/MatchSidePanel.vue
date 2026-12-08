@@ -1,6 +1,6 @@
 <template>
   <div
-    class="side-panel relative flex flex-col items-center rounded-xl px-2 py-3 text-center transition-all duration-300 sm:px-3 sm:py-4"
+    class="side-panel relative flex flex-col items-center rounded-xl px-2 py-3 text-center transition duration-300 sm:px-3 sm:py-4"
     :class="[
       isWinner
         ? 'bg-match-win/[0.07] ring-1 ring-match-win/30'
