@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-6 pt-4">
-    <h3 class="text-base font-semibold">{{ t('teamsStep.title') }}</h3>
+    <h2 class="text-base font-semibold">{{ t('teamsStep.title') }}</h2>
 
     <div>
       <!-- Desktop: AutoComplete -->

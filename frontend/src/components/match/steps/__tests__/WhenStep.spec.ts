@@ -110,3 +110,19 @@ describe('WhenStep — date out of range', () => {
     expect(nextButton(wrapper)!.attributes('disabled')).toBeUndefined()
   })
 })
+
+describe('WhenStep — shortcuts out of reach', () => {
+  it('disables the shortcuts of an ended tournament and opens on the date picker', async () => {
+    const wrapper = mountStep({ minDate: new Date(2020, 0, 1), maxDate: new Date(2020, 1, 1) })
+    await flushPromises()
+    for (const label of ['whenStep.now', 'whenStep.minus5', 'whenStep.minus10'])
+      expect(quickCard(wrapper, label).attributes('disabled')).toBeDefined()
+    expect(quickCard(wrapper, 'whenStep.custom').attributes('disabled')).toBeUndefined()
+    expect(wrapper.find('#when-custom-date').exists()).toBe(true)
+  })
+
+  it('keeps every shortcut in a tournament under way', () => {
+    const wrapper = mountStep({ minDate: new Date(2020, 0, 1), maxDate: new Date(2099, 0, 1) })
+    expect(wrapper.findAll('.grid button[disabled]')).toHaveLength(0)
+  })
+})

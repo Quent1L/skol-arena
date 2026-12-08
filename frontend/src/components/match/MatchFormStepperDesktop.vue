@@ -42,6 +42,14 @@
             />
           </template>
         </div>
+        <p class="-mt-3 mb-4 text-sm text-muted" aria-live="polite">
+          {{
+            t('matchFormStepperMobile.stepProgress', {
+              current: activeStepIndex + 1,
+              total: visibleSteps.length,
+            })
+          }}
+        </p>
 
         <!-- Step 1: Quand -->
         <div v-if="activeStep === 'when'">

@@ -993,6 +993,7 @@
     "teamsStep": "Teams"
   },
   "matchFormStepperMobile": {
+    "stepProgress": "Step {current} of {total}",
     "back": "Back",
     "next": "Next",
     "scheduleMatch": "Schedule match",
@@ -1792,14 +1793,16 @@
     "mmrMultiplier": "MMR multiplier",
     "outcomeType": "Outcome type",
     "previous": "Previous",
+    "pickWinner": "{side} won",
     "reason": "Reason",
     "score": "Score",
+    "scoreOf": "Score of {side}",
     "selectOutcomeType": "Select a type",
     "selectReason": "Select a reason",
     "selectWinner": "Select the winner",
     "selectWinnerOnly": "Select a winner.",
     "selectWinnerOrDraw": "Select a winner or draw.",
-    "team": "Score",
+    "team": "Team {number}",
     "title": "Result"
   },
   "richTextEditor": {

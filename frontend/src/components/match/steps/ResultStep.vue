@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-6 pt-4">
-    <h3 class="text-base font-semibold">{{ t('resultStep.title') }}</h3>
+    <h2 class="text-base font-semibold">{{ t('resultStep.title') }}</h2>
 
     <!-- Three sides or more: a finishing order, scores included -->
     <div v-if="isNway" class="flex flex-col gap-2">
@@ -24,65 +24,102 @@
       />
     </div>
 
-    <!-- Side previews — click to pick winner -->
+    <!-- Two sides. With scores, each side carries its own score and the winner follows
+         from them; a tap on a side still picks it, for the result a score does not tell
+         (a forfeit). Without scores, the tap is the whole input. -->
     <div v-else class="flex flex-col gap-2">
       <span class="text-sm font-medium"
-        >{{ t('resultStep.selectWinner') }} <span class="text-red-500">*</span></span
+        >{{ scoreEnabled !== false ? t('resultStep.score') : t('resultStep.selectWinner') }}
+        <span class="text-red-500">*</span></span
       >
-      <div class="grid gap-3 grid-cols-2">
-        <button
+      <UAlert
+        v-if="scoreEnabled !== false && scoreInstructions"
+        color="info"
+        variant="subtle"
+        :title="scoreInstructions"
+      />
+      <div class="grid grid-cols-2 gap-3">
+        <div
           v-for="(side, idx) in sidesModel"
           :key="side.position"
-          type="button"
-          class="flex flex-col items-stretch justify-start rounded-lg border p-3 text-left transition-colors cursor-pointer"
+          class="flex flex-col rounded-lg border transition-colors"
           :class="
             winnerModel === side.position
-              ? 'border-green-500 bg-green-50 dark:bg-green-900/20'
-              : 'border-slate-200 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500'
+              ? 'border-green-500 bg-green-900/20'
+              : 'border-slate-700 hover:border-slate-500'
           "
-          @click="winnerModel = side.position"
         >
-          <div class="flex items-center justify-between mb-2">
-            <span class="truncate text-xs font-semibold text-slate-500">{{
-              sideLabel(side, idx)
-            }}</span>
-            <span class="flex items-center gap-2">
-              <span
-                v-if="balance"
-                class="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-xs font-semibold"
-                :title="t('matchBalance.title')"
-                >{{ idx === 0 ? sidePercents.a : sidePercents.b }}%</span
-              >
-              <i v-if="winnerModel === side.position" class="fa fa-trophy text-green-500 text-xs" />
+          <button
+            type="button"
+            class="flex min-h-11 cursor-pointer flex-col items-stretch gap-2 p-3 text-left"
+            :aria-pressed="winnerModel === side.position"
+            :aria-label="t('resultStep.pickWinner', { side: sideLabel(side, idx) })"
+            @click="pickWinner(side.position)"
+          >
+            <span class="flex items-center justify-between gap-2">
+              <span class="truncate text-sm font-semibold text-white">{{
+                sideLabel(side, idx)
+              }}</span>
+              <span class="flex shrink-0 items-center gap-2">
+                <span
+                  v-if="balance"
+                  class="rounded-full bg-slate-800 px-2 py-0.5 text-xs font-semibold"
+                  :title="t('matchBalance.title')"
+                  >{{ idx === 0 ? sidePercents.a : sidePercents.b }}%</span
+                >
+                <i
+                  v-if="winnerModel === side.position"
+                  class="fa fa-trophy text-xs text-green-500"
+                  aria-hidden="true"
+                />
+              </span>
             </span>
+            <!-- A lone player without a team is already named in the label above. -->
+            <span v-if="teamOf(side) || sidePlayers(side).length > 1" class="flex flex-col gap-1">
+              <span
+                v-for="player in sidePlayers(side)"
+                :key="player.id"
+                class="flex items-center gap-2 text-sm text-slate-300"
+              >
+                <PlayerAvatar :name="player.name" :player-id="player.id" size="xs" />
+                {{ player.name }}
+              </span>
+            </span>
+          </button>
+          <div v-if="scoreEnabled !== false" class="px-3 pb-3">
+            <UInputNumber
+              :model-value="scorePerSideModel[side.position] ?? 0"
+              :min="minScore ?? 0"
+              :max="maxScore ?? undefined"
+              :increment="false"
+              :decrement="false"
+              :aria-label="t('resultStep.scoreOf', { side: sideLabel(side, idx) })"
+              size="xl"
+              class="w-full"
+              :ui="{ base: 'text-center text-2xl font-bold tabular-nums' }"
+              @focus="selectAll"
+              @update:model-value="(v) => setScore(side.position, v ?? 0)"
+            />
           </div>
-          <div class="flex flex-col gap-1">
-            <div
-              v-for="player in sidePlayers(side)"
-              :key="player.id"
-              class="flex items-center gap-2 text-sm"
-            >
-              <PlayerAvatar :name="player.name" :player-id="player.id" size="xs" />
-              {{ player.name }}
-            </div>
-          </div>
-        </button>
+        </div>
         <button
           v-if="allowDraw"
           type="button"
-          class="col-span-2 rounded-lg border p-3 text-center transition-colors cursor-pointer flex flex-col items-center justify-center gap-1"
+          class="col-span-2 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border p-3 transition-colors"
           :class="
             winnerModel === 0
-              ? 'border-yellow-500 bg-yellow-50 dark:bg-yellow-900/20'
-              : 'border-slate-200 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500'
+              ? 'border-yellow-500 bg-yellow-900/20'
+              : 'border-slate-700 hover:border-slate-500'
           "
-          @click="winnerModel = 0"
+          :aria-pressed="winnerModel === 0"
+          @click="pickWinner(0)"
         >
           <i
-            class="fa fa-handshake text-slate-400"
-            :class="winnerModel === 0 ? 'text-yellow-500' : ''"
+            class="fa fa-handshake"
+            :class="winnerModel === 0 ? 'text-yellow-500' : 'text-slate-400'"
+            aria-hidden="true"
           />
-          <span class="text-xs font-semibold text-slate-500">{{ t('resultStep.draw') }}</span>
+          <span class="text-sm font-semibold text-slate-300">{{ t('resultStep.draw') }}</span>
         </button>
       </div>
     </div>
@@ -142,33 +179,6 @@
         size="xl"
         class="w-full"
       />
-    </div>
-
-    <!-- Score -->
-    <div v-if="scoreEnabled !== false && !isNway" class="flex flex-col gap-2">
-      <span class="text-sm font-medium"
-        >{{ t('resultStep.score') }} <span class="text-red-500">*</span></span
-      >
-      <UAlert v-if="scoreInstructions" color="info" variant="subtle" :title="scoreInstructions" />
-      <div class="flex items-center justify-center gap-8">
-        <div v-for="(side, idx) in sidesModel" :key="side.position" class="text-center">
-          <div class="text-xs text-slate-500 mb-2">
-            {{ sideLabel(side, idx) }}
-          </div>
-          <UInputNumber
-            :model-value="scorePerSideModel[side.position] ?? 0"
-            :min="minScore ?? 0"
-            :max="maxScore ?? undefined"
-            :increment="false"
-            :decrement="false"
-            size="xl"
-            class="w-20"
-            :ui="{ base: 'text-center px-2' }"
-            @focus="selectAll"
-            @update:model-value="(v) => setScore(side.position, v ?? 0)"
-          />
-        </div>
-      </div>
     </div>
 
     <ChallengeLinkCheckbox
@@ -320,8 +330,33 @@ function sidePlayers(side: MatchSideInput): { id: string; name: string }[] {
   return (side.playerIds ?? []).map((id) => ({ id, name: props.playerNames[id] ?? id }))
 }
 
+/** A static team by its name, a lone player by theirs, a pick-up team by its number. */
 function sideLabel(side: MatchSideInput, idx: number): string {
-  return teamOf(side)?.name ?? t('resultStep.team', { number: idx + 1 })
+  const team = teamOf(side)
+  if (team) return team.name
+  const players = sidePlayers(side)
+  if (players.length === 1) return players[0]!.name
+  return t('resultStep.team', { number: idx + 1 })
+}
+
+/** Set once the player has acted, so the step does not open on a warning. */
+const touched = ref(false)
+
+function pickWinner(position: number) {
+  touched.value = true
+  winnerModel.value = position
+}
+
+/**
+ * The higher score wins, as everywhere else in the app (ranksFromScores). A level score
+ * is a draw where draws exist and leaves the pick open otherwise. A 0-0 untouched form
+ * says nothing yet.
+ */
+function winnerFromScores(scores: Record<number, number>): number | null | undefined {
+  const [a, b] = sidesModel.value.map((s) => scores[s.position] ?? 0)
+  if (a === undefined || b === undefined || (a === 0 && b === 0)) return undefined
+  if (a !== b) return sidesModel.value[a > b ? 0 : 1]!.position
+  return props.allowDraw ? 0 : null
 }
 
 // The field always shows a number (0 at first): typing next to it gives "08" or "80",
@@ -331,7 +366,12 @@ function selectAll(event: FocusEvent) {
 }
 
 function setScore(position: number, value: number) {
-  scorePerSideModel.value = { ...scorePerSideModel.value, [position]: value }
+  touched.value = true
+  const scores = { ...scorePerSideModel.value, [position]: value }
+  scorePerSideModel.value = scores
+  if (isNway.value || props.scoreEnabled === false) return
+  const derived = winnerFromScores(scores)
+  if (derived !== undefined) winnerModel.value = derived
 }
 
 const positions = computed(() => sidesModel.value.map((s) => s.position))
@@ -360,7 +400,7 @@ const validationMessages = computed<string[]>(() => {
     if (isForbiddenDraw.value) msgs.push(t('rankingInput.drawNotAllowed'))
     return msgs
   }
-  if (winnerModel.value === null)
+  if (winnerModel.value === null && touched.value)
     msgs.push(
       props.allowDraw ? t('resultStep.selectWinnerOrDraw') : t('resultStep.selectWinnerOnly'),
     )

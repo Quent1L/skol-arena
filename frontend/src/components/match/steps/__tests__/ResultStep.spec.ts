@@ -65,6 +65,8 @@ interface Vm {
   formatMmrMultiplier: (n: number) => string
   sidePlayers: (s: { position: number; playerIds?: string[] }) => { id: string; name: string }[]
   setScore: (position: number, value: number) => void
+  pickWinner: (position: number) => void
+  sideLabel: (s: { position: number; playerIds?: string[] }, idx: number) => string
   onOutcomeTypeChange: () => void
   loadingOutcomeTypes: boolean
 }
@@ -203,14 +205,40 @@ describe('ResultStep — outcome reasons', () => {
 })
 
 describe('ResultStep — validation', () => {
-  it('asks for a winner or a draw depending on the tournament', async () => {
-    expect(mountStep({ allowDraw: true }).vm.validationMessages).toEqual([
-      'resultStep.selectWinnerOrDraw',
-    ])
-    expect(mountStep({ allowDraw: false }).vm.validationMessages).toEqual([
-      'resultStep.selectWinnerOnly',
-    ])
+  it('asks for a winner or a draw only once the player has acted', async () => {
+    const touched = (props: Record<string, unknown>) => {
+      const { vm } = mountStep({ scoreEnabled: true, scorePerSide: { 1: 3, 2: 0 }, ...props })
+      vm.setScore(2, 3)
+      return vm.validationMessages
+    }
+    expect(mountStep({ allowDraw: false }).vm.validationMessages).toEqual([])
+    expect(touched({ allowDraw: false })).toEqual(['resultStep.selectWinnerOnly'])
     expect(mountStep({ winner: 1 }).vm.validationMessages).toEqual([])
+  })
+
+  it('takes the winner from the scores, a level score being a draw only where draws exist', () => {
+    const winnerAfter = (a: number, b: number, allowDraw = false) => {
+      // The parent owns the scores: start from side 1's, then type side 2's.
+      const { vm, updates } = mountStep({
+        scoreEnabled: true,
+        allowDraw,
+        scorePerSide: { 1: a, 2: 0 },
+      })
+      vm.setScore(2, b)
+      return updates.winner?.at(-1) ?? null
+    }
+    expect(winnerAfter(10, 6)).toBe(1)
+    expect(winnerAfter(4, 10)).toBe(2)
+    expect(winnerAfter(5, 5, true)).toBe(0)
+    expect(winnerAfter(5, 5, false)).toBeNull()
+  })
+
+  it('leaves the winner alone when scores are off', () => {
+    const { vm, updates } = mountStep({ scoreEnabled: false })
+    vm.setScore(1, 3)
+    expect(updates.winner).toBeUndefined()
+    vm.pickWinner(2)
+    expect(updates.winner?.at(-1)).toBe(2)
   })
 
   it('needs a winner before the match can be created', () => {
@@ -248,6 +276,12 @@ describe('ResultStep — presentation helpers', () => {
     expect(vm.formatMmrMultiplier(1.5)).toBe('x 1.5')
     expect(vm.formatMmrMultiplier(1)).toBe('x 1')
     expect(vm.formatMmrMultiplier(1.2345)).toBe('x 1.23')
+  })
+
+  it('labels a lone player by name and a pick-up team by its number', () => {
+    const { vm } = mountStep()
+    expect(vm.sideLabel(sides[0]!, 0)).toBe('resultStep.team')
+    expect(vm.sideLabel({ position: 2, playerIds: ['a'] }, 1)).toBe('Ann')
   })
 
   it('names the players of a side, falling back to their id', () => {

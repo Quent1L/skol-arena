@@ -40,6 +40,14 @@
           />
         </template>
       </div>
+      <p class="mt-2 text-sm text-muted" aria-live="polite">
+        {{
+          t('matchFormStepperMobile.stepProgress', {
+            current: activeStepIndex + 1,
+            total: visibleSteps.length,
+          })
+        }}
+      </p>
     </div>
 
     <!-- Scrollable step content -->

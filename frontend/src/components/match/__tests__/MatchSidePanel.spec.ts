@@ -84,3 +84,26 @@ describe('MatchSidePanel player line', () => {
     expect(wrapper.findAll('[data-testid="mvp-badge"]')).toHaveLength(1)
   })
 })
+
+describe('MatchSidePanel side label', () => {
+  const lone = {
+    position: 1,
+    score: 3,
+    rank: 1,
+    pointsAwarded: 0,
+    isWinner: true,
+    entryId: 'e-1',
+    entryName: null,
+    teamId: null,
+    players: [{ id: 'p1', displayName: 'Ann', shortName: 'AN' }],
+  }
+
+  it('names a team of several players, not a lone player', () => {
+    expect(mountPanel().text()).toContain('Team A')
+    expect(mountPanel({ side: lone }).text()).not.toContain('Team A')
+  })
+
+  it('keeps the name of a static team even with a single member', () => {
+    expect(mountPanel({ side: { ...lone, entryName: 'Rod Squad' } }).text()).toContain('Rod Squad')
+  })
+})

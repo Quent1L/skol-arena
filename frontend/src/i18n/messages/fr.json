@@ -993,6 +993,7 @@
     "teamsStep": "Équipes"
   },
   "matchFormStepperMobile": {
+    "stepProgress": "Étape {current} sur {total}",
     "back": "Retour",
     "next": "Suivant",
     "scheduleMatch": "Programmer le match",
@@ -1792,14 +1793,16 @@
     "mmrMultiplier": "Multiplicateur MMR",
     "outcomeType": "Type de résultat",
     "previous": "Précédent",
+    "pickWinner": "{side} a gagné",
     "reason": "Raison",
     "score": "Score",
+    "scoreOf": "Score de {side}",
     "selectOutcomeType": "Sélectionner un type",
     "selectReason": "Sélectionner une raison",
     "selectWinner": "Sélectionnez le vainqueur",
     "selectWinnerOnly": "Sélectionnez un vainqueur.",
     "selectWinnerOrDraw": "Sélectionnez un vainqueur ou match nul.",
-    "team": "Score",
+    "team": "Équipe {number}",
     "title": "Résultat"
   },
   "richTextEditor": {

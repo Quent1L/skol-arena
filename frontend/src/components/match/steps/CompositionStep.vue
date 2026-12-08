@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-6 pt-4">
-    <h3 class="text-base font-semibold">{{ t('compositionStep.title') }}</h3>
+    <h2 class="text-base font-semibold">{{ t('compositionStep.title') }}</h2>
 
     <div class="flex flex-col gap-3">
       <div v-if="canCompose" class="flex gap-2">

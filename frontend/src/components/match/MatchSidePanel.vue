@@ -21,7 +21,9 @@
 
     <PlayerAvatarStack v-if="side?.players?.length" :players="side.players" size="md" />
 
+    <!-- A lone player is a person, not a team: "Team A" over one name says nothing. -->
     <div
+      v-if="side?.entryName || (side?.players?.length ?? 0) !== 1"
       class="font-headline mt-2 max-w-full truncate text-sm font-black uppercase tracking-tight"
       :class="isWinner ? 'text-match-win' : 'text-white/80'"
     >

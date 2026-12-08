@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col gap-6 pt-4">
     <div>
-      <h3 class="text-base font-semibold">{{ t('participantsStep.title') }}</h3>
+      <h2 class="text-base font-semibold">{{ t('participantsStep.title') }}</h2>
       <p v-if="formatHint" class="mt-1 text-sm text-muted" data-testid="format-hint">
         {{ formatHint }}
       </p>
