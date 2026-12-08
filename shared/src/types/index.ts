@@ -14,6 +14,7 @@ export * from "./votes";
 export * from "./tournament-ruleset";
 export * from "./tournament-editability";
 export * from "./tournament";
+export * from "./tournament-highlights";
 export * from "./user";
 export * from "./avatar";
 export * from "./admin-user";

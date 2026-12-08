@@ -55,6 +55,21 @@ export class ParticipantRepository {
     return new Set(rows.map((row) => row.userId));
   }
 
+  /** Tournaments still running that the player is registered in, with how they rank. */
+  async findLiveParticipations(userId: string) {
+    return await db
+      .select({ id: tournaments.id, mode: tournaments.mode, teamMode: tournaments.teamMode })
+      .from(tournamentParticipants)
+      .innerJoin(tournaments, eq(tournaments.id, tournamentParticipants.tournamentId))
+      .where(
+        and(
+          eq(tournamentParticipants.userId, userId),
+          eq(tournamentParticipants.status, "active"),
+          inArray(tournaments.status, ["open", "ongoing"]),
+        ),
+      );
+  }
+
   /** Ids of the players currently registered — the audience of a tournament announcement. */
   async getActiveParticipantIds(tournamentId: string): Promise<string[]> {
     const rows = await db

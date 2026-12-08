@@ -892,7 +892,8 @@
     "loss": "Défaite",
     "vs": "VS",
     "win": "Victoire",
-    "challenge": "Défi"
+    "challenge": "Défi",
+    "winner": "Vainqueur"
   },
   "matchConfirmation": {
     "acceptBtn": "Accepter",
@@ -2358,6 +2359,11 @@
     "mainBracket": "Tableau principal"
   },
   "tournamentCard": {
+    "highlight": {
+      "first": "Vous êtes 1er",
+      "unbeaten": "Invaincu en {count} matchs",
+      "unseen": "{count} nouveau résultat | {count} nouveaux résultats"
+    },
     "mode": {
       "bracket": "Bracket",
       "championship": "Championnat",

@@ -117,6 +117,26 @@ export class MmrAnimationEventRepository {
       .returning();
   }
 
+  /** Per season, how many matches still have a rating change the player has not seen. */
+  async countPendingMatchesBySeason(playerId: string, seasonIds: string[]): Promise<Map<string, number>> {
+    if (seasonIds.length === 0) return new Map();
+    const rows = await db
+      .select({
+        seasonId: mmrAnimationEvents.seasonId,
+        count: sql<number>`count(distinct ${mmrAnimationEvents.matchId})::int`,
+      })
+      .from(mmrAnimationEvents)
+      .where(
+        and(
+          eq(mmrAnimationEvents.playerId, playerId),
+          inArray(mmrAnimationEvents.seasonId, seasonIds),
+          isNull(mmrAnimationEvents.viewedAt),
+        ),
+      )
+      .groupBy(mmrAnimationEvents.seasonId);
+    return new Map(rows.map((row) => [row.seasonId, row.count]));
+  }
+
   async getPendingForPlayer(playerId: string, seasonId: string) {
     const events = await db.query.mmrAnimationEvents.findMany({
       where: and(

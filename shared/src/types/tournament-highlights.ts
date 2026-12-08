@@ -1,0 +1,26 @@
+import { z } from "zod";
+
+/**
+ * What the home screen says on the card of a live tournament the player is in. Results
+ * not yet seen come first: the tournament page reveals them with an animation, and a
+ * "you are first" on the card would spoil it.
+ */
+export const tournamentHighlightSchema = z
+  .object({
+    tournamentId: z.string(),
+    /** Matches whose rating change the player has not been shown yet (ranked only). */
+    unseenMatches: z.number().int(),
+    /** Position among the active players, null while unranked or for team standings. */
+    rank: z.number().int().nullable(),
+    matchesPlayed: z.number().int(),
+    losses: z.number().int(),
+  })
+  .meta({ id: "TournamentHighlight" });
+
+export type TournamentHighlight = z.infer<typeof tournamentHighlightSchema>;
+
+export const tournamentHighlightsResponseSchema = z
+  .object({ highlights: z.array(tournamentHighlightSchema) })
+  .meta({ id: "TournamentHighlights" });
+
+export type TournamentHighlightsResponse = z.infer<typeof tournamentHighlightsResponseSchema>;

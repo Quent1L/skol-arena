@@ -64,6 +64,7 @@
             v-for="event in myEvents"
             :key="event.id"
             :tournament="event"
+            :highlight="highlights[event.id]"
             variant="featured"
             @click="navigateToEvent(event)"
           />
@@ -200,6 +201,7 @@ import { useI18n } from 'vue-i18n'
 import { useTournamentService } from '@/composables/tournament/tournament.service'
 import { useRankedService } from '@/composables/ranked/ranked.service'
 import { useAuth } from '@/composables/useAuth'
+import { useTournamentHighlights } from '@/composables/tournament/tournament-highlights.service'
 import TournamentCard from '@/components/TournamentCard.vue'
 import TournamentRow from '@/components/tournament/TournamentRow.vue'
 import SectionHeader from '@/components/ui/SectionHeader.vue'
@@ -223,6 +225,7 @@ const { t } = useI18n()
 const { tournaments, loading, error, listTournaments } = useTournamentService()
 const { seasons, loading: seasonsLoading, loadSeasons } = useRankedService()
 const { appUser, isSuperAdmin, isAuthenticated } = useAuth()
+const { highlights, loadHighlights } = useTournamentHighlights()
 
 const selectedModes = ref<string[]>([])
 const selectedDisciplines = ref<string[]>([])
@@ -354,6 +357,7 @@ function navigateToEvent(event: ClientTournamentSummary) {
 
 onMounted(() => {
   Promise.all([listTournaments(), loadSeasons()])
+  if (isAuthenticated.value) loadHighlights()
 })
 </script>
 

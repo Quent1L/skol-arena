@@ -15,8 +15,16 @@
           {{ statusLabel }}
         </span>
 
-        <span v-if="showParticipantChip" class="ml-auto shrink-0 text-xs text-primary-300">
-          {{ t(isFinished ? 'tournamentCard.youParticipated' : 'tournamentCard.youParticipate') }}
+        <!-- Unseen results outrank everything: the tournament page reveals them, and a
+             place announced here would spoil it. -->
+        <span
+          v-if="showParticipantChip"
+          class="ml-auto flex shrink-0 items-center gap-1.5 text-xs"
+          :class="participantLine.class"
+          data-testid="participant-line"
+        >
+          <i v-if="participantLine.icon" :class="participantLine.icon" aria-hidden="true" />
+          {{ participantLine.text }}
         </span>
       </div>
 
@@ -91,12 +99,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { ClientTournamentSummary } from '@skol-arena/shared/types/index'
+import type { ClientTournamentSummary, TournamentHighlight } from '@skol-arena/shared/types/index'
 
 const { t, locale } = useI18n()
 
 interface Props {
   tournament: ClientTournamentSummary
+  /** The player's news in this tournament, on the home screen's own events. */
+  highlight?: TournamentHighlight
   /** `featured` is the richer treatment used for the player's own events */
   variant?: 'default' | 'featured'
 }
@@ -214,6 +224,38 @@ const modeProgressClass = computed(() =>
     ? 'bg-gray-600'
     : (modeConfig[props.tournament.mode]?.progressClass ?? 'bg-gray-400'),
 )
+
+/** Below that, "unbeaten" is a coin toss rather than a feat. */
+const UNBEATEN_MIN_MATCHES = 3
+
+const participantLine = computed(() => {
+  const h = props.highlight
+  if (!isFinished.value && h) {
+    if (h.unseenMatches > 0)
+      return {
+        text: t('tournamentCard.highlight.unseen', { count: h.unseenMatches }, h.unseenMatches),
+        icon: 'fa fa-circle text-[6px]',
+        class: 'font-semibold text-primary-300',
+      }
+    if (h.rank === 1)
+      return {
+        text: t('tournamentCard.highlight.first'),
+        icon: 'fa fa-crown',
+        class: 'font-semibold text-amber-300',
+      }
+    if (h.losses === 0 && h.matchesPlayed >= UNBEATEN_MIN_MATCHES)
+      return {
+        text: t('tournamentCard.highlight.unbeaten', { count: h.matchesPlayed }),
+        icon: 'fa fa-shield-halved',
+        class: 'font-semibold text-emerald-300',
+      }
+  }
+  return {
+    text: t(isFinished.value ? 'tournamentCard.youParticipated' : 'tournamentCard.youParticipate'),
+    icon: null,
+    class: 'text-primary-300',
+  }
+})
 
 const showParticipantChip = computed(
   () => props.variant === 'featured' && props.tournament.isParticipant === true,

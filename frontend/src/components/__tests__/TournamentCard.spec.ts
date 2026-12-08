@@ -100,4 +100,38 @@ describe('TournamentCard', () => {
     })
     expect(wrapper.text()).toContain('tournamentCard.youParticipated')
   })
+
+  describe('highlight on the player own events', () => {
+    const live = makeSummary({ isParticipant: true, endDate: new Date(Date.now() + 9e8) })
+    const line = (highlight: object) =>
+      mount(TournamentCard, {
+        props: {
+          tournament: live,
+          variant: 'featured',
+          highlight: {
+            tournamentId: 't1',
+            unseenMatches: 0,
+            rank: 4,
+            matchesPlayed: 5,
+            losses: 2,
+            ...highlight,
+          },
+        },
+      })
+        .find('[data-testid="participant-line"]')
+        .text()
+
+    it('announces unseen results before any place, not to spoil the reveal', () => {
+      expect(line({ unseenMatches: 2, rank: 1, losses: 0 })).toBe(
+        'tournamentCard.highlight.unseen#2',
+      )
+    })
+
+    it('then says first, then unbeaten once it means something', () => {
+      expect(line({ rank: 1 })).toBe('tournamentCard.highlight.first')
+      expect(line({ losses: 0 })).toBe('tournamentCard.highlight.unbeaten#5')
+      expect(line({ losses: 0, matchesPlayed: 2 })).toBe('tournamentCard.youParticipate')
+      expect(line({})).toBe('tournamentCard.youParticipate')
+    })
+  })
 })

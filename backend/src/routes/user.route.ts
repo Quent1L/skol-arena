@@ -19,9 +19,11 @@ import {
   playerComparisonResponseSchema,
   playerTournamentOptionSchema,
   playerBadgeSchema,
+  tournamentHighlightsResponseSchema,
 } from "@skol-arena/shared";
 import { playerStatsService } from "../services/player-stats.service";
 import { rulesService } from "../services/rules.service";
+import { tournamentHighlightsService } from "../services/tournament-highlights.service";
 
 const users = createAppHono();
 
@@ -118,6 +120,27 @@ users.patch(
 );
 
 // GET /users - Get all users (admin only)
+// GET /users/me/tournament-highlights - What the home cards say about the player
+users.get(
+  "/me/tournament-highlights",
+  requireAuth,
+  describe({
+    tags: TAGS,
+    summary: "Highlights of the current user's live tournaments",
+    description:
+      "For each open or ongoing championship and ranked season the user is registered in: " +
+      "how many matches have a rating change they have not been shown yet, and their place " +
+      "in the official table. The home screen uses it to announce new results before any " +
+      "ranking, so the reveal on the tournament page is not spoiled.",
+    auth: true,
+    success: { description: "One highlight per live tournament", schema: tournamentHighlightsResponseSchema },
+  }),
+  async (c) => {
+    const highlights = await tournamentHighlightsService.getForPlayer(c.get("appUserId"));
+    return c.json({ highlights });
+  },
+);
+
 users.get(
   "/",
   requireAuth,
