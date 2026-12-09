@@ -228,7 +228,7 @@ import { useTournamentDetailStore } from '@/stores/tournamentDetail.store'
 import { useAnnouncementPopups } from '@/composables/announcement/announcement.service'
 import TournamentAnnouncementsModal from '@/components/announcement/TournamentAnnouncementsModal.vue'
 import { useViewport } from '@/composables/useViewport'
-import { acquireScreen } from '@/composables/useScreenTakeover'
+import { acquireScreen, holdScreenWhile, screenTakenOver } from '@/composables/useScreenTakeover'
 // Loaded on demand: the mobile shell is dead weight on desktop, the reveal
 // animations only exist for ranked seasons, and the rewind opens on a click.
 const TournamentDetailMobile = defineAsyncComponent(
@@ -324,6 +324,37 @@ const revealPlaceholder = computed<MmrAnimationEventResponse | null>(() => {
 const revealEvent = computed(() =>
   animationQueue.queue.value.length ? animationQueue.currentEvent.value : revealPlaceholder.value,
 )
+// The leaderboard waits for every full-screen moment (reveal, recap, badge) to end, so
+// the rows glide to their new places in view instead of under a backdrop.
+const revealOnScreen = computed(() => screenTakenOver.value || waitingForReveal.value)
+// Nothing secondary (the vote card) comes in before the reveal it is waiting for.
+holdScreenWhile(waitingForReveal)
+type RevealRefresh = 'leaderboard' | 'all'
+let refreshAfterReveal: RevealRefresh | null = null
+function runRefresh(kind: RevealRefresh) {
+  return kind === 'all' ? store.refreshSilently() : store.refreshAfterLeaderboardUpdate()
+}
+function refreshWhenRevealed(kind: RevealRefresh) {
+  if (!revealOnScreen.value) return void runRefresh(kind)
+  // A silent refresh reloads the leaderboard too.
+  if (refreshAfterReveal !== 'all') refreshAfterReveal = kind
+}
+/** Time the rows take to glide to their new places (REORDER spring). */
+const GLIDE_MS = 800
+watch(revealOnScreen, async (onScreen) => {
+  if (onScreen || !refreshAfterReveal) return
+  const kind = refreshAfterReveal
+  refreshAfterReveal = null
+  // The screen stays held while the rows move: the vote card comes after, not over them.
+  const release = acquireScreen()
+  try {
+    await runRefresh(kind)
+    await new Promise((resolve) => setTimeout(resolve, GLIDE_MS))
+  } finally {
+    release()
+  }
+})
+
 // Immediate: on a fresh page the reveal may have landed before it mounted.
 watch(
   expectedReveal,
@@ -331,29 +362,12 @@ watch(
     if (expected?.tournamentId !== tournamentId.value || !expected.event) return
     animationQueue.enqueue(expected.event)
     clearExpectedReveal()
+    // The move is in: the ranking follows once the card closes, even if this page
+    // missed the `leaderboard_updated` push (mounted after it went out).
+    refreshWhenRevealed('leaderboard')
   },
   { immediate: true },
 )
-
-// The leaderboard waits for the reveal to close, so the rows glide to their new places
-// in view instead of under the backdrop.
-const revealOnScreen = computed(() => !!revealEvent.value || waitingForReveal.value)
-type RevealRefresh = 'leaderboard' | 'all'
-let refreshAfterReveal: RevealRefresh | null = null
-function runRefresh(kind: RevealRefresh) {
-  if (kind === 'all') store.refreshSilently()
-  else store.refreshAfterLeaderboardUpdate()
-}
-function refreshWhenRevealed(kind: RevealRefresh) {
-  if (!revealOnScreen.value) return runRefresh(kind)
-  // A silent refresh reloads the leaderboard too.
-  if (refreshAfterReveal !== 'all') refreshAfterReveal = kind
-}
-watch(revealOnScreen, (onScreen) => {
-  if (onScreen || !refreshAfterReveal) return
-  runRefresh(refreshAfterReveal)
-  refreshAfterReveal = null
-})
 
 /**
  * Plays the rewind straight away the first time a player lands on their finished
@@ -539,8 +553,8 @@ async function initialize() {
     await animationQueue.loadPending(tournamentId.value)
     // Pending animations mean a finalization just happened (possibly while this
     // view was unmounted during match entry, so the transient leaderboard_updated
-    // WS event was missed). Force a reload so the leaderboard isn't stale.
-    if (animationQueue.queue.value.length > 0) store.reloadLeaderboard()
+    // WS event was missed). The leaderboard reloads once they have played.
+    if (animationQueue.queue.value.length > 0) refreshWhenRevealed('leaderboard')
     offWsHandlers.push(
       onWsEvent('mmr_animation', (data) => {
         const payload = data as MmrAnimationWsPayload
