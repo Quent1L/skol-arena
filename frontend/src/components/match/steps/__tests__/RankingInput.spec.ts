@@ -31,6 +31,21 @@ function lastRanks(wrapper: ReturnType<typeof mountInput>) {
 }
 
 describe('RankingInput', () => {
+  it('names a side by its number only when it holds more than one player', () => {
+    expect(mountInput().text()).not.toContain('rankingInput.side')
+
+    const teams = [
+      { position: 1, playerIds: ['a', 'b'] },
+      { position: 2, playerIds: ['c'] },
+      { position: 3, playerIds: [] },
+    ]
+    expect(
+      mountInput({ sides: teams })
+        .text()
+        .match(/rankingInput\.side/g),
+    ).toHaveLength(1)
+  })
+
   it('starts from the side order when there are no scores', () => {
     const wrapper = mountInput()
 

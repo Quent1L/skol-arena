@@ -35,7 +35,8 @@
           >{{ rankOf(position) }}</span
         >
         <div class="min-w-0 flex-1">
-          <div class="text-xs font-semibold text-slate-500">
+          <!-- A lone player is the side: numbering it adds nothing. -->
+          <div v-if="playersOf(position).length > 1" class="text-xs font-semibold text-slate-500">
             {{ t('rankingInput.side', { number: position }) }}
           </div>
           <div class="flex flex-wrap gap-x-3 gap-y-1">

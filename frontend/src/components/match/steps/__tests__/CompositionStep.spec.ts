@@ -177,6 +177,12 @@ describe('CompositionStep sides', () => {
     expect(lastSides(wrapper).map((s) => s.playerIds)).toEqual([['p1'], ['p2'], ['p3']])
   })
 
+  it('drops the "Team N" headers when each side is one player', async () => {
+    const solo = mountStep({ maxSides: 4, maxTeamSize: 1, allPlayerIds: ['p1', 'p2', 'p3'] })
+    expect(solo.text()).not.toContain('compositionStep.team')
+    expect(mountStep().text()).toContain('compositionStep.team')
+  })
+
   it('deals a random line-up over every side', async () => {
     const wrapper = mountStep({ maxSides: 4, maxTeamSize: 1 })
 

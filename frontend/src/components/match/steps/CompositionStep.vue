@@ -58,7 +58,8 @@
         class="flex flex-col gap-2"
         data-testid="compose-side"
       >
-        <div class="flex items-center justify-between gap-2">
+        <!-- One player per side: the player is the side, a "Team N" header is noise. -->
+        <div v-if="props.maxTeamSize !== 1" class="flex items-center justify-between gap-2">
           <span class="text-sm font-semibold">{{
             t('compositionStep.team', { number: index + 1 })
           }}</span>
