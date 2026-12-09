@@ -157,7 +157,9 @@
                 {{ t('matchConfirmation.confirmationIrreversible') }}
               </p>
 
-              <div class="flex items-center gap-3">
+              <!-- On a phone the slide sits bottom right, under the thumb; it still leads
+                   in the reading order. -->
+              <div class="flex items-center gap-3 max-sm:flex-row-reverse">
                 <SlideConfirm
                   :label="t('matchConfirmation.slideToAccept')"
                   :disabled="responding && responseIntent === 'dispute'"
