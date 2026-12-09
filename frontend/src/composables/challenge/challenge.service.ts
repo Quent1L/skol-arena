@@ -1,6 +1,8 @@
-import { onScopeDispose, ref, watch, type Ref } from 'vue'
+import { computed, onScopeDispose, ref, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type {
+  ChallengeAvailability,
+  ChallengeBlocker,
   ChallengeDetail,
   ChallengeSummary,
   ClientChallenge,
@@ -37,6 +39,31 @@ export function useChallengeSummary(tournamentId: Ref<string | null | undefined>
   watch(tournamentId, refresh, { immediate: true })
   onChallengesUpdated(() => tournamentId.value ?? '', refresh)
   return { summary, refresh }
+}
+
+/**
+ * Who cannot be put in a new challenge right now (two in progress, weekly challenge
+ * spent, still in placement), keyed by player id. Empty while unknown.
+ */
+export function useChallengeAvailability(tournamentId: Ref<string | null | undefined>) {
+  const availability = ref<ChallengeAvailability | null>(null)
+
+  async function refresh() {
+    if (!tournamentId.value) return
+    try {
+      availability.value = await challengeApi.availability(tournamentId.value)
+    } catch {
+      availability.value = null
+    }
+  }
+
+  const blockersById = computed<Record<string, ChallengeBlocker[]>>(() =>
+    Object.fromEntries((availability.value?.players ?? []).map((p) => [p.id, p.blockers])),
+  )
+
+  watch(tournamentId, refresh, { immediate: true })
+  onChallengesUpdated(() => tournamentId.value ?? '', refresh)
+  return { blockersById, refresh }
 }
 
 type Action = 'accept' | 'decline' | 'withdraw' | 'cancel'

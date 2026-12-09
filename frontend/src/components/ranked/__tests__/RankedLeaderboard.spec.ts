@@ -43,19 +43,27 @@ async function selectMode(wrapper: ReturnType<typeof mountBoard>, mode: string) 
 }
 
 function mountBoard(props: Record<string, unknown> = {}) {
-  // showModeToggle is an optional Boolean prop: absent, Vue casts it to false
+  // showModeToggle is an optional Boolean prop: absent, Vue casts it to false. The live
+  // view opens first, so it gets the same players unless a test says otherwise.
   return mountWithPlugins(RankedLeaderboard, {
-    props: { players, tiers, showModeToggle: true, ...props },
+    props: {
+      players,
+      provisionalPlayers: (props.players as typeof players | undefined) ?? players,
+      provisionalLoading: props.loading as boolean | undefined,
+      tiers,
+      showModeToggle: true,
+      ...props,
+    },
   })
 }
 
 describe('RankedLeaderboard', () => {
-  it("offers a challenge on the other players' rows, not on mine, only when allowed", () => {
-    const allowed = mountBoard({ canChallenge: true, currentUserId: 'u1', tournamentId: 't1' })
-    expect(allowed.findAll('[data-test="challenge-button"]')).toHaveLength(1)
-    expect(
-      mountBoard({ currentUserId: 'u1' }).findAll('[data-test="challenge-button"]'),
-    ).toHaveLength(0)
+  it('flags the players who cannot be challenged right now', () => {
+    const wrapper = mountBoard({ challengeBlockers: { u2: ['too_many_active'] } })
+    const flags = wrapper.findAll('[data-test="challenge-unavailable"]')
+    expect(flags).toHaveLength(1)
+    expect(flags[0].attributes('aria-label')).toBe('challengeBlocker.too_many_active')
+    expect(mountBoard().find('[data-test="challenge-unavailable"]').exists()).toBe(false)
   })
 
   it('no tiers: dedicated message', () => {
@@ -89,11 +97,12 @@ describe('RankedLeaderboard', () => {
         .filter((button) => button.attributes('aria-selected') === 'true')
         .map((button) => button.text())
 
-    expect(selected()).toEqual(['rankedLeaderboard.modeOfficial'])
-
-    await selectMode(wrapper, 'Provisional')
-
+    // Live first: right after a result is entered, it is the view that moves.
     expect(selected()).toEqual(['rankedLeaderboard.modeProvisional'])
+
+    await selectMode(wrapper, 'Official')
+
+    expect(selected()).toEqual(['rankedLeaderboard.modeOfficial'])
   })
 
   it('first load: full-screen spinner', () => {
@@ -149,8 +158,8 @@ describe('RankedLeaderboard', () => {
 
     it('ongoing season: no peak/average modes', () => {
       expect(modeLabels(mountBoard())).toEqual([
-        'rankedLeaderboard.modeOfficial',
         'rankedLeaderboard.modeProvisional',
+        'rankedLeaderboard.modeOfficial',
       ])
     })
 
@@ -317,18 +326,18 @@ describe('RankedLeaderboard', () => {
     it('mounts the neighboring views and switches on tap', async () => {
       const wrapper = mountBoard({ provisionalPlayers: [] })
       expect(modeLabels(wrapper)).toEqual([
-        'rankedLeaderboard.modeOfficial',
         'rankedLeaderboard.modeProvisional',
+        'rankedLeaderboard.modeOfficial',
       ])
 
-      // The provisional view is already mounted, so its data is requested right away.
+      // The live view opens first, so its data is requested right away.
       expect(wrapper.emitted('load-provisional')).toHaveLength(1)
 
-      await selectMode(wrapper, 'Provisional')
+      await selectMode(wrapper, 'Official')
       const selected = wrapper
         .findAll('[data-test^="subtab-"]')
         .filter((button) => button.attributes('aria-selected') === 'true')
-      expect(selected.map((button) => button.text())).toEqual(['rankedLeaderboard.modeProvisional'])
+      expect(selected.map((button) => button.text())).toEqual(['rankedLeaderboard.modeOfficial'])
     })
   })
 

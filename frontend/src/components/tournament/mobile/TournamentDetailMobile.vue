@@ -1,7 +1,7 @@
 <template>
   <div
     class="flex flex-col h-full bg-gray-50 dark:bg-gray-900"
-    style="min-height: calc(100vh - 7rem)"
+    style="min-height: calc(100dvh - 7rem)"
   >
     <!-- Which tournament this is. The Info tab has its own header; every other tab
          would otherwise show a table with nothing saying which league it belongs to. -->
@@ -20,7 +20,11 @@
       the track only reacts to gestures inside its own box, and a short list must not
       leave the rest of the screen dead to a swipe.
     -->
-    <div ref="contentAreaRef" class="flex-1 flex flex-col pb-16">
+    <!-- Clears the nav, its safe area, and the install banner stacked on it in a browser. -->
+    <div
+      ref="contentAreaRef"
+      class="flex-1 flex flex-col pb-[calc(4rem+env(safe-area-inset-bottom)+var(--install-banner-h,0px))]"
+    >
       <!-- Tab: Detail & Navigation cards -->
       <div v-show="activeTab === 'infos'" class="space-y-4 p-4">
         <TournamentHeader
@@ -136,7 +140,11 @@
           </template>
           <template #challenges>
             <div class="p-2">
-              <ChallengeList :tournament-id="store.tournamentId" :can-create="store.canChallenge" />
+              <ChallengeList
+                :tournament-id="store.tournamentId"
+                :can-create="store.canChallenge"
+                :summary="store.challengeSummary"
+              />
             </div>
           </template>
         </SubTabTrack>
@@ -170,7 +178,7 @@
           :show-mode-toggle="store.tournament!.validationMode !== 'none'"
           :show-season-stats="store.tournament!.status === 'finished'"
           :tournament-id="store.tournamentId"
-          :can-challenge="store.canChallenge"
+          :challenge-blockers="store.challengesEnabled ? store.challengeBlockers : undefined"
           @load-provisional="store.loadProvisionalLeaderboard()"
           @load-season-stats="store.loadSeasonMmrLeaderboard()"
         />

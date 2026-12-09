@@ -15,13 +15,15 @@ const footer = (wrapper: ReturnType<typeof mountWithUi>) =>
   wrapper.find('[data-test="challenge-footer"]').text()
 const stakes = (wrapper: ReturnType<typeof mountWithUi>) =>
   wrapper.findAll('[data-test="challenge-side-stakes"]').map((w) => w.text().replace(/\s+/g, ''))
+const score = (wrapper: ReturnType<typeof mountWithUi>) =>
+  wrapper.findAll('[data-test="challenge-score"]').map((w) => w.text())
 
 describe('ChallengeCard', () => {
   it("shows both sides' stakes and the series score while it is played", () => {
     const wrapper = mountWithUi(ChallengeCard, { props: { challenge: makeChallenge() } })
     expect(stakes(wrapper)).toEqual(['+34/−6', '+6/−34'])
     expect(footer(wrapper)).toContain('challengeCard.footer.active')
-    expect(footer(wrapper)).toContain('"score":"1-1"')
+    expect(score(wrapper)).toEqual(['1', '1'])
   })
 
   it('counts the answers of a pending challenge', () => {
@@ -34,6 +36,7 @@ describe('ChallengeCard', () => {
     })
     const wrapper = mountWithUi(ChallengeCard, { props: { challenge } })
     expect(footer(wrapper)).toContain('"answered":1,"total":2')
+    expect(score(wrapper)).toEqual([])
   })
 
   it('keeps only the applied amount, and the crown, on a finished challenge', () => {
@@ -45,6 +48,7 @@ describe('ChallengeCard', () => {
     })
     const wrapper = mountWithUi(ChallengeCard, { props: { challenge } })
     expect(stakes(wrapper)).toEqual(['+34', '−34'])
+    expect(score(wrapper)).toEqual(['2', '1'])
     expect(wrapper.findAll('.fa-trophy')).toHaveLength(1)
   })
 

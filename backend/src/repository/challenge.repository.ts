@@ -1,5 +1,11 @@
 import { and, asc, desc, eq, gt, gte, inArray, lt, not, isNull, lte, or, sql, type SQL } from "drizzle-orm";
-import type { ChallengeResponse, ChallengeSide, ChallengeStoredStatus } from "@skol-arena/shared/types/index";
+import {
+  WINS_TO_DECIDE,
+  type ChallengeResponse,
+  type ChallengeSeriesSnapshot,
+  type ChallengeSide,
+  type ChallengeStoredStatus,
+} from "@skol-arena/shared/types/index";
 import { db } from "../config/database";
 import type { LedgerChallenge } from "../services/challenge-ledger";
 import {
@@ -196,6 +202,14 @@ export const challengeRepository = {
       .from(playerMmr)
       .where(and(eq(playerMmr.seasonId, seasonId), inArray(playerMmr.playerId, playerIds)));
     return new Map(rows.map((r) => [r.playerId, Number(r.played)]));
+  },
+
+  async listActiveParticipantIds(ex: Executor, tournamentId: string): Promise<string[]> {
+    const rows = await ex
+      .select({ userId: tournamentParticipants.userId })
+      .from(tournamentParticipants)
+      .where(and(eq(tournamentParticipants.tournamentId, tournamentId), eq(tournamentParticipants.status, "active")));
+    return rows.map((r) => r.userId);
   },
 
   async getActiveParticipants(ex: Executor, tournamentId: string, playerIds: string[]): Promise<Set<string>> {
@@ -437,6 +451,44 @@ export const challengeRepository = {
       status: r.status,
       winnerSide: toChallengeSide(r.winnerSide, r.challengerPosition),
     }));
+  },
+
+  /**
+   * For each of these matches that counts for a challenge the player is in: the series
+   * score once it was played, from the player's side. Unvalidated results count, so a
+   * match just entered already shows where it leaves the series.
+   */
+  async getSeriesSnapshots(matchIds: string[], playerId: string): Promise<Map<string, ChallengeSeriesSnapshot>> {
+    const snapshots = new Map<string, ChallengeSeriesSnapshot>();
+    if (matchIds.length === 0) return snapshots;
+    const rows = await db
+      .select({
+        matchId: matches.id,
+        challengeId: challenges.id,
+        format: challenges.format,
+        challengerId: challenges.challengerId,
+        side: challengeParticipants.side,
+      })
+      .from(matches)
+      .innerJoin(challenges, eq(challenges.id, matches.challengeId))
+      .innerJoin(
+        challengeParticipants,
+        and(eq(challengeParticipants.challengeId, challenges.id), eq(challengeParticipants.playerId, playerId)),
+      )
+      .where(inArray(matches.id, matchIds));
+    for (const row of rows) {
+      const series = await this.getLinkedMatches(row.challengeId, row.challengerId);
+      const upTo = series.slice(0, series.findIndex((m) => m.id === row.matchId) + 1);
+      const won = (side: ChallengeSide) => upTo.filter((m) => m.status !== "cancelled" && m.winnerSide === side).length;
+      snapshots.set(row.matchId, {
+        challengeId: row.challengeId,
+        format: row.format,
+        myWins: won(row.side),
+        opponentWins: won(row.side === "A" ? "B" : "A"),
+        winsToDecide: WINS_TO_DECIDE[row.format],
+      });
+    }
+    return snapshots;
   },
 };
 

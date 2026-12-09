@@ -76,6 +76,19 @@
               <span v-if="match.outcomeType" class="font-label text-[11px] text-muted">
                 {{ match.outcomeType.name }}
               </span>
+              <ULink
+                v-if="match.challengeId"
+                :to="{
+                  name: 'challenge-detail',
+                  params: { id: match.tournamentId, challengeId: match.challengeId },
+                }"
+                class="font-label ml-auto flex items-center gap-1.5 rounded-full border border-orange-400/30 bg-orange-400/10 px-2 py-0.5 text-xs font-bold text-orange-300 hover:bg-orange-400/20"
+                data-test="match-detail-challenge"
+              >
+                <i class="fa-solid fa-khanda" aria-hidden="true" />
+                {{ t('matchDetailView.seeChallenge') }}
+                <i class="fa fa-chevron-right text-[10px]" aria-hidden="true" />
+              </ULink>
             </div>
           </div>
 

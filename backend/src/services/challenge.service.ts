@@ -1,5 +1,7 @@
 import {
+  CHALLENGE_WEEKLY_QUOTA,
   challengeTerms,
+  type ChallengeAvailability,
   type ChallengeBlocker,
   type ChallengeDetail,
   type ChallengeEligibility,
@@ -81,14 +83,38 @@ export const challengeService = {
   async getSummary(tournamentId: string, userId: string): Promise<ChallengeSummary> {
     await tournamentService.assertCanAccess(tournamentId, userId);
     const season = await loadSeason(tournamentId);
-    if (!season?.config.challengeEnabled) return { enabled: false, toAnswerCount: 0, blockers: [] };
+    if (!season?.config.challengeEnabled) return { enabled: false, toAnswerCount: 0, blockers: [], quota: null };
     const now = new Date();
     const entries = await findPlayerBlockers(db, season, [userId], now);
     if (await challengeRepository.hasPendingSent(db, tournamentId, userId, now)) {
       entries.push({ blocker: "pending_sent", playerIds: [userId] });
     }
     const toAnswerCount = await challengeRepository.countToAnswer(tournamentId, userId, now);
-    return { enabled: true, toAnswerCount, blockers: entries.map((e) => e.blocker) };
+    const [weekly, active] = await Promise.all([
+      challengeRepository.countQuotaUsed(db, tournamentId, [userId], startOfWeekInZone(now)),
+      challengeRepository.countActive(db, tournamentId, [userId], now),
+    ]);
+    const quota = {
+      weeklyUsed: weekly.get(userId) ?? 0,
+      weeklyMax: CHALLENGE_WEEKLY_QUOTA,
+      active: active.get(userId) ?? 0,
+      maxActive: season.config.challengeMaxActive,
+    };
+    return { enabled: true, toAnswerCount, blockers: entries.map((e) => e.blocker), quota };
+  },
+
+  /** Participants who cannot be in a new challenge right now: the leaderboard and picker gray them out. */
+  async getAvailability(tournamentId: string, userId: string): Promise<ChallengeAvailability> {
+    await tournamentService.assertCanAccess(tournamentId, userId);
+    const season = await loadSeason(tournamentId);
+    if (!season?.config.challengeEnabled) return { players: [] };
+    const ids = await challengeRepository.listActiveParticipantIds(db, tournamentId);
+    if (ids.length === 0) return { players: [] };
+    const byPlayer = new Map<string, ChallengeBlocker[]>();
+    for (const { blocker, playerIds } of await findPlayerBlockers(db, season, ids, new Date())) {
+      for (const id of playerIds) byPlayer.set(id, [...(byPlayer.get(id) ?? []), blocker]);
+    }
+    return { players: [...byPlayer].map(([id, blockers]) => ({ id, blockers })) };
   },
 
   async getEligibility(

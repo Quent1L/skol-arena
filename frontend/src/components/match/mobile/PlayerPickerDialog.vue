@@ -48,11 +48,15 @@
           <div
             v-for="player in displayedPlayers"
             :key="player.id"
-            class="flex items-center p-3 mb-2 rounded-lg active:bg-gray-100 dark:active:bg-gray-800 transition-colors cursor-pointer"
+            class="flex items-center p-3 mb-2 rounded-lg transition-colors"
             :class="{
               'bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800':
                 !single && isSelected(player.id),
+              'opacity-50 cursor-not-allowed': reasonOf(player),
+              'cursor-pointer active:bg-gray-100 dark:active:bg-gray-800': !reasonOf(player),
             }"
+            :aria-disabled="!!reasonOf(player)"
+            :data-test="reasonOf(player) ? 'picker-player-disabled' : 'picker-player'"
             @click="pickPlayer(player)"
           >
             <PlayerAvatar
@@ -64,14 +68,17 @@
             />
             <div class="flex-1 min-w-0">
               <div class="font-medium">{{ player.displayName }}</div>
-              <div v-if="player.subtitle" class="text-sm text-muted truncate">
+              <div v-if="reasonOf(player)" class="text-sm text-warning truncate">
+                {{ reasonOf(player) }}
+              </div>
+              <div v-else-if="player.subtitle" class="text-sm text-muted truncate">
                 {{ player.subtitle }}
               </div>
             </div>
             <div v-if="!single && isSelected(player.id)" class="text-blue-600 dark:text-blue-400">
               <i class="fas fa-check-circle text-xl" />
             </div>
-            <div v-else-if="!single" class="text-gray-300 dark:text-gray-600">
+            <div v-else-if="!single && !reasonOf(player)" class="text-gray-300 dark:text-gray-600">
               <i class="far fa-circle text-xl" />
             </div>
           </div>
@@ -108,6 +115,8 @@ interface Props {
   searchFn?: (query: string) => Promise<Player[]>
   searchPlaceholder?: string
   emptyText?: string
+  /** Players that cannot be picked, with the reason shown in place of their subtitle. */
+  disabledReasons?: Record<string, string>
 }
 
 const { t } = useI18n()
@@ -165,7 +174,10 @@ function isSelected(id: string) {
   return props.selectedIds.includes(id)
 }
 
+const reasonOf = (player: Player) => props.disabledReasons?.[player.id]
+
 function pickPlayer(player: Player) {
+  if (reasonOf(player)) return
   if (props.single) {
     emit('select', player)
     close()

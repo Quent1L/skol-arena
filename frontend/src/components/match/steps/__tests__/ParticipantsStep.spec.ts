@@ -36,6 +36,8 @@ interface Vm {
   validating: boolean
   loadingPlayers: boolean
   addPlayer: (p?: { id: string; displayName: string }) => void
+  menuItems: { id: string; description?: string; disabled?: boolean }[]
+  pickablePlayers: { id: string }[]
   removePlayer: (id: string) => void
   getPlayerName: (id: string) => string
   runValidation: () => Promise<{ valid: boolean } | undefined>
@@ -123,6 +125,24 @@ describe('ParticipantsStep — picking', () => {
     const { vm, updates } = mountStep({ allPlayerIds: ['a', 'b'] })
     vm.removePlayer('a')
     expect(updates.at(-1)).toEqual(['b'])
+  })
+
+  it('shows unavailable players with their reason and refuses to add them', async () => {
+    const { vm, updates } = mountStep({ allPlayerIds: [], disabledReasons: { b: 'Busy' } })
+    await flushPromises()
+    expect(vm.menuItems.find((p) => p.id === 'b')).toMatchObject({
+      description: 'Busy',
+      disabled: true,
+    })
+    vm.addPlayer({ id: 'b', displayName: 'Bob' })
+    expect(updates).toEqual([])
+  })
+
+  it('keeps a locked player selected: no remove button, out of the picker', async () => {
+    const { wrapper, vm } = mountStep({ allPlayerIds: ['a', 'b'], lockedIds: ['a'] })
+    await flushPromises()
+    expect(wrapper.findAll('[aria-label^="participantsStep.removePlayer"]')).toHaveLength(1)
+    expect(vm.pickablePlayers.map((p) => p.id)).toEqual(['b', 'c'])
   })
 })
 

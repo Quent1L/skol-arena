@@ -391,7 +391,7 @@ async function seedRankedSeason() {
     maxTeamSize: 1,
     scoreEnabled: true,
     allowDraw: false,
-    // strict: la bascule Officiel/Provisoire du leaderboard n'est visible
+    // strict: la bascule Live/Officiel du leaderboard n'est visible
     // que si la validation n'est pas "none"
     validationMode: "strict",
     startDate: dateStr(daysAgo(30)),

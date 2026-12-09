@@ -36,6 +36,11 @@ const api = vi.hoisted(() => ({
   acceptOnBehalf: vi.fn(),
 }))
 vi.mock('@/composables/challenge/challenge.api', () => ({ challengeApi: api }))
+const matchList = vi.hoisted(() => vi.fn())
+vi.mock('@/composables/match/match.api', () => ({ matchApi: { list: matchList } }))
+vi.mock('@/components/match/MatchCard.vue', () => ({
+  default: { props: ['entry'], template: '<div data-test="match-card">{{ entry.id }}</div>' },
+}))
 
 const pending = () =>
   makeChallenge({
@@ -54,6 +59,11 @@ function detail(over: Partial<ChallengeDetail> = {}): ChallengeDetail {
 async function mountView(challenge: ChallengeDetail, viewer = 'bob') {
   me.value = viewer
   api.get.mockResolvedValue(challenge)
+  matchList.mockResolvedValue({
+    data: challenge.matches.map((m) => ({ id: m.id })),
+    total: challenge.matches.length,
+    hasMore: false,
+  })
   const wrapper = mountWithUi(ChallengeDetailView)
   await flushPromises()
   return wrapper
@@ -151,10 +161,17 @@ describe('ChallengeDetailView', () => {
         ],
       }),
     )
-    const rows = wrapper.findAll('li a').map((a) => a.text())
-    expect(rows[0]).toContain('challengeDetailView.matchNotCounted')
-    expect(rows[1]).toContain('challengeDetailView.matchWonBy {"names":"BOB"}')
-    expect(rows[2]).toContain('challengeDetailView.matchPending')
+    expect(matchList).toHaveBeenCalledWith({ challengeId: 'c1', limit: 50 })
+    const cards = wrapper.findAll('[data-test="challenge-matches"] > div > div')
+    expect(cards.map((c) => c.find('[data-test="match-card"]').text())).toEqual([
+      'early',
+      'in',
+      'open',
+    ])
+    const notCounted = cards.map((c) =>
+      c.find('[data-test="challenge-match-not-counted"]').exists(),
+    )
+    expect(notCounted).toEqual([true, false, false])
   })
 
   it('offers to record a match of an open series to its players only', async () => {

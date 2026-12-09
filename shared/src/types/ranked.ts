@@ -18,6 +18,7 @@ import {
   challengeConfigOutputFields,
   defaultStakeError,
   defaultStakePredicate,
+  challengeSeriesSnapshotSchema,
 } from "./challenge";
 
 // ============================================
@@ -655,6 +656,8 @@ export const mmrAnimationEventResponseSchema = z
     playedAt: z.date().optional(),
     opponents: z.array(animationPlayerRefSchema).optional(),
     teammates: z.array(animationPlayerRefSchema).optional(),
+    /** Set when the match counts for a challenge: the series score after it. */
+    challenge: challengeSeriesSnapshotSchema.optional(),
   })
   .meta({ id: "MmrAnimationEvent" });
 

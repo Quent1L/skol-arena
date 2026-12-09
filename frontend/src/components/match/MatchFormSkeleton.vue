@@ -4,7 +4,7 @@
        as the `when` step: it is always the one the wizard opens on. -->
   <div class="sk-shimmer">
     <template v-if="variant === 'mobile'">
-      <div class="flex flex-col h-screen bg-slate-50 dark:bg-slate-900">
+      <div class="flex flex-col h-dvh bg-slate-50 dark:bg-slate-900">
         <!-- Sticky header -->
         <div
           class="sticky top-0 z-10 bg-white dark:bg-slate-800 border-b dark:border-slate-700 px-4 py-3 flex items-center gap-2 shadow-sm"

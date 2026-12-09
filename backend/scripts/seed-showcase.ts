@@ -444,7 +444,7 @@ async function seedRankedSeason(discipline: DisciplineIds): Promise<string> {
       minScore: 0,
       maxScore: 10,
       // No confirmation step: a ranked result counts the moment it is reported.
-      // This is also what keeps the Official/Provisional switch off the standings
+      // This is also what keeps the Live/Official switch off the standings
       // screenshot — TournamentStandingsTab only renders it when the mode is not
       // "none".
       validationMode: "none",

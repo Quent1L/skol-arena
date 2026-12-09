@@ -96,6 +96,14 @@
           />
         </Transition>
 
+        <Transition name="fade-up">
+          <ChallengeSeriesProgress
+            v-if="event.challenge && (phase === 'settled' || phase === 'done')"
+            class="pb-3"
+            :series="event.challenge"
+          />
+        </Transition>
+
         <!-- Encouragement message -->
         <Transition name="fade-up">
           <div
@@ -152,6 +160,7 @@ import { useCountUp } from '@/composables/ui/useCountUp'
 import { useServerLabels } from '@/i18n/serverLabels'
 import MmrProgressBar from './MmrProgressBar.vue'
 import ChallengeDeltaLines from './ChallengeDeltaLines.vue'
+import ChallengeSeriesProgress from './ChallengeSeriesProgress.vue'
 import { holdScreen } from '@/composables/useScreenTakeover'
 
 const { t } = useI18n()

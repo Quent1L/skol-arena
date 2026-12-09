@@ -1,7 +1,9 @@
 <template>
   <div
     v-if="config?.challengeEnabled"
-    class="rounded-xl border border-gray-200 bg-white p-4 sm:p-6 dark:border-gray-800 dark:bg-gray-800"
+    id="challenge-rules"
+    ref="cardRef"
+    class="scroll-mt-20 rounded-xl border border-gray-200 bg-white p-4 sm:p-6 dark:border-gray-800 dark:bg-gray-800"
     data-test="challenge-rules"
   >
     <div class="mb-4 flex items-center gap-2 font-semibold text-gray-900 dark:text-white">
@@ -37,39 +39,27 @@
       <dd>{{ t('challengeRulesCard.pointsValue', { n: config.challengeShieldMinGain }) }}</dd>
     </dl>
 
-    <UCollapsible class="mt-4">
-      <UButton
-        variant="link"
-        class="px-0"
-        trailing-icon="i-fa7-solid:chevron-down"
-        :label="t('challengeRulesCard.learnMore')"
-      />
-      <template #content>
-        <div
-          class="flex flex-col gap-2 pt-2 text-sm text-muted"
-          data-test="challenge-rules-example"
-        >
-          <p>{{ t('challengeRulesCard.explainSplit') }}</p>
-          <p>
-            {{
-              t('challengeRulesCard.example', {
-                format: formatLabel(example.format),
-                stake: example.stake,
-                odds: Math.round(example.winProbabilityA * 100),
-                favWin: example.stakeA,
-                favLose: example.stakeB,
-              })
-            }}
-          </p>
-          <p>{{ t('challengeRulesCard.explainShield', { n: config.challengeShieldMinGain }) }}</p>
-        </div>
-      </template>
-    </UCollapsible>
+    <div class="mt-4 flex flex-col gap-2 text-sm text-muted" data-test="challenge-rules-example">
+      <p>{{ t('challengeRulesCard.explainSplit') }}</p>
+      <p>
+        {{
+          t('challengeRulesCard.example', {
+            format: formatLabel(example.format),
+            stake: example.stake,
+            odds: Math.round(example.winProbabilityA * 100),
+            favWin: example.stakeA,
+            favLose: example.stakeB,
+          })
+        }}
+      </p>
+      <p>{{ t('challengeRulesCard.explainShield', { n: config.challengeShieldMinGain }) }}</p>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
   CHALLENGE_WEEKLY_QUOTA,
@@ -96,8 +86,21 @@ const example = computed(() => {
   }
 })
 
+const route = useRoute()
+const cardRef = useTemplateRef<HTMLElement>('cardRef')
+
+/** Reached from "How do challenges work?": the card renders late, once its rules load. */
+async function scrollIfAsked() {
+  if (route?.hash !== '#challenge-rules') return
+  await nextTick()
+  cardRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
 onMounted(async () => {
   const season = await rankedApi.getSeasonById(props.tournamentId)
   config.value = season.rankedConfig ?? null
+  await scrollIfAsked()
 })
+// A kept-alive tab is not mounted again when the link is followed a second time.
+watch(() => route?.hash, scrollIfAsked)
 </script>

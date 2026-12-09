@@ -67,35 +67,6 @@
           </div>
         </div>
         <div class="ml-auto shrink-0 flex items-center gap-2">
-          <ChallengeButton
-            v-if="canChallenge && player && challengeSeasonId"
-            :player="{
-              id: player.id,
-              displayName: player.displayName,
-              tournamentId: challengeSeasonId,
-            }"
-            :blockers="challengeSummary?.blockers"
-          />
-          <div v-if="canCompare" class="hidden md:block">
-            <UButton
-              color="info"
-              variant="outline"
-              :label="t('playerDetailView.compare')"
-              icon="i-fa7-solid:scale-balanced"
-              @click="goToCompare"
-              size="lg"
-            />
-          </div>
-          <div v-if="canCompare" class="md:hidden">
-            <UButton
-              color="neutral"
-              variant="soft"
-              :aria-label="t('playerDetailView.compare')"
-              icon="i-fa7-solid:scale-balanced"
-              @click="goToCompare"
-              size="lg"
-            />
-          </div>
           <div class="md:hidden">
             <UChip :show="activeFilterCount > 0" :text="activeFilterCount" color="info" size="3xl">
               <UButton
@@ -110,6 +81,34 @@
           </div>
         </div>
       </div>
+
+      <!-- What the viewer can do with this player, out of the header so the name keeps
+           its room, each action saying in one line what it is for. -->
+      <section
+        v-if="player && (canCompare || showChallenge)"
+        :aria-label="t('playerDetailView.actionsTitle', { name: player.displayName })"
+        class="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3"
+        data-test="player-actions"
+      >
+        <ActionTile
+          v-if="canCompare"
+          icon="fa-solid fa-scale-balanced"
+          icon-class="bg-info/15 text-info"
+          :title="t('playerDetailView.compareTitle', { name: player.displayName })"
+          :description="t('playerDetailView.compareDescription')"
+          :to="compareRoute"
+          data-test="player-compare"
+        />
+        <ChallengeButton
+          v-if="showChallenge && challengeSeasonId"
+          :player="{
+            id: player.id,
+            tournamentId: challengeSeasonId,
+            displayName: player.displayName,
+          }"
+          :blockers="challengeSummary?.blockers"
+        />
+      </section>
 
       <!-- On a phone the filters live in a drawer: without this the page would be scoped
            to one tournament with nothing but a dot on an icon to say so. -->
@@ -370,13 +369,6 @@
         <p>{{ t('playerDetailView.noStats') }}</p>
       </div>
     </template>
-    <!-- From a profile the challenge is a 1v1: sides of two are picked from the leaderboard. -->
-    <ChallengeDialogHost
-      v-if="canChallenge && challengeSeasonId"
-      :tournament-id="challengeSeasonId"
-      :current-user-id="appUser?.id"
-      :allow-doubles="false"
-    />
   </div>
 </template>
 
@@ -402,7 +394,7 @@ import type {
 } from '@skol-arena/shared/types/index'
 import MatchList from '@/components/MatchList.vue'
 import ChallengeButton from '@/components/challenge/ChallengeButton.vue'
-import ChallengeDialogHost from '@/components/challenge/ChallengeDialogHost.vue'
+import ActionTile from '@/components/ui/ActionTile.vue'
 import { useChallengeSummary } from '@/composables/challenge/challenge.service'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import AvatarLightbox from '@/components/avatar/AvatarLightbox.vue'
@@ -471,7 +463,7 @@ const challengeSeasonId = computed(() =>
   isOwnProfile.value ? null : (statsFilters.value.tournamentId ?? null),
 )
 const { summary: challengeSummary } = useChallengeSummary(challengeSeasonId)
-const canChallenge = computed(() => !!challengeSummary.value?.enabled)
+const showChallenge = computed(() => !!challengeSummary.value?.enabled)
 
 // Ranked tournament detection
 const isRankedTournament = computed(() => {
@@ -604,13 +596,13 @@ const canCompare = computed(
   () => !!appUser.value && appUser.value.id !== playerId.value && appUser.value.role !== 'kiosk',
 )
 
-function goToCompare() {
+const compareRoute = computed(() => {
   const query: Record<string, string> = { b: playerId.value }
   if (statsFilters.value.disciplineId) query.disciplineId = statsFilters.value.disciplineId
   if (statsFilters.value.tournamentMode) query.mode = statsFilters.value.tournamentMode
   if (statsFilters.value.tournamentId) query.tournamentId = statsFilters.value.tournamentId
-  router.push({ name: 'player-compare', query })
-}
+  return { name: 'player-compare', query }
+})
 
 // Clicking the career link is an in-page navigation — same route, different query —
 // so nothing remounts and the URL has to be followed by hand.

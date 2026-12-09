@@ -187,13 +187,6 @@
 
     <RewindLauncher v-model:open="showRewind" :season-id="tournamentId" />
 
-    <ChallengeDialogHost
-      v-if="store.canChallenge"
-      :tournament-id="tournamentId"
-      :current-user-id="store.appUser?.id"
-      :allow-doubles="(store.tournament?.maxTeamSize ?? 1) >= 2"
-    />
-
     <TournamentAnnouncementsModal
       v-if="store.canManageTournament"
       v-model:open="store.announcementsOpen"
@@ -261,9 +254,6 @@ const BadgeRevealAnimation = defineAsyncComponent(
   () => import('@/components/ranked/BadgeRevealAnimation.vue'),
 )
 const RewindLauncher = defineAsyncComponent(() => import('@/components/rewind/RewindLauncher.vue'))
-const ChallengeDialogHost = defineAsyncComponent(
-  () => import('@/components/challenge/ChallengeDialogHost.vue'),
-)
 import { useRewindService } from '@/composables/ranked/rewind.service'
 
 // Kept alive behind a match or a player page (AppWrapper's <KeepAlive>).

@@ -206,17 +206,17 @@ watch(infoVisible, async (visible) => {
   }
 })
 
+// Live first: right after a result is entered, it is the only view that moves.
 const modeOptions = computed(() => [
-  { label: t('standingsTable.official'), value: 'official' as const },
   ...(props.showProvisionalToggle
     ? [{ label: t('standingsTable.provisional'), value: 'provisional' as const }]
     : []),
+  { label: t('standingsTable.official'), value: 'official' as const },
 ])
 
 const { active: mode, setActive: setMode } = useSubTabs<StandingsMode>({
   options: modeOptions,
   queryKey: 'lbMode',
-  defaultValue: 'official',
 })
 
 // One dataset per view: on mobile both panes are mounted side by side.

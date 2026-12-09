@@ -10,4 +10,15 @@ challenge always earns you a few points.
 
 Everyone involved has to accept. Each player gets one challenge a week, sent or received.
 Find the invitations to answer, the challenges in progress and the finished ones under
-**Matches › Challenges**.
+**Matches › Challenges**, along with how many challenges you have in progress and whether
+your challenge of the week is still free.
+
+Picking the players works like entering a match: the same player list, and the same team
+split for a 2v2. Players who cannot be challenged right now are greyed out with the reason,
+and the ranking marks them with a small shield. From a challenge, **Record a match** opens
+the match form with its players already in place. A challenge's page lists the matches of
+the series as match cards, and a match that counts for a challenge links back to it.
+
+After a match that counts for a challenge, the rating animation shows the series score and
+how many wins you still need to take it. **How do challenges work?**, above the list, opens
+the full rules on the tournament's **Format** page.

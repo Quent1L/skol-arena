@@ -1,15 +1,54 @@
 <template>
   <div class="flex flex-col gap-6" data-test="challenge-list">
-    <UButton
-      v-if="canCreate"
-      class="self-end"
-      icon="i-fa7-solid:khanda"
-      color="warning"
-      variant="soft"
-      :label="t('challengeList.create')"
-      data-test="challenge-create"
-      @click="openChallenge({ tournamentId })"
-    />
+    <ULink
+      :to="{
+        name: 'tournament-tab',
+        params: { id: tournamentId, tab: 'settings' },
+        hash: '#challenge-rules',
+      }"
+      class="flex w-fit items-center gap-1.5 text-sm text-muted hover:text-highlighted"
+      data-test="challenge-how-it-works"
+    >
+      <i class="fa fa-circle-question" aria-hidden="true" />
+      {{ t('challengeList.howItWorks') }}
+    </ULink>
+
+    <div
+      v-if="summary?.quota || canCreate"
+      class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <p v-if="summary?.quota" class="text-sm text-muted" data-test="challenge-quota">
+        {{
+          t('challengeList.active', { count: summary.quota.active, max: summary.quota.maxActive })
+        }}
+        ·
+        {{
+          t('challengeList.weekly', {
+            state: t(
+              summary.quota.weeklyUsed >= summary.quota.weeklyMax
+                ? 'challengeList.weeklyUsed'
+                : 'challengeList.weeklyFree',
+            ),
+          })
+        }}
+      </p>
+      <div v-if="canCreate" class="flex flex-col items-stretch gap-1 sm:items-end">
+        <UButton
+          icon="i-fa7-solid:khanda"
+          size="lg"
+          :label="t('challengeList.create')"
+          :disabled="!!blockedLabel"
+          :to="
+            blockedLabel ? undefined : { name: 'create-challenge', params: { id: tournamentId } }
+          "
+          class="justify-center"
+          data-test="challenge-create"
+        />
+        <span v-if="blockedLabel" class="text-xs text-muted" data-test="challenge-create-blocked">
+          {{ blockedLabel }}
+        </span>
+      </div>
+    </div>
 
     <section v-if="toAnswer.length > 0" data-test="challenges-to-answer">
       <h3 class="mb-2 text-sm font-semibold text-highlighted">{{ t('challengeList.toAnswer') }}</h3>
@@ -67,12 +106,11 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { ClientChallenge } from '@skol-arena/shared/types/index'
+import type { ChallengeSummary, ClientChallenge } from '@skol-arena/shared/types/index'
 import { challengeApi } from '@/composables/challenge/challenge.api'
 import { onChallengesUpdated, useChallengeActions } from '@/composables/challenge/challenge.service'
-import { useChallengeDialog } from '@/composables/challenge/useChallengeDialog'
 import ChallengeCard from './ChallengeCard.vue'
 
 const PAGE = 20
@@ -81,10 +119,15 @@ const props = defineProps<{
   tournamentId: string
   /** The viewer can send challenges: offer one without going through a profile. */
   canCreate?: boolean
+  /** The viewer's counters, and what keeps them from sending a challenge now. */
+  summary?: ChallengeSummary | null
 }>()
 
 const { t } = useI18n()
-const { openChallenge } = useChallengeDialog()
+const blockedLabel = computed(() => {
+  const first = props.summary?.blockers[0]
+  return first ? t(`challengeBlocker.${first}`) : null
+})
 const { busy, act } = useChallengeActions()
 
 const toAnswer = ref<ClientChallenge[]>([])

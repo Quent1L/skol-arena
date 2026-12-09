@@ -130,19 +130,14 @@
                   </div>
                 </div>
 
-                <ChallengeButton
-                  v-if="
-                    props.canChallenge &&
-                    props.tournamentId &&
-                    player.player &&
-                    player.player.id !== props.currentUserId
-                  "
-                  compact
-                  :player="{
-                    id: player.player.id,
-                    displayName: player.player.displayName,
-                    tournamentId: props.tournamentId,
-                  }"
+                <UIcon
+                  v-if="challengeBlockerOf(player)"
+                  name="i-fa7-solid:shield-halved"
+                  class="size-3.5 shrink-0 text-muted"
+                  :title="t(`challengeBlocker.${challengeBlockerOf(player)}`)"
+                  :aria-label="t(`challengeBlocker.${challengeBlockerOf(player)}`)"
+                  role="img"
+                  data-test="challenge-unavailable"
                 />
 
                 <!-- LP / MMR + streak. Streaks describe the player's state right now, so
@@ -193,6 +188,7 @@ import { RouterLink } from 'vue-router'
 import { playerLink } from '@/utils/player-link'
 import { assignCompetitionRanks } from '@/utils/competition-rank'
 import type {
+  ChallengeBlocker,
   ClientPlayerMmr,
   ClientSeasonMmrPlayer,
   ClientRankTier,
@@ -208,7 +204,6 @@ import { useServerLabels } from '@/i18n/serverLabels'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import PlacementPlayersList from '@/components/ranked/PlacementPlayersList.vue'
 import InactivePlayersList from '@/components/ranked/InactivePlayersList.vue'
-import ChallengeButton from '@/components/challenge/ChallengeButton.vue'
 import { REORDER } from '@/components/ui/motion-presets'
 import RecentFormBadges from '@/components/player/RecentFormBadges.vue'
 import {
@@ -232,9 +227,16 @@ const props = defineProps<{
   isRecalculating?: boolean
   /** Matches needed to be ranked. 0 disables the placement section entirely. */
   placementMatches?: number
-  /** Show a "Challenge" button on the other players' rows. */
-  canChallenge?: boolean
+  /** Set when the season has challenges: who cannot be challenged right now, and why. */
+  challengeBlockers?: Record<string, ChallengeBlocker[]>
 }>()
+
+/** Placement has its own section: only the limits a ranked player can hit are flagged. */
+const ROW_BLOCKERS: ChallengeBlocker[] = ['too_many_active', 'quota_used']
+function challengeBlockerOf(player: ClientPlayerMmr): ChallengeBlocker | undefined {
+  const blockers = player.player ? props.challengeBlockers?.[player.player.id] : undefined
+  return ROW_BLOCKERS.find((b) => blockers?.includes(b))
+}
 
 const layoutGroupId = useId()
 const isSeasonMode = computed(() => props.metric !== 'current')

@@ -4,6 +4,7 @@ import { Hono } from "hono";
 
 const service = {
   getSummary: mock(async (): Promise<any> => ({ enabled: true })),
+  getAvailability: mock(async (): Promise<any> => ({ players: [] })),
   getEligibility: mock(async (): Promise<any> => ({ blockers: [], terms: [], defaultStake: 40 })),
   list: mock(async (): Promise<any> => ({ data: [], hasMore: false })),
   create: mock(async (): Promise<any> => ({ id: "c1" })),
@@ -42,12 +43,19 @@ beforeEach(() => Object.values(service).forEach((fn) => fn.mockClear()));
 describe("challenge routes", () => {
   it("are closed to anonymous callers", async () => {
     expect((await app.request(`/tournaments/${T}/challenges/summary`)).status).toBe(401);
+    expect((await app.request(`/tournaments/${T}/challenges/availability`)).status).toBe(401);
     expect((await app.request(`/challenges/${C}/accept`, { method: "POST" })).status).toBe(401);
   });
 
   it("refuses an id that is not a uuid before reaching the service", async () => {
     expect((await post("/challenges/not-a-uuid/accept")).status).toBe(400);
     expect(service.accept).not.toHaveBeenCalled();
+  });
+
+  it("asks the service for the season's availability with the caller", async () => {
+    const res = await app.request(`/tournaments/${T}/challenges/availability`, { headers: authed });
+    expect(res.status).toBe(200);
+    expect(service.getAvailability).toHaveBeenCalledWith(T, "me");
   });
 
   it("splits the opponents of an eligibility check", async () => {

@@ -7,6 +7,7 @@ import * as schema from "../../../db/schema";
 const testDb: PgliteDatabase<typeof schema> = await createTestDatabase();
 
 import { mmrCalculationService } from "../../mmr-calculation.service";
+import { challengeRepository } from "../../../repository/challenge.repository";
 import {
   appUsers,
   challengeParticipants,
@@ -153,6 +154,20 @@ describe("Challenges in the MMR replay (integration)", () => {
     const { ann: a, bob: b } = await mmrs();
     expect(a + b).toBe(2000);
     expect(await cache()).toMatchObject({ winsA: 2, winsB: 1, winnerSide: "A", deciderMatchId: decider, stakeA: 20 });
+
+    // What the MMR animation shows under each match: the series score once it was played.
+    const annSeries = await challengeRepository.getSeriesSnapshots(matchIds, ann);
+    expect(matchIds.map((id) => [annSeries.get(id)!.myWins, annSeries.get(id)!.opponentWins])).toEqual([
+      [1, 0],
+      [1, 1],
+      [2, 1],
+    ]);
+    expect((await challengeRepository.getSeriesSnapshots([decider], bob)).get(decider)).toMatchObject({
+      myWins: 1,
+      opponentWins: 2,
+      winsToDecide: 2,
+      format: "bo3",
+    });
 
     // Both players hear the series is over, once: a replay that settles nothing new is silent.
     const completed = async () =>

@@ -100,6 +100,11 @@
                 :challenge-delta="event.challengeDelta"
                 :shield-delta="event.shieldDelta"
               />
+              <ChallengeSeriesProgress
+                v-if="event.challenge"
+                class="items-start!"
+                :series="event.challenge"
+              />
               <div v-if="event.reason === 'recalculated'" class="text-sky-400 text-xs shrink-0">
                 <i class="fa-solid fa-rotate"></i> {{ t('mmrRecapCard.recalculated') }}
               </div>
@@ -149,6 +154,7 @@ import type { MmrAnimationEventResponse, ClientRankTier } from '@skol-arena/shar
 import PlayerAvatarStack from '@/components/PlayerAvatarStack.vue'
 import MmrProgressBar from '@/components/ranked/MmrProgressBar.vue'
 import ChallengeDeltaLines from '@/components/ranked/ChallengeDeltaLines.vue'
+import ChallengeSeriesProgress from '@/components/ranked/ChallengeSeriesProgress.vue'
 import { buildMmrBarSegments, type MmrBarSegment } from '@/composables/ranked/mmr-progress'
 import { useMmrBarPlayback, MMR_RECAP_TIMING } from '@/composables/ranked/useMmrBarPlayback'
 import { useCountUp } from '@/composables/ui/useCountUp'

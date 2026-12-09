@@ -11,6 +11,7 @@
         v-if="showChallenges"
         :tournament-id="store.tournamentId"
         :can-create="store.canChallenge"
+        :summary="store.challengeSummary"
       />
       <MatchList
         v-else

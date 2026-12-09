@@ -13,6 +13,21 @@ export const CHALLENGE_FORMATS: readonly ChallengeFormat[] = ["bo1", "bo3", "bo5
 /** Wins a side needs to decide the series. */
 export const WINS_TO_DECIDE: Record<ChallengeFormat, number> = { bo1: 1, bo3: 2, bo5: 3 };
 
+/**
+ * Where a challenge series stood once a given match was played, seen from one player:
+ * what the MMR animation shows under a match that counts for a challenge.
+ */
+export const challengeSeriesSnapshotSchema = z
+  .object({
+    challengeId: z.string(),
+    format: challengeFormatSchema,
+    myWins: z.number().int(),
+    opponentWins: z.number().int(),
+    winsToDecide: z.number().int(),
+  })
+  .meta({ id: "ChallengeSeriesSnapshot" });
+export type ChallengeSeriesSnapshot = z.infer<typeof challengeSeriesSnapshotSchema>;
+
 /** Challenges accepted per player per calendar week (Monday 00:00, app timezone). */
 export const CHALLENGE_WEEKLY_QUOTA = 1;
 
@@ -244,6 +259,25 @@ export const challengeSummarySchema = z
     toAnswerCount: z.number().int(),
     /** What stops me from sending a challenge right now, whoever the opponent. */
     blockers: z.array(challengeBlockerSchema),
+    /** My counters against the season's limits; null when challenges are off. */
+    quota: z
+      .object({
+        /** Challenges accepted this week, against the weekly quota. */
+        weeklyUsed: z.number().int(),
+        weeklyMax: z.number().int(),
+        /** Challenges in progress, against the season's cap. */
+        active: z.number().int(),
+        maxActive: z.number().int(),
+      })
+      .nullable(),
   })
   .meta({ id: "ChallengeSummary" });
 export type ChallengeSummary = z.infer<typeof challengeSummarySchema>;
+
+/** Every participant a new challenge cannot include right now, and why. */
+export const challengeAvailabilitySchema = z
+  .object({
+    players: z.array(z.object({ id: z.string(), blockers: z.array(challengeBlockerSchema).min(1) })),
+  })
+  .meta({ id: "ChallengeAvailability" });
+export type ChallengeAvailability = z.infer<typeof challengeAvailabilitySchema>;

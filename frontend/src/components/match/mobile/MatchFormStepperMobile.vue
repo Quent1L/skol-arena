@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col h-screen bg-slate-50 dark:bg-slate-900">
+  <div class="flex flex-col h-dvh bg-slate-50 dark:bg-slate-900">
     <!-- Sticky header -->
     <div
       class="sticky top-0 z-10 bg-white dark:bg-slate-800 border-b dark:border-slate-700 px-4 py-3 flex items-center shadow-sm"
@@ -149,7 +149,7 @@
 
     <!-- Fixed full-width bottom action bar -->
     <div
-      class="fixed bottom-0 left-0 right-0 px-4 py-3 bg-white dark:bg-slate-800 border-t dark:border-slate-700"
+      class="fixed bottom-0 left-0 right-0 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] bg-white dark:bg-slate-800 border-t dark:border-slate-700"
     >
       <!-- Steps before result -->
       <template v-if="activeStep !== 'result'">

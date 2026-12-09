@@ -46,10 +46,9 @@ describe('ChallengeRulesCard', () => {
     expect(wrapper.text()).toContain('challengeRulesCard.daysAfter {"n":14}')
   })
 
+  // Always shown, nothing to unfold: the Format page is where players read the rules.
   it("works the spec's example out at the default stake: Bo3, 40, 85 % over the series, 6/34", async () => {
     const wrapper = await mountCard()
-    await wrapper.find('button').trigger('click')
-    await flushPromises()
     expect(wrapper.find('[data-test="challenge-rules-example"]').text()).toContain(
       '{"format":"Bo3","stake":40,"odds":85,"favWin":6,"favLose":34}',
     )

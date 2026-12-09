@@ -13,7 +13,7 @@
         v-if="!isMobile"
         v-model="pickedPlayer"
         v-model:search-term="searchQuery"
-        :items="filteredPlayers"
+        :items="menuItems"
         label-key="displayName"
         ignore-filter
         open-on-click
@@ -48,6 +48,7 @@
           <PlayerAvatar :name="getPlayerName(playerId)" :player-id="playerId" size="sm" />
           <span class="text-sm truncate flex-1 ml-2">{{ getPlayerName(playerId) }}</span>
           <UButton
+            v-if="!lockedIds?.includes(playerId)"
             color="error"
             variant="link"
             icon="i-fa7-solid:xmark"
@@ -97,8 +98,9 @@
     <PlayerPickerDialog
       v-model:visible="pickerVisible"
       :title="t('participantsStep.pickerTitle')"
-      :players="allPlayers"
+      :players="pickablePlayers"
       :selected-ids="allPlayerIdsModel"
+      :disabled-reasons="disabledReasons"
       @update:selected-ids="allPlayerIdsModel = $event"
     />
   </div>
@@ -131,6 +133,10 @@ interface Props {
   maxTeamSize?: number
   /** Most sides a match may oppose: an N-way competition takes more players. */
   maxSides?: number
+  /** Selected and not removable, e.g. the challenger. */
+  lockedIds?: string[]
+  /** Players that cannot be picked, with the reason shown next to them. */
+  disabledReasons?: Record<string, string>
 }
 
 interface Emits {
@@ -186,8 +192,23 @@ const filteredPlayers = computed(() =>
   ),
 )
 
+const pickablePlayers = computed(() =>
+  allPlayers.value.filter((p) => !props.lockedIds?.includes(p.id)),
+)
+
+const menuItems = computed(() =>
+  filteredPlayers.value.map((p) => {
+    const reason = props.disabledReasons?.[p.id]
+    return reason ? { ...p, description: reason, disabled: true } : p
+  }),
+)
+
 function addPlayer(player: Player | undefined) {
-  if (player && !allPlayerIdsModel.value.includes(player.id)) {
+  if (
+    player &&
+    !props.disabledReasons?.[player.id] &&
+    !allPlayerIdsModel.value.includes(player.id)
+  ) {
     allPlayerIdsModel.value = [...allPlayerIdsModel.value, player.id]
   }
   // After the menu has written its own label into the input.

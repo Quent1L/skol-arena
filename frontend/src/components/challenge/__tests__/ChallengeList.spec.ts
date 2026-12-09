@@ -1,9 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { flushPromises } from '@vue/test-utils'
-import type { ChallengeListQuery } from '@skol-arena/shared/types/index'
+import { flushPromises, RouterLinkStub } from '@vue/test-utils'
+import type { ChallengeListQuery, ChallengeSummary } from '@skol-arena/shared/types/index'
 import { mountWithUi } from '@/test-support/mount'
 import { makeChallenge, makeParticipant } from '@/test-support/challenge-factory'
-import { useChallengeDialog } from '@/composables/challenge/useChallengeDialog'
 import ChallengeList from '../ChallengeList.vue'
 
 vi.mock('vue-i18n', () => ({
@@ -44,11 +43,20 @@ function serve(pages: Partial<Record<ChallengeListQuery['section'], unknown[]>>,
   }))
 }
 
-async function mountList(canCreate = false) {
-  const wrapper = mountWithUi(ChallengeList, { props: { tournamentId: 't1', canCreate } })
+async function mountList(canCreate = false, summary: ChallengeSummary | null = null) {
+  const wrapper = mountWithUi(ChallengeList, { props: { tournamentId: 't1', canCreate, summary } })
   await flushPromises()
   return wrapper
 }
+
+const linkTo = (wrapper: Awaited<ReturnType<typeof mountList>>, test: string) =>
+  wrapper
+    .findAllComponents(RouterLinkStub)
+    .find(
+      (link) =>
+        link.find(`[data-test="${test}"]`).exists() || link.attributes('data-test') === test,
+    )
+    ?.props('to')
 
 const cardCount = (wrapper: Awaited<ReturnType<typeof mountList>>, section: string) =>
   wrapper.find(`[data-test="challenges-${section}"]`).findAll('[data-test="challenge-footer"]')
@@ -108,12 +116,37 @@ describe('ChallengeList', () => {
     expect(list).toHaveBeenCalledTimes(3)
   })
 
-  it('opens the challenge dialog without an opponent, only for who can challenge', async () => {
+  it('leads to the challenge form, only for who can challenge', async () => {
     serve({})
     expect((await mountList()).find('[data-test="challenge-create"]').exists()).toBe(false)
     const wrapper = await mountList(true)
-    await wrapper.find('[data-test="challenge-create"]').trigger('click')
-    expect(useChallengeDialog().target.value).toEqual({ tournamentId: 't1' })
-    useChallengeDialog().closeChallenge()
+    expect(linkTo(wrapper, 'challenge-create')).toEqual({
+      name: 'create-challenge',
+      params: { id: 't1' },
+    })
+  })
+
+  it('shows my quota, and why I cannot challenge when something blocks me', async () => {
+    serve({})
+    const wrapper = await mountList(true, {
+      enabled: true,
+      toAnswerCount: 0,
+      blockers: ['quota_used'],
+      quota: { weeklyUsed: 1, weeklyMax: 1, active: 1, maxActive: 2 },
+    })
+    expect(wrapper.find('[data-test="challenge-quota"]').text()).toContain('challengeList.active')
+    expect(wrapper.find('[data-test="challenge-create-blocked"]').text()).toBe(
+      'challengeBlocker.quota_used',
+    )
+    expect(linkTo(wrapper, 'challenge-create')).toBeUndefined()
+  })
+
+  it('links to the challenge rules on the Format page', async () => {
+    serve({})
+    expect(linkTo(await mountList(), 'challenge-how-it-works')).toEqual({
+      name: 'tournament-tab',
+      params: { id: 't1', tab: 'settings' },
+      hash: '#challenge-rules',
+    })
   })
 })

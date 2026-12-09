@@ -64,6 +64,21 @@
         </div>
       </SurfacePanel>
 
+      <!-- First thing under the score: playing the series is what this page is for. -->
+      <UButton
+        v-if="canRecordMatch"
+        size="xl"
+        block
+        icon="i-fa7-solid:plus"
+        :label="t('challengeDetailView.recordMatch')"
+        :to="{
+          name: 'create-match',
+          params: { tournamentId },
+          query: { challengeId: challenge.id },
+        }"
+        data-test="challenge-record-match"
+      />
+
       <!-- Meta strip -->
       <SurfacePanel>
         <div class="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
@@ -78,7 +93,9 @@
           </div>
         </div>
         <p v-if="challenge.message" class="mt-4 text-sm text-toned">« {{ challenge.message }} »</p>
-        <p class="mt-4 text-xs text-muted">{{ t('challengeDetailView.matchesCountNormally') }}</p>
+        <p class="mt-4 text-xs text-muted">
+          {{ t('challengeDetailView.matchesCountNormally', { n: challenge.shieldMinGain }) }}
+        </p>
       </SurfacePanel>
 
       <SurfacePanel>
@@ -113,43 +130,29 @@
         </ul>
       </SurfacePanel>
 
-      <SurfacePanel v-if="challenge.matches.length > 0">
-        <template #header>
-          <SectionHeader
-            icon="fa fa-list-ol"
-            :title="t('challengeDetailView.series')"
-            :count="challenge.matches.length"
-          />
-        </template>
-        <ul class="flex flex-col gap-2">
-          <li v-for="m in challenge.matches" :key="m.id">
-            <RouterLink
-              :to="`/matches/${m.id}`"
-              class="flex justify-between gap-2 text-sm tabular-nums hover:underline"
+      <section v-if="matchCards.length > 0" data-test="challenge-matches">
+        <SectionHeader
+          class="mb-2"
+          icon="fa fa-list-ol"
+          :title="t('challengeDetailView.series')"
+          :count="matchCards.length"
+        />
+        <!-- The same cards as the match list; only the series' own verdict is added. -->
+        <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div v-for="m in matchCards" :key="m.id" class="flex flex-col gap-1">
+            <MatchCard :entry="m" />
+            <span
+              v-if="notCounted.has(m.id)"
+              class="px-1 text-xs text-muted"
+              data-test="challenge-match-not-counted"
             >
-              <span :class="m.status === 'cancelled' ? 'text-muted line-through' : ''">
-                {{ formatDay(m.playedAt) }}
-              </span>
-              <span>{{ matchOutcome(m) }}</span>
-            </RouterLink>
-          </li>
-        </ul>
-      </SurfacePanel>
+              {{ t('challengeDetailView.matchNotCounted') }}
+            </span>
+          </div>
+        </div>
+      </section>
 
       <div class="flex flex-col gap-2 sm:flex-row">
-        <UButton
-          v-if="canRecordMatch"
-          size="lg"
-          block
-          icon="i-fa7-solid:plus"
-          :label="t('challengeDetailView.recordMatch')"
-          :to="{
-            name: 'create-match',
-            params: { tournamentId },
-            query: { challengeId: challenge.id },
-          }"
-          data-test="challenge-record-match"
-        />
         <template v-if="awaitsMe">
           <UButton
             size="lg"
@@ -171,7 +174,7 @@
         <SlideConfirm
           v-if="canWithdraw"
           :label="t('challengeDetailView.slideToWithdraw')"
-          color="warning"
+          color="error"
           :disabled="busy"
           :on-confirm="withdraw"
           class="sm:flex-1"
@@ -195,8 +198,14 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import type { ChallengeDetail, ChallengeParticipant } from '@skol-arena/shared/types/index'
+import type {
+  ChallengeDetail,
+  ChallengeParticipant,
+  ClientMatchCard,
+} from '@skol-arena/shared/types/index'
 import { challengeApi } from '@/composables/challenge/challenge.api'
+import { matchApi } from '@/composables/match/match.api'
+import MatchCard from '@/components/match/MatchCard.vue'
 import { onChallengesUpdated, useChallengeActions } from '@/composables/challenge/challenge.service'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useAuth } from '@/composables/useAuth'
@@ -221,11 +230,19 @@ const { isMobile } = useViewport()
 
 const tournamentId = computed(() => route.params.id as string)
 const challenge = ref<ChallengeDetail | null>(null)
+const matchCards = ref<ClientMatchCard[]>([])
 const loading = ref(true)
 
 async function load() {
+  const challengeId = route.params.challengeId as string
   try {
-    challenge.value = await challengeApi.get(route.params.challengeId as string)
+    const [detail, cards] = await Promise.all([
+      challengeApi.get(challengeId),
+      // A Bo5 plus its cancelled or late matches: far below one page.
+      matchApi.list({ challengeId, limit: 50 }),
+    ])
+    challenge.value = detail
+    matchCards.value = cards.data
   } finally {
     loading.value = false
   }
@@ -258,11 +275,6 @@ const metaItems = computed(() => {
       label: t('challengeDetailView.odds'),
       value: oddsLabel.value,
       test: 'challenge-odds',
-    },
-    {
-      label: t('challengeDetailView.shield'),
-      value: t('challengeDetailView.shieldValue', { n: c.shieldMinGain }),
-      test: 'challenge-shield',
     },
   ]
   if (dueDate.value)
@@ -337,15 +349,15 @@ function countsForSeries(m: ChallengeDetail['matches'][number]): boolean {
   )
 }
 
-function matchOutcome(m: ChallengeDetail['matches'][number]): string {
-  if (m.status === 'cancelled') return t('challengeDetailView.matchCancelled')
-  if (m.status !== 'finalized' || !m.winnerSide) return t('challengeDetailView.matchPending')
-  if (!countsForSeries(m)) return t('challengeDetailView.matchNotCounted')
-  const winners = challenge.value!.participants.filter((p) => p.side === m.winnerSide)
-  return t('challengeDetailView.matchWonBy', {
-    names: winners.map((p) => p.displayName).join(' / '),
-  })
-}
+/** Finalized matches outside the window or past the decider: the series ignored them. */
+const notCounted = computed(
+  () =>
+    new Set(
+      (challenge.value?.matches ?? [])
+        .filter((m) => m.status === 'finalized' && !countsForSeries(m))
+        .map((m) => m.id),
+    ),
+)
 
 async function run(action: 'accept' | 'decline' | 'withdraw' | 'cancel') {
   const updated = await act(challenge.value!, action)

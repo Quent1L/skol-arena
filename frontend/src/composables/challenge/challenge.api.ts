@@ -1,5 +1,6 @@
 import http from '@/config/ApiConfig'
 import type {
+  ChallengeAvailability,
   ChallengeDetail,
   ChallengeEligibility,
   ChallengeListQuery,
@@ -15,6 +16,13 @@ export const challengeApi = {
   async summary(tournamentId: string): Promise<ChallengeSummary> {
     return (
       await http.get<ChallengeSummary>(`${BASE_URL}/tournaments/${tournamentId}/challenges/summary`)
+    ).data
+  },
+  async availability(tournamentId: string): Promise<ChallengeAvailability> {
+    return (
+      await http.get<ChallengeAvailability>(
+        `${BASE_URL}/tournaments/${tournamentId}/challenges/availability`,
+      )
     ).data
   },
   async eligibility(

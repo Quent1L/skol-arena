@@ -397,17 +397,17 @@
     "pending_sent": "Un défi envoyé attend déjà une réponse"
   },
   "challengeButton": {
-    "label": "Défier"
+    "title": "Défier {name}",
+    "description": "Une série avec des points de MMR en jeu, en plus des matchs"
   },
   "challengeCard": {
     "header": "Défi · {format} · mise {stake}",
-    "pendingBadge": "En attente",
     "footer": {
-      "pending": "En attente · {answered}/{total} réponses · expire dans {left}",
-      "active": "{score} · reste {left}",
-      "completed": "Terminé {score} · {date}",
-      "expired": "Expiré {score} · sans enjeu",
-      "awaitingResult": "{score} · échéance passée, un match attend sa validation"
+      "pending": "{answered}/{total} réponses · expire dans {left}",
+      "active": "reste {left}",
+      "completed": "{date}",
+      "expired": "sans enjeu",
+      "awaitingResult": "un match attend sa validation"
     },
     "left": {
       "days": "{n} j",
@@ -436,10 +436,8 @@
   "challengeDetailView": {
     "back": "Défis",
     "odds": "Tes chances",
-    "shield": "Bouclier",
-    "shieldValue": "Gagner rapporte au moins {n} points",
     "shieldApplied": "Bouclier appliqué",
-    "matchesCountNormally": "Chaque match de la série compte aussi normalement.",
+    "matchesCountNormally": "Chaque match de la série compte aussi normalement. Gagner le défi rapporte toujours au moins {n} points, même si les matchs en ont coûté au gagnant.",
     "participants": "Participants",
     "challenger": "challenger",
     "acceptFor": "Accepter pour lui",
@@ -452,9 +450,6 @@
       "accepted": "Accepté",
       "declined": "Refusé"
     },
-    "matchCancelled": "Annulé",
-    "matchPending": "En attente de validation",
-    "matchWonBy": "Gagné par {names}",
     "confirm": {
       "cancel": {
         "title": "Annuler le défi ?",
@@ -486,7 +481,12 @@
     "noOngoing": "Aucun défi en cours.",
     "noFinished": "Aucun défi terminé pour l'instant.",
     "loadMore": "Voir plus",
-    "create": "Lancer un défi"
+    "create": "Lancer un défi",
+    "active": "Défis en cours : {count}/{max}",
+    "weekly": "Défi de la semaine : {state}",
+    "weeklyFree": "disponible",
+    "weeklyUsed": "utilisé",
+    "howItWorks": "Comment fonctionnent les défis ?"
   },
   "challengeRulesCard": {
     "title": "Défis",
@@ -503,10 +503,16 @@
     "daysAfter": "{n} jours après acceptation",
     "points": "Points",
     "pointsValue": "Chaque match compte normalement. La mise est répartie selon les chances de chaque camp. Gagner un défi rapporte toujours au moins {n} points.",
-    "learnMore": "En savoir plus",
     "explainSplit": "La mise n'est pas fixe : celui qui a le plus de chances de gagner la série gagne peu et risque beaucoup, l'outsider l'inverse. En moyenne, personne n'y gagne.",
     "example": "Exemple : en {format} avec une mise de {stake}, un favori à {odds} % de chances gagne {favWin} s'il remporte le défi et perd {favLose} s'il le perd. L'outsider, lui, gagne {favLose} ou perd {favWin}.",
     "explainShield": "Bouclier : si les matchs de la série ont coûté des points au gagnant, il finit quand même à +{n}, la différence est prise au camp perdant."
+  },
+  "challengeSeriesProgress": {
+    "title": "Défi {format}",
+    "score": "Série : {mine} victoire(s) pour toi, {theirs} pour l'adversaire",
+    "won": "Défi remporté !",
+    "lost": "Défi perdu",
+    "toGo": "Encore {n} victoire pour remporter le défi | Encore {n} victoires pour remporter le défi"
   },
   "challengeStatus": {
     "pending": "En attente",
@@ -632,10 +638,15 @@
     "weekdayTuesday": "Mardi",
     "weekdayWednesday": "Mercredi"
   },
-  "createChallengeModal": {
+  "createChallengeView": {
+    "newTitle": "Nouveau défi",
     "title": "Défier {name}",
-    "partner": "Ton partenaire",
-    "secondOpponent": "Second adversaire",
+    "stepPlayers": "Joueurs",
+    "stepComposition": "Équipes",
+    "stepTerms": "Conditions",
+    "playersHint1v1": "Choisis ton adversaire.",
+    "playersHint": "1 adversaire pour un 1v1, ou 3 joueurs pour un 2v2 (ton partenaire et 2 adversaires).",
+    "unevenSides": "Un défi se joue en 1v1 ou en 2v2 : choisis 1 ou 3 autres joueurs.",
     "format": "Format",
     "stake": "Mise",
     "ifYouWin": "Si tu gagnes :",
@@ -643,8 +654,9 @@
     "plusMatches": "En plus des points habituels de chaque match.",
     "message": "Message (facultatif)",
     "send": "Envoyer le défi",
-    "newTitle": "Nouveau défi",
-    "opponent": "Adversaire"
+    "next": "Suivant",
+    "previous": "Précédent",
+    "loadError": "Impossible de charger le formulaire de défi."
   },
   "createMatchView": {
     "errorSummary": "Erreur",
@@ -982,7 +994,8 @@
     "unknownPlayer": "Joueur inconnu",
     "winner": "Vainqueur",
     "restoreMatch": "Restaurer le match",
-    "restoreConfirmation": "Le match redevient validé : les points, le MMR et les classements sont recalculés comme s'il n'avait jamais été annulé."
+    "restoreConfirmation": "Le match redevient validé : les points, le MMR et les classements sont recalculés comme s'il n'avait jamais été annulé.",
+    "seeChallenge": "Voir le défi"
   },
   "matchesSubTabs": {
     "matches": "Matchs",
@@ -1448,7 +1461,6 @@
     "back": "Retour",
     "bracket": "Bracket",
     "championship": "Championnat",
-    "compare": "Se comparer",
     "discipline": "Discipline",
     "drawsShort": "N",
     "filters": "Filtres",
@@ -1467,7 +1479,10 @@
     "wdLabel": "V / D",
     "winrate": "Winrate",
     "winsShort": "V",
-    "wldLabel": "V / N / D"
+    "wldLabel": "V / N / D",
+    "actionsTitle": "Actions avec {name}",
+    "compareTitle": "Te comparer à {name}",
+    "compareDescription": "Vos stats côte à côte et vos face-à-face"
   },
   "playerMmrProfile": {
     "allMatches": "Tout",
@@ -1587,7 +1602,7 @@
     "modeLabel": "Type d'affichage",
     "modeOfficial": "Officiel",
     "modePeak": "Peak",
-    "modeProvisional": "Provisoire (Live)",
+    "modeProvisional": "Live",
     "noTiers": "Aucun rang configuré pour cette saison",
     "placementProgress": "{played}/{total} matchs de placement",
     "placementSection": "En placement",
@@ -1892,7 +1907,8 @@
     "adminAnnouncements": "Annonces",
     "adminAnnouncementsBreadcrumb": "Annonces",
     "fairPlayAdmin": "Fair-play",
-    "challengeDetail": "Défi"
+    "challengeDetail": "Défi",
+    "createChallenge": "Nouveau défi"
   },
   "rulesContent": {
     "noRules": "Aucun règlement disponible."
@@ -2249,9 +2265,9 @@
     "officialHint": "Seuls les matchs validés comptent.",
     "official": "Officiel",
     "officialDesc": "uniquement les matchs validés",
-    "officialVsProvisional": "Classement officiel vs provisoire",
+    "officialVsProvisional": "Classement officiel vs live",
     "pointsAwarded": "Points attribués",
-    "provisional": "Provisoire",
+    "provisional": "Live",
     "provisionalHint": "Compte aussi les résultats en attente de validation.",
     "provisionalDesc": "matchs validés + matchs en attente de validation",
     "ptPerResult": "pt/rés.",

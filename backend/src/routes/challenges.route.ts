@@ -1,4 +1,5 @@
 import {
+  challengeAvailabilitySchema,
   challengeDetailSchema,
   challengeEligibilityQuerySchema,
   challengeEligibilitySchema,
@@ -38,6 +39,19 @@ challenges.get(
     success: { description: "Summary", schema: challengeSummarySchema },
   }),
   async (c) => c.json(await challengeService.getSummary(c.req.param("id")!, c.get("appUserId"))),
+);
+
+challenges.get(
+  "/tournaments/:id/challenges/availability",
+  requireAuth,
+  idParam,
+  describe({
+    tags: TAGS,
+    summary: "Participants who cannot be in a new challenge right now, and why",
+    auth: true,
+    success: { description: "Blocked participants", schema: challengeAvailabilitySchema },
+  }),
+  async (c) => c.json(await challengeService.getAvailability(c.req.param("id")!, c.get("appUserId"))),
 );
 
 challenges.get(

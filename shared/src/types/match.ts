@@ -807,6 +807,8 @@ export interface ClientMatchDetail {
 export const listMatchCardsQuerySchema = z.object({
   tournamentId: z.uuid().optional(),
   playerIds: z.string().optional(),
+  /** Only the matches linked to this challenge series. */
+  challengeId: z.uuid().optional(),
   status: matchStatusSchema.optional(),
   bracketMode: z
     .enum(["true", "false"])

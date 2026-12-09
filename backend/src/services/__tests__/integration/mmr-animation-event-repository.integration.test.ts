@@ -96,7 +96,7 @@ describe("mmrAnimationEventRepository (integration)", () => {
     expect(context(matchA).teammates).toHaveLength(1);
     expect(context(matchB).opponents.map((p) => p.id)).toEqual([bob]);
     const empty = await repo.getMatchContext(ann, []);
-    expect(empty("x")).toEqual({ opponents: [], teammates: [], playedAt: undefined });
+    expect(empty("x")).toEqual({ opponents: [], teammates: [], playedAt: undefined, challenge: undefined });
   });
 
   it("reads official deltas for one player and for many", async () => {

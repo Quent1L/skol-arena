@@ -11,6 +11,7 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    ActionTile: typeof import('./src/components/ui/ActionTile.vue')['default']
     AdminPageHeader: typeof import('./src/components/admin/AdminPageHeader.vue')['default']
     AdminTable: typeof import('./src/components/admin/AdminTable.vue')['default']
     AdminTableCell: typeof import('./src/components/admin/AdminTableCell.vue')['default']
@@ -45,11 +46,12 @@ declare module 'vue' {
     ChallengeCard: typeof import('./src/components/challenge/ChallengeCard.vue')['default']
     ChallengeConfigSection: typeof import('./src/components/forms/sections/ChallengeConfigSection.vue')['default']
     ChallengeDeltaLines: typeof import('./src/components/ranked/ChallengeDeltaLines.vue')['default']
-    ChallengeDialogHost: typeof import('./src/components/challenge/ChallengeDialogHost.vue')['default']
     ChallengeLinkCheckbox: typeof import('./src/components/challenge/ChallengeLinkCheckbox.vue')['default']
     ChallengeList: typeof import('./src/components/challenge/ChallengeList.vue')['default']
     ChallengeRulesCard: typeof import('./src/components/challenge/ChallengeRulesCard.vue')['default']
+    ChallengeSeriesProgress: typeof import('./src/components/ranked/ChallengeSeriesProgress.vue')['default']
     ChallengeSideColumn: typeof import('./src/components/challenge/ChallengeSideColumn.vue')['default']
+    ChallengeTermsStep: typeof import('./src/components/challenge/ChallengeTermsStep.vue')['default']
     CompositionStep: typeof import('./src/components/match/steps/CompositionStep.vue')['default']
     ConclusionCard: typeof import('./src/components/rewind/cards/ConclusionCard.vue')['default']
     ConditionBuilder: typeof import('./src/components/rules/ConditionBuilder.vue')['default']
@@ -58,7 +60,6 @@ declare module 'vue' {
     ConditionPalette: typeof import('./src/components/rules/ConditionPalette.vue')['default']
     ConditionRow: typeof import('./src/components/rules/ConditionRow.vue')['default']
     ConfirmModal: typeof import('./src/components/ui/ConfirmModal.vue')['default']
-    CreateChallengeModal: typeof import('./src/components/challenge/CreateChallengeModal.vue')['default']
     EmptyState: typeof import('./src/components/ui/EmptyState.vue')['default']
     FairPlaySection: typeof import('./src/components/votes/FairPlaySection.vue')['default']
     FeatsCard: typeof import('./src/components/rewind/cards/FeatsCard.vue')['default']
@@ -190,7 +191,6 @@ declare module 'vue' {
     UCheckbox: typeof import('./../node_modules/@nuxt/ui/dist/runtime/components/Checkbox.vue')['default']
     UCheckboxGroup: typeof import('./../node_modules/@nuxt/ui/dist/runtime/components/CheckboxGroup.vue')['default']
     UChip: typeof import('./../node_modules/@nuxt/ui/dist/runtime/components/Chip.vue')['default']
-    UCollapsible: typeof import('./../node_modules/@nuxt/ui/dist/runtime/components/Collapsible.vue')['default']
     UDrawer: typeof import('./../node_modules/@nuxt/ui/dist/runtime/components/Drawer.vue')['default']
     UDropdownMenu: typeof import('./../node_modules/@nuxt/ui/dist/runtime/components/DropdownMenu.vue')['default']
     UForm: typeof import('./../node_modules/@nuxt/ui/dist/runtime/components/Form.vue')['default']

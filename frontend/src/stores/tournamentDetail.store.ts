@@ -14,7 +14,10 @@ import { useTournamentStatsService } from '@/composables/tournament/tournament-s
 import { useBackgroundRefresh } from '@/composables/ui/useBackgroundRefresh'
 import { playerApi } from '@/composables/player/player.api'
 import { rankedApi } from '@/composables/ranked/ranked.api'
-import { useChallengeSummary } from '@/composables/challenge/challenge.service'
+import {
+  useChallengeAvailability,
+  useChallengeSummary,
+} from '@/composables/challenge/challenge.service'
 import { careerPeak } from '@/composables/ranked/career'
 import { calculateDuration } from '@/utils/DateUtils'
 import { assignCompetitionRanks } from '@/utils/competition-rank'
@@ -109,6 +112,12 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
     useChallengeSummary(challengeTournamentId)
   const challengesEnabled = computed(() => !!challengeSummary.value?.enabled)
   const canChallenge = computed(() => challengesEnabled.value && isParticipant.value)
+  // Only fetched for a season whose challenges are on.
+  const challengeAvailabilityId = computed(() =>
+    challengesEnabled.value ? challengeTournamentId.value : null,
+  )
+  const { blockersById: challengeBlockers, refresh: refreshChallengeAvailability } =
+    useChallengeAvailability(challengeAvailabilityId)
 
   const canJoinTournament = computed(
     () =>
@@ -458,6 +467,8 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
       if (playerStats.value !== null) promises.push(reloadPlayerProfile())
       if (tournamentStats.value !== null) promises.push(reloadStats())
       if (weeklyMmrLeaders.value !== null) promises.push(reloadWeeklyMmrLeaders())
+      // A player leaving placement becomes challengeable.
+      if (challengesEnabled.value) promises.push(refreshChallengeAvailability())
       await Promise.all(promises)
       // A finalization is exactly the moment a new match must show up in the list.
       matchesRefreshKey.value += 1
@@ -496,6 +507,7 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
     challengeSummary,
     challengesEnabled,
     canChallenge,
+    challengeBlockers,
     refreshChallengeSummary,
     // UI state
     isInitialLoading,

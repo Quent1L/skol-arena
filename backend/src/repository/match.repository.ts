@@ -558,6 +558,7 @@ export class MatchRepository {
     if (filters.status) {
       conditions.push(eq(matches.status, filters.status as MatchStatus));
     }
+    if (filters.challengeId) conditions.push(eq(matches.challengeId, filters.challengeId));
     if (filters.playerIds) {
       for (const pid of filters.playerIds.split(",").filter(Boolean)) {
         conditions.push(

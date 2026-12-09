@@ -198,11 +198,11 @@ compensation. The mode only redistributes around that figure.
 Three situations compute MMR, and all three call the same engine with the same ruleset.
 They differ **only in the MMR snapshot** they are given:
 
-| Path                    | When                                       | Snapshot                                |
-| ----------------------- | ------------------------------------------ | --------------------------------------- |
-| Official                | Match finalised, cancelled or recalculated | Match history, then current MMR         |
-| Per-match preview       | Match reported, before validation          | Current MMR                             |
-| Provisional leaderboard | Non-finalised matches, cached              | Current MMR, advanced match after match |
+| Path              | When                                       | Snapshot                                |
+| ----------------- | ------------------------------------------ | --------------------------------------- |
+| Official          | Match finalised, cancelled or recalculated | Match history, then current MMR         |
+| Per-match preview | Match reported, before validation          | Current MMR                             |
+| Live leaderboard  | Non-finalised matches, cached              | Current MMR, advanced match after match |
 
 Team averages, MMR multiplier, team interaction mode, the doubled placement delta and the
 counts-for-MMR short-circuit behave identically on all three. In other words: **the delta

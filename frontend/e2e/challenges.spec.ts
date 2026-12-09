@@ -57,19 +57,19 @@ test.describe('challenges', () => {
     await setChallenges(admin, false)
   })
 
-  test('a player challenges another from the leaderboard, who accepts it', async ({
+  test('a player challenges another from their profile, who accepts it', async ({
     page,
     browser,
   }) => {
-    await page.goto(`/tournaments/${SEASON_ID}/standings`)
-    const row = page.locator('.leaderboard a', { hasText: USERS.player2.displayName })
-    await row.locator('[data-test="challenge-button"]').click()
+    await page.goto(`/players/${USERS.player2.appUserId}?tournamentId=${SEASON_ID}`)
+    await page.locator('[data-test="challenge-button"]').click()
 
-    const dialog = page.locator('[data-test="create-challenge"]')
-    await expect(dialog.locator('[data-test="challenge-preview"]')).toBeVisible()
-    await page.getByRole('button', { name: 'Envoyer le défi' }).click()
+    // The opponent comes preselected: straight on to the terms.
+    await page.locator('[data-test="challenge-next"]').click()
+    await expect(page.locator('[data-test="challenge-preview"]')).toBeVisible()
+    await page.locator('[data-test="challenge-send"]').click()
     await expect(page.locator('[data-test="challenge-detail"]')).toBeVisible()
-    await expect(page.locator('[data-test="challenge-footer"]')).toContainText('1/2')
+    await expect(page.locator('[data-test="challenge-status"]')).toContainText('En attente')
 
     const opponent = await openAs(browser, PLAYER2_STATE)
     await opponent.goto(`/tournaments/${SEASON_ID}/matches?matchesSub=challenges`)
@@ -77,7 +77,7 @@ test.describe('challenges', () => {
     await toAnswer.getByRole('button', { name: 'Accepter' }).click()
 
     const ongoing = opponent.locator('[data-test="challenges-ongoing"]')
-    await expect(ongoing.locator('[data-test="challenge-footer"]')).toContainText('0-0')
+    await expect(ongoing.locator('[data-test="challenge-score"]')).toHaveText(['0', '0'])
     await expect(toAnswer).toHaveCount(0)
     await opponent.context().close()
   })
@@ -191,7 +191,8 @@ test.describe('a challenge series', () => {
 
     await page.goto(`/tournaments/${seasonId}/challenges/${challengeId}`)
     const card = page.locator('[data-test="challenge-detail"]')
-    await expect(card.locator('[data-test="challenge-footer"]')).toContainText('Terminé 2-0')
+    await expect(card.locator('[data-test="challenge-status"]')).toContainText('Terminé')
+    await expect(card.locator('[data-test="challenge-score"]')).toHaveText(/2\s*0/)
     await expect(card.locator('[data-test="challenge-side-stakes"]').first()).toContainText(
       `+${stakeA}`,
     )

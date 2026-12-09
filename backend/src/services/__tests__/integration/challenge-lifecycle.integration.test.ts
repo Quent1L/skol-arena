@@ -125,6 +125,24 @@ describe("Challenge lifecycle (integration)", () => {
     await expect(send(dan, [bob])).rejects.toMatchObject({ code: "CHALLENGE_QUOTA_USED" });
   });
 
+  it("reports the accepted challenge in both players' quota and marks them unavailable", async () => {
+    const sent = await send(ann, [bob]);
+    await challengeService.accept(sent.id, bob);
+
+    expect((await challengeService.getSummary(seasonId, bob)).quota).toEqual({
+      weeklyUsed: 1,
+      weeklyMax: 1,
+      active: 1,
+      maxActive: 2,
+    });
+    const { players } = await challengeService.getAvailability(seasonId, cid);
+    const blockersOf = (id: string) => players.find((p) => p.id === id)?.blockers;
+    expect(blockersOf(ann)).toEqual(["quota_used"]);
+    expect(blockersOf(bob)).toEqual(["quota_used"]);
+    expect(blockersOf(eve)).toEqual(["in_placement"]);
+    expect(blockersOf(cid)).toBeUndefined();
+  });
+
   it("needs the partner's answer in 2v2 and records an admin acceptance", async () => {
     const sent = await send(ann, [cid, dan], bob);
     await challengeService.accept(sent.id, cid);

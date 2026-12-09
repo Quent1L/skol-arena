@@ -1,3 +1,5 @@
+import type { ChallengeSeriesSnapshot } from "@skol-arena/shared/types/index";
+import { challengeRepository } from "./challenge.repository";
 import { eq, and, isNull, inArray, sql } from "drizzle-orm";
 import { db } from "../config/database";
 import {
@@ -161,13 +163,22 @@ export class MmrAnimationEventRepository {
    */
   async getMatchContext(playerId: string, matchIds: string[]) {
     const unique = [...new Set(matchIds)];
-    const [{ opponents, teammates }, playedAtMap] = unique.length
-      ? await Promise.all([this.fetchMatchParticipants(unique, playerId), this.fetchPlayedAtByMatchIds(unique)])
-      : [{ opponents: new Map(), teammates: new Map() }, new Map<string, Date>()];
+    const [{ opponents, teammates }, playedAtMap, series] = unique.length
+      ? await Promise.all([
+          this.fetchMatchParticipants(unique, playerId),
+          this.fetchPlayedAtByMatchIds(unique),
+          challengeRepository.getSeriesSnapshots(unique, playerId),
+        ])
+      : [
+          { opponents: new Map(), teammates: new Map() },
+          new Map<string, Date>(),
+          new Map<string, ChallengeSeriesSnapshot>(),
+        ];
     return (matchId: string) => ({
       opponents: (opponents.get(matchId) ?? []) as MatchPlayerRef[],
       teammates: (teammates.get(matchId) ?? []) as MatchPlayerRef[],
       playedAt: playedAtMap.get(matchId),
+      challenge: series.get(matchId),
     });
   }
 

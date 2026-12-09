@@ -34,7 +34,7 @@ Organizers can turn on **challenges**: call out a rival — or, with a partner, 
 
 ### Instant feedback, confirmed result
 
-The moment a match is reported, players see a live MMR estimate on a provisional leaderboard — no waiting. Once the match is finalized, the official change locks in. Along the way, the app celebrates tier-ups and flags standout moments with contextual match labels: **Rookie Protection** for new players facing much stronger opposition, **Exploit** for a genuine underdog win, and **Favorite Status** when the odds were clearly in your favor.
+The moment a match is reported, players see a live MMR estimate on the live leaderboard, shown first — no waiting. Once the match is finalized, the official change locks in. Along the way, the app celebrates tier-ups and flags standout moments with contextual match labels: **Rookie Protection** for new players facing much stronger opposition, **Exploit** for a genuine underdog win, and **Favorite Status** when the odds were clearly in your favor.
 
 ### Built for fairness over time
 
