@@ -9,9 +9,6 @@ vi.mock('vue-i18n', async (importOriginal) => ({
   useI18n: () => ({ t: (key: string) => key, locale: { value: 'fr' } }),
 }))
 
-const confirm = vi.fn()
-vi.mock('@/composables/useConfirmDialog', () => ({ useConfirmDialog: () => confirm }))
-
 const service = vi.hoisted(() => ({ listMatches: vi.fn(), respondToMatch: vi.fn() }))
 vi.mock('@/composables/match/match.service', () => ({ useMatchService: () => service }))
 
@@ -71,13 +68,19 @@ async function mountStrip(seasonIds?: string[]) {
   return wrapper
 }
 
-const acceptButtons = (wrapper: Awaited<ReturnType<typeof mountStrip>>) =>
-  wrapper.findAll('button').filter((b) => b.text() === 'matchConfirmation.acceptBtn')
+const sliders = (wrapper: Awaited<ReturnType<typeof mountStrip>>, label: string) =>
+  wrapper.findAll(`[role="slider"][aria-label="${label}"]`)
+const acceptSliders = (wrapper: Awaited<ReturnType<typeof mountStrip>>) =>
+  sliders(wrapper, 'matchConfirmation.slideToAccept')
+// End is the slider's keyboard shortcut to the far edge: the same commit as a full drag.
+const slideHome = async (slider: ReturnType<typeof acceptSliders>[number]) => {
+  await slider.trigger('keydown', { key: 'End' })
+  await flushPromises()
+}
 
 describe('AwaitingResponseStrip', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    confirm.mockResolvedValue(true)
     challenges.list.mockResolvedValue([])
   })
 
@@ -96,25 +99,23 @@ describe('AwaitingResponseStrip', () => {
     expect(wrapper.find('section').exists()).toBe(false)
   })
 
-  it('accepts after confirmation, then reloads the list', async () => {
+  it('accepts once slid to the end, then reloads the list', async () => {
     service.listMatches
       .mockResolvedValueOnce(page(['m1', 'm2']))
       .mockResolvedValueOnce(page(['m2']))
     const wrapper = await mountStrip()
 
-    await acceptButtons(wrapper)[0]!.trigger('click')
-    await flushPromises()
+    await slideHome(acceptSliders(wrapper)[0]!)
 
     expect(service.respondToMatch).toHaveBeenCalledWith('m1', { type: 'agree' })
-    expect(acceptButtons(wrapper)).toHaveLength(1)
+    expect(acceptSliders(wrapper)).toHaveLength(1)
   })
 
-  it('does nothing when the player backs out of the confirmation', async () => {
-    confirm.mockResolvedValue(false)
+  it('does nothing on a partial slide', async () => {
     service.listMatches.mockResolvedValue(page(['m1']))
     const wrapper = await mountStrip()
 
-    await acceptButtons(wrapper)[0]!.trigger('click')
+    await acceptSliders(wrapper)[0]!.trigger('keydown', { key: 'ArrowRight' })
     await flushPromises()
 
     expect(service.respondToMatch).not.toHaveBeenCalled()
@@ -133,17 +134,13 @@ describe('AwaitingResponseStrip', () => {
       )
     })
 
-    it('accepts after confirmation, then reloads them', async () => {
+    it('accepts once slid to the end, then reloads them', async () => {
       service.listMatches.mockResolvedValue(page([]))
       challenges.list.mockResolvedValueOnce([challenge('c1')]).mockResolvedValueOnce([])
       challenges.act.mockResolvedValue({})
       const wrapper = await mountStrip(['s1'])
 
-      const button = wrapper
-        .findAll('button')
-        .find((b) => b.text() === 'awaitingResponse.acceptChallenge')!
-      await button.trigger('click')
-      await flushPromises()
+      await slideHome(sliders(wrapper, 'awaitingResponse.slideToAcceptChallenge')[0]!)
 
       expect(challenges.act).toHaveBeenCalledWith(expect.objectContaining({ id: 'c1' }), 'accept')
       expect(wrapper.find('section').exists()).toBe(false)

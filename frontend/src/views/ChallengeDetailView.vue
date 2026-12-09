@@ -168,15 +168,13 @@
             @click="run('accept')"
           />
         </template>
-        <UButton
+        <SlideConfirm
           v-if="canWithdraw"
-          size="lg"
-          block
-          color="neutral"
-          variant="outline"
-          :loading="busy"
-          :label="t('challengeActions.withdraw')"
-          @click="confirmThen('withdraw')"
+          :label="t('challengeDetailView.slideToWithdraw')"
+          color="warning"
+          :disabled="busy"
+          :on-confirm="withdraw"
+          class="sm:flex-1"
         />
         <UButton
           v-if="canAdminCancel"
@@ -186,7 +184,7 @@
           variant="soft"
           :loading="busy"
           :label="t('challengeActions.cancel')"
-          @click="confirmThen('cancel')"
+          @click="confirmCancel"
         />
       </div>
     </template>
@@ -212,6 +210,7 @@ import {
 import ChallengeSideColumn from '@/components/challenge/ChallengeSideColumn.vue'
 import SectionHeader from '@/components/ui/SectionHeader.vue'
 import SurfacePanel from '@/components/ui/SurfacePanel.vue'
+import SlideConfirm from '@/components/ui/SlideConfirm.vue'
 
 const route = useRoute()
 const { t, locale } = useI18n()
@@ -353,13 +352,21 @@ async function run(action: 'accept' | 'decline' | 'withdraw' | 'cancel') {
   if (updated) challenge.value = updated
 }
 
-async function confirmThen(action: 'withdraw' | 'cancel') {
+// The slide is the challenger's confirmation; an organizer's cancel keeps the dialog.
+async function withdraw() {
+  const updated = await act(challenge.value!, 'withdraw')
+  // act() already toasted the failure: the throw only makes the slide shake back.
+  if (!updated) throw new Error('challenge not withdrawn')
+  challenge.value = updated
+}
+
+async function confirmCancel() {
   const ok = await confirm({
-    title: t(`challengeDetailView.confirm.${action}.title`),
-    message: t(`challengeDetailView.confirm.${action}.message`),
-    color: action === 'cancel' ? 'error' : 'warning',
+    title: t('challengeDetailView.confirm.cancel.title'),
+    message: t('challengeDetailView.confirm.cancel.message'),
+    color: 'error',
   })
-  if (ok) await run(action)
+  if (ok) await run('cancel')
 }
 
 async function acceptFor(p: ChallengeParticipant) {

@@ -235,9 +235,7 @@
     "title": "À valider",
     "challengeFrom": "{names} te défie | {names} te défient",
     "challengeMeta": "expire dans {left} · {format} · {win} / {lose} pts",
-    "acceptChallenge": "Relever",
-    "dialogChallengeTitle": "Relever le défi ?",
-    "dialogChallengeMessage": "Gagne la série : +{win} pts. Perds-la : -{lose} pts."
+    "slideToAcceptChallenge": "Glisser pour relever"
   },
   "auth": {
     "errors": {
@@ -457,10 +455,6 @@
     "matchPending": "En attente de validation",
     "matchWonBy": "Gagné par {names}",
     "confirm": {
-      "withdraw": {
-        "title": "Retirer le défi ?",
-        "message": "Le défi sera annulé pour tous les participants."
-      },
       "cancel": {
         "title": "Annuler le défi ?",
         "message": "Aucun match n'a été joué : le défi est annulé et le quota de la semaine est rendu à chacun."
@@ -473,7 +467,8 @@
     "matchNotCounted": "Ne compte pas pour le défi",
     "recordMatch": "Saisir un match",
     "terms": "Conditions",
-    "score": "Série"
+    "score": "Série",
+    "slideToWithdraw": "Glisser pour retirer le défi"
   },
   "challengeFormat": {
     "bo1": "Bo1",
@@ -901,7 +896,6 @@
     "winner": "Vainqueur"
   },
   "matchConfirmation": {
-    "acceptBtn": "Accepter",
     "awaitingArbitration": "Résultat contesté — en attente d'arbitrage",
     "awaitingArbitrationHint": "Ce match ne se validera pas tout seul. L'auteur de la saisie peut la corriger, un joueur qui a contesté peut accepter le résultat après discussion, sinon un organisateur tranchera.",
     "confirmAcceptanceBtn": "Confirmer l'acceptation",
@@ -942,7 +936,8 @@
     "withdrawHint": "Votre contestation sera retirée et le résultat repartira en validation. S'il n'y a plus aucune contestation, le match peut se finaliser immédiatement.",
     "withdrawPostDisputeBtn": "Retirer ma contestation",
     "withdrawPostDisputeHint": "Votre contestation sera retirée et les organisateurs n'auront plus à arbitrer. Le résultat ne change pas — vous pourrez contester à nouveau tant que le délai court.",
-    "withdrawPostDisputeTitle": "Retirer ma contestation"
+    "withdrawPostDisputeTitle": "Retirer ma contestation",
+    "slideToAccept": "Glisser pour accepter"
   },
   "matchDetailView": {
     "adminActionsDescription": "En tant qu'administrateur, vous pouvez finaliser manuellement ce match.",
@@ -3409,5 +3404,10 @@
     "side": "Équipe {number}",
     "tie": "À égalité avec l'équipe du dessus",
     "title": "Classement"
+  },
+  "slideConfirm": {
+    "done": "C’est fait",
+    "error": "Échec, réessaie",
+    "working": "En cours"
   }
 }

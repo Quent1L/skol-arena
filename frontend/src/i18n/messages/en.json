@@ -235,9 +235,7 @@
     "title": "Waiting for you",
     "challengeFrom": "{names} challenges you | {names} challenge you",
     "challengeMeta": "expires in {left} · {format} · {win} / {lose} pts",
-    "acceptChallenge": "Accept",
-    "dialogChallengeTitle": "Accept the challenge?",
-    "dialogChallengeMessage": "Win the series: +{win} pts. Lose it: -{lose} pts."
+    "slideToAcceptChallenge": "Slide to accept"
   },
   "auth": {
     "errors": {
@@ -457,10 +455,6 @@
     "matchPending": "Awaiting validation",
     "matchWonBy": "Won by {names}",
     "confirm": {
-      "withdraw": {
-        "title": "Withdraw the challenge?",
-        "message": "The challenge will be cancelled for every participant."
-      },
       "cancel": {
         "title": "Cancel the challenge?",
         "message": "No match was played: the challenge is cancelled and everyone gets this week's challenge back."
@@ -473,7 +467,8 @@
     "matchNotCounted": "Does not count for the challenge",
     "recordMatch": "Record a match",
     "terms": "Terms",
-    "score": "Series"
+    "score": "Series",
+    "slideToWithdraw": "Slide to withdraw"
   },
   "challengeFormat": {
     "bo1": "Bo1",
@@ -901,7 +896,6 @@
     "winner": "Winner"
   },
   "matchConfirmation": {
-    "acceptBtn": "Accept",
     "awaitingArbitration": "Result contested — awaiting arbitration",
     "awaitingArbitrationHint": "This match will not validate on its own. The author of the entry can correct it, a player who disputed can accept the result after the discussion, otherwise an organizer will settle it.",
     "confirmAcceptanceBtn": "Confirm acceptance",
@@ -942,7 +936,8 @@
     "withdrawHint": "Your dispute will be withdrawn and the result goes back to validation. Once no dispute remains, the match can finalize right away.",
     "withdrawPostDisputeBtn": "Withdraw my contestation",
     "withdrawPostDisputeHint": "Your contestation is withdrawn and the organizers stop being asked to arbitrate. The result does not change — you can contest again while the window is open.",
-    "withdrawPostDisputeTitle": "Withdraw my contestation"
+    "withdrawPostDisputeTitle": "Withdraw my contestation",
+    "slideToAccept": "Slide to accept"
   },
   "matchDetailView": {
     "adminActionsDescription": "As an administrator, you can manually finalize this match.",
@@ -3409,5 +3404,10 @@
     "side": "Team {number}",
     "tie": "Tied with the team above",
     "title": "Ranking"
+  },
+  "slideConfirm": {
+    "done": "Done",
+    "error": "Failed, try again",
+    "working": "Working"
   }
 }

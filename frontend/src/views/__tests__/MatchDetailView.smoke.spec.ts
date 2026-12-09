@@ -279,7 +279,7 @@ describe('MatchDetailView (render smoke)', () => {
   it('shows the confirmation panel on a reported match a participant can answer', async () => {
     const wrapper = await mountView(makeMatch('reported'))
 
-    expect(wrapper.text()).toContain(fr.matchConfirmation.acceptBtn)
+    expect(wrapper.text()).toContain(fr.matchConfirmation.slideToAccept)
     expect(wrapper.text()).toContain(fr.matchConfirmation.disputeBtn)
   })
 

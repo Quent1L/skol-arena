@@ -83,14 +83,15 @@ describe('ChallengeDetailView', () => {
     expect(buttonLabels(wrapper)).not.toContain('challengeActions.decline')
   })
 
-  it('lets the challenger withdraw a pending challenge, after confirming', async () => {
+  it('lets the challenger withdraw a pending challenge, once slid to the end', async () => {
     const wrapper = await mountView(detail(pending()), 'ann')
     expect(buttonLabels(wrapper)).not.toContain('challengeActions.accept')
-    confirm.mockResolvedValue(false)
-    await click(wrapper, 'challengeActions.withdraw')
+    const slider = wrapper.find('[role="slider"][aria-label="challengeDetailView.slideToWithdraw"]')
+    await slider.trigger('keydown', { key: 'ArrowRight' })
+    await flushPromises()
     expect(api.withdraw).not.toHaveBeenCalled()
-    confirm.mockResolvedValue(true)
-    await click(wrapper, 'challengeActions.withdraw')
+    await slider.trigger('keydown', { key: 'End' })
+    await flushPromises()
     expect(api.withdraw).toHaveBeenCalledWith('c1')
   })
 

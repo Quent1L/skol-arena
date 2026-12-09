@@ -105,6 +105,18 @@ describe('MatchConfirmation', () => {
     expect(text).not.toContain(fr.matchConfirmation.validatedCount.split('}').pop()!.trim())
   })
 
+  it('accepts a reported result once slid to the end, without a dialog', async () => {
+    const wrapper = mountConfirmation(makeMatch('reported', []))
+    await nextTick()
+
+    expect(wrapper.text()).toContain(fr.matchConfirmation.confirmationIrreversible)
+    await wrapper
+      .find(`[role="slider"][aria-label="${fr.matchConfirmation.slideToAccept}"]`)
+      .trigger('keydown', { key: 'End' })
+
+    expect(wrapper.emitted('respond')).toEqual([[{ type: 'agree', reason: undefined }]])
+  })
+
   it('does not offer the withdrawal to a player who accepted', async () => {
     const wrapper = mountConfirmation(
       makeMatch('disputed', [makeConfirmation({ isConfirmed: true, isContested: false })]),

@@ -151,15 +151,18 @@
                 {{ t('matchConfirmation.questionConfirmResult') }}
               </p>
 
-              <div class="flex gap-3">
-                <UButton
-                  :label="t('matchConfirmation.acceptBtn')"
-                  icon="i-fa7-solid:check"
-                  :loading="responding && responseIntent === 'agree'"
-                  :disabled="responding"
-                  @click="openResponseDialog('agree')"
-                  class="min-h-11 flex-[3] justify-center sm:flex-none"
-                  size="lg"
+              <!-- The slide is the confirmation: no dialog to accept, so the warning it
+                   carried sits under the question instead. -->
+              <p class="mb-3 text-xs text-muted max-sm:mb-2">
+                {{ t('matchConfirmation.confirmationIrreversible') }}
+              </p>
+
+              <div class="flex items-center gap-3">
+                <SlideConfirm
+                  :label="t('matchConfirmation.slideToAccept')"
+                  :disabled="responding && responseIntent === 'dispute'"
+                  :on-confirm="acceptResult"
+                  class="flex-[3] sm:w-72 sm:flex-none"
                 />
                 <UButton
                   color="neutral"
@@ -281,6 +284,7 @@ import { useI18n } from 'vue-i18n'
 import { POST_FINALIZATION_DISPUTE_DAYS, type ClientMatchDetail } from '@skol-arena/shared'
 import SectionHeader from '@/components/ui/SectionHeader.vue'
 import SurfacePanel from '@/components/ui/SurfacePanel.vue'
+import SlideConfirm from '@/components/ui/SlideConfirm.vue'
 import { buildConfirmationStatusMap } from '@/composables/match/match-confirmation-status'
 import { formatDistanceToNow } from 'date-fns'
 import { dateFnsLocaleFor } from '@/utils/DateFnsLocale'
@@ -522,6 +526,11 @@ function openResponseDialog(intent: 'agree' | 'dispute') {
   responseIntent.value = intent
   disputeReason.value = ''
   responseDialogVisible.value = true
+}
+
+function acceptResult() {
+  responseIntent.value = 'agree'
+  emit('respond', { type: 'agree', reason: undefined })
 }
 
 function submitResponse() {

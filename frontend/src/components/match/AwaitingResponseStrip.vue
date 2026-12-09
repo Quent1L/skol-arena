@@ -13,7 +13,7 @@
       <li
         v-for="challenge in challenges"
         :key="challenge.id"
-        class="flex items-center gap-3 px-4 py-3"
+        class="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap"
         data-test="awaiting-challenge"
       >
         <RouterLink
@@ -21,7 +21,7 @@
             name: 'challenge-detail',
             params: { id: challenge.tournamentId, challengeId: challenge.id },
           }"
-          class="flex min-w-0 flex-1 items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          class="flex min-w-0 flex-1 basis-full items-center gap-3 rounded-md sm:basis-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <span
             class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 text-orange-400"
@@ -39,25 +39,22 @@
           </span>
         </RouterLink>
 
-        <UButton
-          :label="t('awaitingResponse.acceptChallenge')"
-          :aria-label="t('awaitingResponse.acceptChallenge')"
-          :ui="{ label: 'max-sm:sr-only' }"
-          icon="i-fa7-solid:khanda"
+        <SlideConfirm
+          :label="t('awaitingResponse.slideToAcceptChallenge')"
           color="warning"
-          variant="soft"
-          size="lg"
-          class="min-h-11 shrink-0"
-          :loading="busyId === challenge.id"
-          :disabled="busyId !== null && busyId !== challenge.id"
-          @click="acceptChallenge(challenge)"
+          :on-confirm="() => acceptChallenge(challenge)"
+          class="sm:w-60 sm:shrink-0"
         />
       </li>
 
-      <li v-for="match in matches" :key="match.id" class="flex items-center gap-3 px-4 py-3">
+      <li
+        v-for="match in matches"
+        :key="match.id"
+        class="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap"
+      >
         <RouterLink
           :to="`/matches/${match.id}`"
-          class="flex min-w-0 flex-1 items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          class="flex min-w-0 flex-1 basis-full items-center gap-3 rounded-md sm:basis-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <span
             class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-500/15 text-primary-300"
@@ -86,17 +83,10 @@
           </span>
         </RouterLink>
 
-        <UButton
-          :label="t('matchConfirmation.acceptBtn')"
-          :aria-label="t('matchConfirmation.acceptBtn')"
-          :ui="{ label: 'max-sm:sr-only' }"
-          icon="i-fa7-solid:check"
-          variant="soft"
-          size="lg"
-          class="min-h-11 shrink-0"
-          :loading="busyId === match.id"
-          :disabled="busyId !== null && busyId !== match.id"
-          @click="accept(match)"
+        <SlideConfirm
+          :label="t('matchConfirmation.slideToAccept')"
+          :on-confirm="() => accept(match)"
+          class="sm:w-60 sm:shrink-0"
         />
       </li>
     </ul>
@@ -109,13 +99,13 @@ import { useI18n } from 'vue-i18n'
 import { formatDistanceToNowStrict } from 'date-fns'
 import type { ClientChallenge, ClientMatchCard, MatchCardSide } from '@skol-arena/shared'
 import SectionHeader from '@/components/ui/SectionHeader.vue'
+import SlideConfirm from '@/components/ui/SlideConfirm.vue'
 import { useMatchService } from '@/composables/match/match.service'
 import {
   listChallengesToAnswer,
   useChallengeActions,
 } from '@/composables/challenge/challenge.service'
 import { useAuth } from '@/composables/useAuth'
-import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { dateFnsLocaleFor } from '@/utils/DateFnsLocale'
 import { formatLabel, playersOf, sideStakes, timeLeft, viewerSide } from '@/utils/challenge-display'
 
@@ -133,12 +123,10 @@ const { t, locale } = useI18n()
 const { listMatches, respondToMatch } = useMatchService()
 const { act } = useChallengeActions()
 const { appUser } = useAuth()
-const confirm = useConfirmDialog()
 
 const matches = ref<ClientMatchCard[]>([])
 const matchTotal = ref(0)
 const challenges = ref<ClientChallenge[]>([])
-const busyId = ref<string | null>(null)
 
 const total = computed(() => matchTotal.value + challenges.value.length)
 
@@ -190,39 +178,18 @@ async function loadChallenges() {
   challenges.value = props.seasonIds.length > 0 ? await listChallengesToAnswer(props.seasonIds) : []
 }
 
+// The slide is the confirmation: what is at stake already sits on the row it ends.
 async function accept(match: ClientMatchCard) {
-  const ok = await confirm({
-    title: t('matchConfirmation.dialogAcceptTitle'),
-    message: t('matchConfirmation.confirmationIrreversible'),
-    confirmLabel: t('matchConfirmation.confirmAcceptanceBtn'),
-  })
-  if (!ok) return
-
-  busyId.value = match.id
-  try {
-    await respondToMatch(match.id, { type: 'agree' })
-    // Reloaded rather than spliced, so a match beyond the first page moves up into view.
-    await loadMatches()
-  } catch {
-    // respondToMatch already toasted the failure; the row stays so the player can retry.
-  } finally {
-    busyId.value = null
-  }
+  // respondToMatch toasts a failure and rethrows: the slide shakes and the row stays.
+  await respondToMatch(match.id, { type: 'agree' })
+  // Reloaded rather than spliced, so a match beyond the first page moves up into view.
+  await loadMatches()
 }
 
 async function acceptChallenge(challenge: ClientChallenge) {
-  const { win, lose } = myStakes(challenge)
-  const ok = await confirm({
-    title: t('awaitingResponse.dialogChallengeTitle'),
-    message: t('awaitingResponse.dialogChallengeMessage', { win, lose }),
-    confirmLabel: t('awaitingResponse.acceptChallenge'),
-  })
-  if (!ok) return
-
-  busyId.value = challenge.id
   // act() toasts both outcomes; a failure leaves the row for a retry.
-  if (await act(challenge, 'accept')) await loadChallenges()
-  busyId.value = null
+  if (!(await act(challenge, 'accept'))) throw new Error('challenge not accepted')
+  await loadChallenges()
 }
 
 onMounted(() => Promise.all([loadMatches(), loadChallenges()]))

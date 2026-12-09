@@ -151,6 +151,7 @@ declare module 'vue' {
     SettingsSection: typeof import('./src/components/settings/SettingsSection.vue')['default']
     SkillOrLuckOverlay: typeof import('./src/components/brand/SkillOrLuckOverlay.vue')['default']
     SkolLogo: typeof import('./src/components/brand/SkolLogo.vue')['default']
+    SlideConfirm: typeof import('./src/components/ui/SlideConfirm.vue')['default']
     SplashLoader: typeof import('./src/components/SplashLoader.vue')['default']
     SsoButtons: typeof import('./src/components/auth/SsoButtons.vue')['default']
     StandingsList: typeof import('./src/components/tournament/standings/StandingsList.vue')['default']
