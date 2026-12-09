@@ -61,7 +61,7 @@ describe('PlayerBadges', () => {
       award({ id: 'a3', ruleId: 'rule-night', label: 'Noctambule' }),
     ])
 
-    const labels = wrapper.findAll('.font-semibold.text-sm').map((el) => el.text())
+    const labels = wrapper.findAll('.font-semibold.text-sm.leading-tight').map((el) => el.text())
     expect(labels).toEqual(['Inarrêtable', 'Noctambule'])
   })
 

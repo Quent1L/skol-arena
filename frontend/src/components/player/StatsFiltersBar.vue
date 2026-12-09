@@ -40,11 +40,9 @@
       <!-- Mode A: editable controls -->
       <template v-if="!isLocked">
         <div v-if="hasMultipleDisciplines" class="flex flex-col gap-1">
-          <label
-            for="sfb-discipline"
-            class="text-xs font-bold text-gray-400 uppercase tracking-wide"
-            >{{ t('statsFiltersBar.discipline') }}</label
-          >
+          <label for="sfb-discipline" class="font-label text-sm font-semibold text-white/85">{{
+            t('statsFiltersBar.discipline')
+          }}</label>
           <USelectMenu
             id="sfb-discipline"
             v-model="selectedDisciplineId"
@@ -58,11 +56,9 @@
           />
         </div>
         <div class="flex flex-col gap-1">
-          <label
-            for="sfb-tournament"
-            class="text-xs font-bold text-gray-400 uppercase tracking-wide"
-            >{{ t('statsFiltersBar.tournament') }}</label
-          >
+          <label for="sfb-tournament" class="font-label text-sm font-semibold text-white/85">{{
+            t('statsFiltersBar.tournament')
+          }}</label>
           <USelectMenu
             id="sfb-tournament"
             v-model="selectedTournamentId"
@@ -89,7 +85,7 @@
           </USelectMenu>
         </div>
         <div class="flex flex-col gap-1">
-          <span class="text-xs font-bold text-gray-400 uppercase tracking-wide">{{
+          <span class="font-label text-sm font-semibold text-white/85">{{
             t('statsFiltersBar.mode')
           }}</span>
           <UTabs

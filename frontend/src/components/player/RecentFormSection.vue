@@ -1,6 +1,6 @@
 <template>
   <div class="rounded-2xl bg-gray-800 px-4 py-3 flex items-center gap-3">
-    <div class="text-xs font-bold text-gray-400 uppercase tracking-wide flex items-center gap-1">
+    <div class="font-label text-sm font-semibold text-white/85 flex items-center gap-1">
       {{ t('recentFormSection.title') }}
       <InfoTooltip :text="t('recentFormSection.tooltip')" />
     </div>

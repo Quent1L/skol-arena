@@ -1,7 +1,7 @@
 <template>
   <div v-if="visible" class="rounded-2xl p-4">
     <div class="flex items-center justify-between gap-2 mb-3">
-      <div class="text-xs font-bold text-gray-400 uppercase tracking-wide">
+      <div class="font-label text-sm font-semibold text-white/85">
         {{ t('playerBadges.title') }}
       </div>
       <UButton

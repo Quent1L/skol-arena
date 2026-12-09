@@ -6,6 +6,7 @@
       <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
         <button
           v-if="!props.playerMode && props.currentPlayerId"
+          :aria-pressed="myMatchesActive"
           @click="toggleMyMatches"
           class="flex items-center gap-1.5 px-4 py-1.5 rounded-full border whitespace-nowrap transition duration-150 active:scale-95 shrink-0 cursor-pointer"
           :class="
@@ -15,15 +16,14 @@
           "
         >
           <i class="fa fa-user text-xs"></i>
-          <span class="font-label text-xs font-bold uppercase tracking-wider">{{
-            t('matchList.myMatches')
-          }}</span>
+          <span class="font-label text-sm font-semibold">{{ t('matchList.myMatches') }}</span>
         </button>
 
         <template v-if="myMatchesActive || props.playerMode">
           <button
             v-for="f in outcomeFilters"
             :key="f.value"
+            :aria-pressed="activeOutcomes.has(f.value)"
             @click="toggleOutcome(f.value)"
             class="flex items-center gap-1.5 px-4 py-1.5 rounded-full border whitespace-nowrap transition duration-150 active:scale-95 shrink-0 cursor-pointer"
             :class="
@@ -33,12 +33,13 @@
             "
           >
             <i :class="f.icon" class="text-xs"></i>
-            <span class="font-label text-xs font-bold uppercase tracking-wider">{{ f.label }}</span>
+            <span class="font-label text-sm font-semibold">{{ f.label }}</span>
           </button>
         </template>
 
         <button
           v-if="props.showDisputedFilter"
+          :aria-pressed="disputedOnly"
           @click="toggleDisputedOnly"
           class="flex items-center gap-1.5 px-4 py-1.5 rounded-full border whitespace-nowrap transition duration-150 active:scale-95 shrink-0 cursor-pointer"
           :class="
@@ -48,9 +49,7 @@
           "
         >
           <i class="fa fa-gavel text-xs"></i>
-          <span class="font-label text-xs font-bold uppercase tracking-wider">{{
-            t('matchList.disputedOnly')
-          }}</span>
+          <span class="font-label text-sm font-semibold">{{ t('matchList.disputedOnly') }}</span>
         </button>
 
         <button
@@ -58,8 +57,9 @@
           @click="resetFilters"
           class="flex items-center justify-center w-8 h-8 rounded-full border bg-slate-800 border-slate-700/20 text-muted hover:text-red-400 transition duration-150 active:scale-95 shrink-0 cursor-pointer"
           :title="t('matchList.resetFilters')"
+          :aria-label="t('matchList.resetFilters')"
         >
-          <i class="fa fa-filter-circle-xmark text-xs"></i>
+          <i class="fa fa-filter-circle-xmark text-xs" aria-hidden="true"></i>
         </button>
       </div>
 

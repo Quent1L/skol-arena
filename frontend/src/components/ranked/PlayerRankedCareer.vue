@@ -6,7 +6,7 @@
   <div v-else-if="groups.length" class="space-y-4" data-test="ranked-career">
     <div class="flex items-start gap-3">
       <div class="min-w-0">
-        <div class="text-xs font-bold text-gray-400 uppercase tracking-wide">
+        <div class="font-label text-sm font-semibold text-white/85">
           {{ t('playerRankedCareer.title') }}
         </div>
         <div class="text-xs text-gray-400 mt-0.5">

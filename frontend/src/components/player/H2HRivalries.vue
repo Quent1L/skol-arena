@@ -1,6 +1,6 @@
 <template>
   <div class="rounded-2xl bg-gray-800 p-4">
-    <div class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3 flex items-center">
+    <div class="font-label text-sm font-semibold text-white/85 mb-3 flex items-center">
       {{ t('h2hRivalries.title') }}
       <InfoTooltip v-if="tooltip" :text="tooltip" class="ml-1 shrink-0" />
     </div>

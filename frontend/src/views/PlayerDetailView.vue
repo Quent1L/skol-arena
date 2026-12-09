@@ -177,7 +177,7 @@
           />
           <!-- No side padding: the match cards span the same width as the cards above. -->
           <div class="py-4">
-            <div class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">
+            <div class="font-label text-sm font-semibold text-white/85 mb-3">
               {{ t('playerDetailView.last10Matches') }}
             </div>
             <MatchList
@@ -234,7 +234,7 @@
 
         <!-- Match history -->
         <div class="py-4">
-          <div class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">
+          <div class="font-label text-sm font-semibold text-white/85 mb-3">
             {{ t('playerDetailView.last10Matches') }}
           </div>
           <MatchList
@@ -357,7 +357,7 @@
 
         <!-- All matches -->
         <div class="py-4">
-          <div class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">
+          <div class="font-label text-sm font-semibold text-white/85 mb-3">
             {{ t('playerDetailView.last10Matches') }}
           </div>
           <MatchList :player-id="playerId" :page-size="10" scroll-mode="none" />

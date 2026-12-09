@@ -4,7 +4,7 @@
     class="grid grid-cols-1 md:grid-cols-3 lg:md:grid-cols-2 gap-3"
   >
     <div v-if="mostFrequentPartners?.length" class="rounded-xl p-4 bg-gray-800">
-      <div class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">
+      <div class="font-label text-sm font-semibold text-white/85 mb-3">
         {{ t('playerRelationStats.frequentPartners') }}
       </div>
       <div
@@ -32,9 +32,7 @@
     </div>
 
     <div v-if="bestPartners?.length" class="rounded-xl p-4 bg-gray-800">
-      <div
-        class="flex items-center gap-1 text-xs font-bold text-gray-400 uppercase tracking-wide mb-3"
-      >
+      <div class="flex items-center gap-1 font-label text-sm font-semibold text-white/85 mb-3">
         {{ t('playerRelationStats.bestPartners') }}
         <InfoTooltip
           :text="t('playerRelationStats.bestPartnersTooltip', { count: MIN_RELATION_MATCHES })"
@@ -86,9 +84,7 @@
     </div>
 
     <div v-if="nemeses?.length" class="rounded-xl p-4 bg-gray-800">
-      <div
-        class="flex items-center gap-1 text-xs font-bold text-gray-400 uppercase tracking-wide mb-3"
-      >
+      <div class="flex items-center gap-1 font-label text-sm font-semibold text-white/85 mb-3">
         {{ t('playerRelationStats.toughOpponents') }}
         <InfoTooltip
           :text="t('playerRelationStats.toughOpponentsTooltip', { count: MIN_RELATION_MATCHES })"

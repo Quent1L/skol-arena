@@ -1,7 +1,7 @@
 <template>
   <!-- Outcome type distribution -->
   <div v-if="outcomeTypeStats?.length" class="rounded-xl p-4 bg-gray-800">
-    <div class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">
+    <div class="font-label text-sm font-semibold text-white/85 mb-3">
       {{ t('playerMmrProfile.outcomeDistribution') }}
     </div>
     <MatchOutcomeDistribution
@@ -23,9 +23,7 @@
     class="rounded-xl p-4 bg-gray-800"
     data-test="format-stats"
   >
-    <div
-      class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3 flex items-center gap-1.5"
-    >
+    <div class="font-label text-sm font-semibold text-white/85 mb-3 flex items-center gap-1.5">
       {{ t('playerMmrProfile.winrateByFormat') }}
       <InfoTooltip :text="t('playerMmrProfile.formatTooltip')" />
     </div>
