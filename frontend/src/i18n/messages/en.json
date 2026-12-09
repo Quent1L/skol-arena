@@ -232,7 +232,12 @@
     "pageTitle": "Skol Arena - {title}"
   },
   "awaitingResponse": {
-    "title": "Waiting for you"
+    "title": "Waiting for you",
+    "challengeFrom": "{names} challenges you | {names} challenge you",
+    "challengeMeta": "expires in {left} · {format} · {win} / {lose} pts",
+    "acceptChallenge": "Accept",
+    "dialogChallengeTitle": "Accept the challenge?",
+    "dialogChallengeMessage": "Win the series: +{win} pts. Lose it: -{lose} pts."
   },
   "auth": {
     "errors": {

@@ -232,7 +232,12 @@
     "pageTitle": "Skol Arena - {title}"
   },
   "awaitingResponse": {
-    "title": "À valider"
+    "title": "À valider",
+    "challengeFrom": "{names} te défie | {names} te défient",
+    "challengeMeta": "expire dans {left} · {format} · {win} / {lose} pts",
+    "acceptChallenge": "Relever",
+    "dialogChallengeTitle": "Relever le défi ?",
+    "dialogChallengeMessage": "Gagne la série : +{win} pts. Perds-la : -{lose} pts."
   },
   "auth": {
     "errors": {

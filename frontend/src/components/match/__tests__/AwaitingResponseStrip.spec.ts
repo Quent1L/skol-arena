@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import type { ClientMatchCard } from '@skol-arena/shared'
+import type { ClientChallenge, ClientMatchCard } from '@skol-arena/shared'
 import { mountWithUi } from '@/test-support/mount'
 import AwaitingResponseStrip from '../AwaitingResponseStrip.vue'
 
@@ -14,6 +14,30 @@ vi.mock('@/composables/useConfirmDialog', () => ({ useConfirmDialog: () => confi
 
 const service = vi.hoisted(() => ({ listMatches: vi.fn(), respondToMatch: vi.fn() }))
 vi.mock('@/composables/match/match.service', () => ({ useMatchService: () => service }))
+
+const challenges = vi.hoisted(() => ({ list: vi.fn(), act: vi.fn() }))
+vi.mock('@/composables/challenge/challenge.service', () => ({
+  listChallengesToAnswer: challenges.list,
+  useChallengeActions: () => ({ act: challenges.act }),
+}))
+vi.mock('@/composables/useAuth', () => ({ useAuth: () => ({ appUser: { value: { id: 't' } } }) }))
+
+const challenge = (id: string): ClientChallenge =>
+  ({
+    id,
+    tournamentId: 's1',
+    challengerId: 'c',
+    format: 'bo3',
+    stake: 40,
+    status: 'pending',
+    respondBy: new Date(Date.now() + 86_400_000),
+    stakeA: 31,
+    stakeB: 9,
+    participants: [
+      { id: 'c', displayName: 'Camille Roussel', side: 'A', response: 'accepted' },
+      { id: 't', displayName: 'Theo Marchand', side: 'B', response: 'pending' },
+    ],
+  }) as unknown as ClientChallenge
 
 const card = (id: string): ClientMatchCard => ({
   id,
@@ -41,8 +65,8 @@ const card = (id: string): ClientMatchCard => ({
 
 const page = (ids: string[]) => ({ data: ids.map(card), total: ids.length, hasMore: false })
 
-async function mountStrip() {
-  const wrapper = mountWithUi(AwaitingResponseStrip)
+async function mountStrip(seasonIds?: string[]) {
+  const wrapper = mountWithUi(AwaitingResponseStrip, { props: { seasonIds } })
   await flushPromises()
   return wrapper
 }
@@ -54,6 +78,7 @@ describe('AwaitingResponseStrip', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     confirm.mockResolvedValue(true)
+    challenges.list.mockResolvedValue([])
   })
 
   it('asks only for the results waiting on the viewer, by first name', async () => {
@@ -93,5 +118,35 @@ describe('AwaitingResponseStrip', () => {
     await flushPromises()
 
     expect(service.respondToMatch).not.toHaveBeenCalled()
+  })
+  describe('challenges waiting for an answer', () => {
+    it('asks the seasons it is given, and none without any', async () => {
+      service.listMatches.mockResolvedValue(page([]))
+      await mountStrip()
+      expect(challenges.list).not.toHaveBeenCalled()
+
+      challenges.list.mockResolvedValue([challenge('c1')])
+      const wrapper = await mountStrip(['s1'])
+      expect(challenges.list).toHaveBeenCalledWith(['s1'])
+      expect(wrapper.find('[data-test="awaiting-challenge"]').text()).toContain(
+        'awaitingResponse.challengeFrom',
+      )
+    })
+
+    it('accepts after confirmation, then reloads them', async () => {
+      service.listMatches.mockResolvedValue(page([]))
+      challenges.list.mockResolvedValueOnce([challenge('c1')]).mockResolvedValueOnce([])
+      challenges.act.mockResolvedValue({})
+      const wrapper = await mountStrip(['s1'])
+
+      const button = wrapper
+        .findAll('button')
+        .find((b) => b.text() === 'awaitingResponse.acceptChallenge')!
+      await button.trigger('click')
+      await flushPromises()
+
+      expect(challenges.act).toHaveBeenCalledWith(expect.objectContaining({ id: 'c1' }), 'accept')
+      expect(wrapper.find('section').exists()).toBe(false)
+    })
   })
 })

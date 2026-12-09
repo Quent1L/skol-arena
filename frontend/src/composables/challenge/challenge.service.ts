@@ -73,3 +73,16 @@ export function useChallengeActions() {
 
   return { busy, act, acceptOnBehalf, run }
 }
+
+/**
+ * Invitations waiting for the viewer's answer across several seasons, soonest to lapse
+ * first. A season that fails to answer is left out rather than hiding the others.
+ */
+export async function listChallengesToAnswer(tournamentIds: string[]): Promise<ClientChallenge[]> {
+  const pages = await Promise.allSettled(
+    tournamentIds.map((id) => challengeApi.list(id, { section: 'to_answer' })),
+  )
+  return pages
+    .flatMap((page) => (page.status === 'fulfilled' ? page.value.data : []))
+    .sort((a, b) => a.respondBy.getTime() - b.respondBy.getTime())
+}

@@ -46,7 +46,7 @@
     <template v-else>
       <!-- Results waiting on this player come first: answering them is the most
            frequent thing a player opens the app for. -->
-      <AwaitingResponseStrip v-if="isAuthenticated" />
+      <AwaitingResponseStrip v-if="isAuthenticated" :season-ids="mySeasonIds" />
 
       <!-- My events. Dropped entirely when empty: a player with nothing joined
            should land straight on what there is to join. -->
@@ -273,6 +273,11 @@ const relevantEvents = computed(() =>
 )
 
 const myEvents = computed(() => relevantEvents.value.filter((event) => event.isParticipant))
+
+/** Challenges only live in ranked seasons, and only the player's own can wait on them. */
+const mySeasonIds = computed(() =>
+  myEvents.value.filter((event) => event.mode === 'ranked').map((event) => event.id),
+)
 
 /**
  * Everything the chips can actually act on. The joined events sit in their own
