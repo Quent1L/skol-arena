@@ -2388,12 +2388,26 @@
       "draft": "Draft",
       "finished": "Finished",
       "ongoing": "Ongoing",
-      "overdue": "Ended, awaiting close",
+      "overdue": "Awaiting close",
       "open": "Open"
     },
     "viewResults": "View results",
     "youParticipate": "You're in",
-    "youParticipated": "You took part"
+    "youParticipated": "You took part",
+    "ordinal": {
+      "one": "st",
+      "two": "nd",
+      "few": "rd",
+      "other": "th",
+      "zero": "th",
+      "many": "th"
+    },
+    "standing": {
+      "outOf": "of {count}",
+      "notRanked": "Not ranked yet",
+      "final": "Final standing",
+      "played": "{count} match played | {count} matches played"
+    }
   },
   "tournamentDetailMobile": {
     "declareFirstMatch": "Enter your first match to join the leaderboard!",

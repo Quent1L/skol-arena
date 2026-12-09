@@ -2388,12 +2388,26 @@
       "draft": "Brouillon",
       "finished": "Terminé",
       "ongoing": "En cours",
-      "overdue": "Terminé, à clôturer",
+      "overdue": "Clôture en attente",
       "open": "Ouvert"
     },
     "viewResults": "Voir le bilan",
     "youParticipate": "Vous participez",
-    "youParticipated": "Vous avez participé"
+    "youParticipated": "Vous avez participé",
+    "ordinal": {
+      "one": "er",
+      "two": "e",
+      "few": "e",
+      "other": "e",
+      "zero": "e",
+      "many": "e"
+    },
+    "standing": {
+      "outOf": "sur {count}",
+      "notRanked": "Pas encore classé",
+      "final": "Classement final",
+      "played": "{count} match joué | {count} matchs joués"
+    }
   },
   "tournamentDetailMobile": {
     "declareFirstMatch": "Déclarez votre premier match pour rejoindre le classement !",

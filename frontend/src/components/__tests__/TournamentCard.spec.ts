@@ -34,6 +34,7 @@ describe('TournamentCard', () => {
       props: { tournament: makeSummary({ endDate: new Date(Date.now() - 86_400_000) }) },
     })
     expect(wrapper.text()).toContain('tournamentCard.status.overdue')
+    expect(wrapper.text()).toContain('tournamentCard.viewResults')
     expect(wrapper.text()).not.toContain('tournamentCard.period.endingSoon')
   })
 
@@ -60,12 +61,12 @@ describe('TournamentCard', () => {
     expect(wrapper.emitted('click')).toEqual([[tournament]])
   })
 
-  it('full progress bar for a finished tournament', () => {
+  it('drops the time bar once the event is over', () => {
     const wrapper = mount(TournamentCard, {
       props: { tournament: makeSummary({ status: 'finished' }) },
     })
-    expect(wrapper.find('.progress-bar').attributes('style')).toContain('width: 100%')
-    expect(wrapper.text()).toContain('tournamentCard.period.finished')
+    expect(wrapper.find('.progress-bar').exists()).toBe(false)
+    expect(wrapper.text()).toContain('tournamentCard.status.finished')
   })
 
   it('shows the number of participants', () => {
@@ -127,11 +128,25 @@ describe('TournamentCard', () => {
       )
     })
 
-    it('then says first, then unbeaten once it means something', () => {
-      expect(line({ rank: 1 })).toBe('tournamentCard.highlight.first')
-      expect(line({ losses: 0 })).toBe('tournamentCard.highlight.unbeaten#5')
-      expect(line({ losses: 0, matchesPlayed: 2 })).toBe('tournamentCard.youParticipate')
-      expect(line({})).toBe('tournamentCard.youParticipate')
+    it('leads with the place, then says first, then unbeaten once it means something', () => {
+      expect(line({ rank: 1 })).toContain('tournamentCard.highlight.first')
+      expect(line({ losses: 0 })).toContain('tournamentCard.highlight.unbeaten#5')
+      expect(line({ losses: 0, matchesPlayed: 2 })).toContain('tournamentCard.standing.played')
+      expect(line({})).toMatch(/^4/)
+      expect(line({ rank: null })).toBe('tournamentCard.standing.notRanked')
+    })
+
+    it('keeps the place as the final standing once the event is over', () => {
+      const wrapper = mount(TournamentCard, {
+        props: {
+          tournament: makeSummary({ isParticipant: true, status: 'finished' }),
+          variant: 'featured',
+          highlight: { tournamentId: 't1', unseenMatches: 3, rank: 2, matchesPlayed: 9, losses: 4 },
+        },
+      })
+      const text = wrapper.find('[data-testid="participant-line"]').text()
+      expect(text).toContain('tournamentCard.standing.final')
+      expect(text).not.toContain('tournamentCard.highlight.unseen')
     })
   })
 })

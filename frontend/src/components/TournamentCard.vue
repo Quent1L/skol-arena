@@ -1,96 +1,97 @@
 <template>
   <div
-    class="tournament-card group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-xl border border-white/8 bg-slate-800 p-4 transition-[background-color,border-color,transform] duration-200 hover:border-white/12 hover:bg-slate-700/60 active:scale-[0.99]"
+    class="tournament-card group relative flex h-full cursor-pointer flex-col gap-4 overflow-hidden rounded-xl border border-white/8 bg-slate-800 p-4 transition-[background-color,border-color,transform] duration-200 hover:border-white/15 hover:bg-slate-700/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.99]"
     :class="modeAccentClass"
+    role="link"
+    tabindex="0"
     @click="$emit('click', tournament)"
+    @keydown.enter="$emit('click', tournament)"
   >
-    <div class="flex flex-1 flex-col gap-3">
-      <!-- Top row: status pill, only when the status says something the dates do not -->
-      <div v-if="showStatusPill || showParticipantChip" class="flex items-center gap-2">
-        <span
-          v-if="showStatusPill"
-          class="status-pill rounded-md px-2 py-0.5 text-xs font-medium"
-          :class="statusPillClass"
-        >
-          {{ statusLabel }}
+    <!-- Header: what kind of event, then its name -->
+    <div class="min-w-0">
+      <div class="flex items-center gap-2 text-xs font-medium">
+        <span class="flex min-w-0 items-center gap-1.5" :class="modeTextClass">
+          <i :class="displayIcon" aria-hidden="true"></i>
+          <span class="truncate">{{ metaLine }}</span>
         </span>
-
-        <!-- Unseen results outrank everything: the tournament page reveals them, and a
-             place announced here would spoil it. -->
         <span
-          v-if="showParticipantChip"
-          class="ml-auto flex shrink-0 items-center gap-1.5 text-xs"
-          :class="participantLine.class"
-          data-testid="participant-line"
+          v-if="statusChip"
+          class="status-pill ml-auto shrink-0 rounded-md bg-white/8 px-1.5 py-0.5 text-gray-400"
         >
-          <i v-if="participantLine.icon" :class="participantLine.icon" aria-hidden="true" />
-          {{ participantLine.text }}
+          {{ statusChip }}
         </span>
       </div>
+      <h3
+        class="font-headline mt-1.5 truncate text-lg font-bold leading-tight text-white"
+        :class="{ 'text-gray-300': isEnded }"
+      >
+        {{ tournament.name }}
+      </h3>
+    </div>
 
-      <!-- Body: icon + name + tags -->
-      <div class="flex items-start gap-3">
+    <!-- The player's own standing: the reason to open one of their events -->
+    <div v-if="showStanding" class="flex min-h-14 items-end gap-3" data-testid="participant-line">
+      <p
+        v-if="standing.kind === 'unseen'"
+        class="flex items-center gap-2 self-center text-base font-semibold text-primary-300"
+      >
+        <span class="size-2 shrink-0 rounded-full bg-primary-400" aria-hidden="true"></span>
+        {{ standing.text }}
+      </p>
+
+      <template v-else-if="standing.kind === 'rank'">
+        <p
+          class="font-headline flex items-start text-5xl leading-none font-black tracking-tight tabular-nums"
+          :class="standing.rank === 1 ? 'text-amber-300' : 'text-white'"
+        >
+          {{ standing.rank
+          }}<span class="mt-1 text-lg font-bold tracking-normal">{{ standing.suffix }}</span>
+        </p>
+        <div class="min-w-0 pb-0.5 text-sm leading-snug">
+          <p class="text-gray-400">
+            {{ t('tournamentCard.standing.outOf', { count: tournament.participantCount }) }}
+          </p>
+          <p class="truncate font-medium" :class="standing.detailClass">
+            <i v-if="standing.detailIcon" :class="standing.detailIcon" aria-hidden="true"></i>
+            {{ standing.text }}
+          </p>
+        </div>
+      </template>
+
+      <p v-else class="self-center text-sm text-gray-400">{{ standing.text }}</p>
+    </div>
+
+    <!-- Time left, then who plays and where to go next -->
+    <div class="mt-auto space-y-2.5">
+      <div
+        v-if="!isEnded"
+        class="progress-track h-1 overflow-hidden rounded-full bg-white/8"
+        aria-hidden="true"
+      >
         <div
-          class="mode-icon-tile flex h-11 w-11 shrink-0 items-center justify-center rounded-lg"
-          :class="modeIconBgClass"
-        >
-          <i :class="[displayIcon, modeIconColorClass, 'text-lg']"></i>
-        </div>
-        <div class="min-w-0 flex-1">
-          <h3 class="mb-1.5 truncate text-base font-semibold leading-tight text-white">
-            {{ tournament.name }}
-          </h3>
-          <div class="flex flex-wrap gap-1.5">
-            <span
-              v-if="tournament.discipline"
-              class="tag rounded bg-white/10 px-2 py-0.5 text-xs text-gray-300"
-            >
-              {{ tournament.discipline.name }}
-            </span>
-            <span class="tag rounded bg-white/10 px-2 py-0.5 text-xs text-gray-300">
-              {{ modeLabel }}
-            </span>
-          </div>
-        </div>
+          class="progress-bar h-full rounded-full"
+          :class="modeProgressClass"
+          :style="{ width: `${timeProgress}%` }"
+        ></div>
       </div>
 
-      <!-- Progress bar section, pinned to the bottom so cards line up whatever the title wraps to -->
-      <div class="mt-auto space-y-1.5 pt-1">
-        <div class="flex items-center justify-between text-xs">
-          <span class="text-gray-400">{{ t('tournamentCard.period.label') }}</span>
-          <span class="font-medium tabular-nums" :class="periodLabelClass">{{ periodLabel }}</span>
-        </div>
-        <div class="progress-track h-1.5 overflow-hidden rounded-full bg-white/10">
-          <div
-            class="progress-bar h-full rounded-full"
-            :class="modeProgressClass"
-            :style="{ width: `${timeProgress}%` }"
-          ></div>
-        </div>
-      </div>
+      <div class="flex items-center gap-2 text-xs text-gray-400">
+        <!-- A ranked card already says "out of N" -->
+        <span v-if="standing.kind !== 'rank'" class="flex items-center gap-1.5 tabular-nums">
+          <i class="fa fa-users text-gray-500" aria-hidden="true"></i>
+          {{ t('tournamentCard.participants', tournament.participantCount ?? 0) }}
+        </span>
 
-      <!-- Bottom: participants + dates, or the results affordance once finished -->
-      <div class="flex items-center gap-2 border-t border-white/10 pt-2 text-xs text-gray-400">
-        <i class="fa fa-users text-gray-600" aria-hidden="true"></i>
-        <span class="tabular-nums">{{
-          t('tournamentCard.participants', tournament.participantCount ?? 0)
-        }}</span>
-
-        <span v-if="isFinished" class="ml-auto flex items-center gap-1.5 font-medium text-gray-300">
-          <i class="fa fa-chart-simple" aria-hidden="true"></i>
+        <span v-if="isEnded" class="ml-auto flex items-center gap-1.5 font-medium text-gray-200">
           {{ t('tournamentCard.viewResults') }}
+          <i
+            class="fa fa-chevron-right text-[10px] transition-transform duration-200 group-hover:translate-x-0.5"
+            aria-hidden="true"
+          ></i>
         </span>
-        <span v-else class="ml-auto flex items-center gap-1.5">
-          <i class="fa fa-calendar-days text-gray-600" aria-hidden="true"></i>
-          <span class="tabular-nums">{{ formatDate(tournament.startDate) }}</span>
-          <span class="text-gray-600">→</span>
-          <span class="tabular-nums">{{ formatDate(tournament.endDate) }}</span>
+        <span v-else class="ml-auto font-medium tabular-nums" :class="periodLabelClass">
+          {{ periodLabel }}
         </span>
-
-        <i
-          class="fa fa-chevron-right shrink-0 text-gray-600 opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-x-0.5 group-hover:opacity-100"
-          aria-hidden="true"
-        ></i>
       </div>
     </div>
   </div>
@@ -107,7 +108,7 @@ interface Props {
   tournament: ClientTournamentSummary
   /** The player's news in this tournament, on the home screen's own events. */
   highlight?: TournamentHighlight
-  /** `featured` is the richer treatment used for the player's own events */
+  /** `featured` leads with the player's own standing, for the events they are in */
   variant?: 'default' | 'featured'
 }
 
@@ -120,197 +121,155 @@ defineEmits<{
 const isFinished = computed(() => props.tournament.status === 'finished')
 
 /**
- * Still open or ongoing after its last day: nobody has closed it yet. Reading "Ongoing,
- * ending soon" on an event that ended weeks ago is what this state is for.
+ * Still open or ongoing after its last day: nobody has closed it yet. For a player it is
+ * over all the same, so it reads as ended, with the pending close said in the chip.
  */
 const isOverdue = computed(
   () =>
     ['open', 'ongoing'].includes(props.tournament.status) &&
     new Date(props.tournament.endDate).getTime() <= Date.now(),
 )
+const isEnded = computed(() => isFinished.value || isOverdue.value)
 
-/** Ongoing is the normal state of a live event: a pill on every card would say nothing. */
-const showStatusPill = computed(() => props.tournament.status !== 'ongoing' || isOverdue.value)
-
-// Status pill
-const statusConfig: Record<string, { pillClass: string }> = {
-  draft: {
-    pillClass: 'bg-gray-500/20 text-gray-400',
-  },
-  open: { pillClass: 'bg-blue-500/20 text-blue-400' },
-  ongoing: {
-    pillClass: 'bg-amber-500/20 text-amber-400',
-  },
-  finished: {
-    pillClass: 'bg-gray-500/20 text-gray-500',
-  },
-}
-
-const statusLabel = computed(() => {
+/** Only the states the footer does not already say: ongoing and open speak for themselves. */
+const statusChip = computed(() => {
   if (isOverdue.value) return t('tournamentCard.status.overdue')
-  const labels: Record<string, string> = {
-    draft: t('tournamentCard.status.draft'),
-    open: t('tournamentCard.status.open'),
-    ongoing: t('tournamentCard.status.ongoing'),
-    finished: t('tournamentCard.status.finished'),
-  }
-  return labels[props.tournament.status] ?? props.tournament.status
+  if (isFinished.value) return t('tournamentCard.status.finished')
+  if (props.tournament.status === 'draft') return t('tournamentCard.status.draft')
+  return null
 })
-const statusPillClass = computed(
-  () => statusConfig[props.tournament.status]?.pillClass ?? statusConfig.draft.pillClass,
-)
 
-// Mode config
-const modeConfig: Record<
-  string,
-  {
-    icon: string
-    accentClass: string
-    iconColorClass: string
-    iconBgClass: string
-    progressClass: string
-  }
-> = {
-  championship: {
-    icon: 'fa fa-trophy',
-    accentClass: 'mode-championship',
-    iconColorClass: 'text-blue-400',
-    iconBgClass: 'bg-blue-500/20',
-    progressClass: 'bg-blue-500',
-  },
-  bracket: {
-    icon: 'fa fa-sitemap',
-    accentClass: 'mode-bracket',
-    iconColorClass: 'text-gray-400',
-    iconBgClass: 'bg-gray-500/20',
-    progressClass: 'bg-gray-400',
-  },
-  ranked: {
-    icon: 'fa fa-ranking-star',
-    accentClass: 'mode-ranked',
-    iconColorClass: 'text-violet-400',
-    iconBgClass: 'bg-violet-500/20',
-    progressClass: 'bg-violet-500',
-  },
+const modeConfig: Record<string, { icon: string; text: string; progress: string }> = {
+  championship: { icon: 'fa fa-trophy', text: 'text-blue-300', progress: 'bg-blue-500' },
+  bracket: { icon: 'fa fa-sitemap', text: 'text-emerald-300', progress: 'bg-emerald-500' },
+  ranked: { icon: 'fa fa-ranking-star', text: 'text-violet-300', progress: 'bg-violet-500' },
 }
 
-const modeLabel = computed(() => {
-  const labels: Record<string, string> = {
-    championship: t('tournamentCard.mode.championship'),
-    bracket: t('tournamentCard.mode.bracket'),
-    ranked: t('tournamentCard.mode.ranked'),
-  }
-  return labels[props.tournament.mode] ?? props.tournament.mode
-})
-const modeIcon = computed(() => modeConfig[props.tournament.mode]?.icon ?? 'fa fa-trophy')
-const modeAccentClass = computed(() =>
-  isFinished.value ? 'mode-finished' : (modeConfig[props.tournament.mode]?.accentClass ?? ''),
-)
+const mode = computed(() => modeConfig[props.tournament.mode] ?? modeConfig.championship)
 
-// A finished event keeps its mode icon but loses its accent: it should read as
-// archive material next to the live cards it sits beside during the grace window.
-const modeIconColorClass = computed(() =>
-  isFinished.value
-    ? 'text-gray-500'
-    : (modeConfig[props.tournament.mode]?.iconColorClass ?? 'text-gray-400'),
+// An ended event keeps its mode icon but loses its colour: archive material next to the
+// live cards it sits beside during the grace window.
+const modeAccentClass = computed(() =>
+  isFinished.value ? 'mode-finished' : `mode-${props.tournament.mode}`,
 )
-const modeIconBgClass = computed(() =>
-  isFinished.value
-    ? 'bg-gray-500/10'
-    : (modeConfig[props.tournament.mode]?.iconBgClass ?? 'bg-gray-500/20'),
-)
-const modeProgressClass = computed(() =>
-  isFinished.value
-    ? 'bg-gray-600'
-    : (modeConfig[props.tournament.mode]?.progressClass ?? 'bg-gray-400'),
-)
+const modeTextClass = computed(() => (isEnded.value ? 'text-gray-400' : mode.value.text))
+const modeProgressClass = computed(() => mode.value.progress)
+
+const displayIcon = computed(() => props.tournament.discipline?.icon || mode.value.icon)
+
+const metaLine = computed(() => {
+  const modeLabel = t(`tournamentCard.mode.${props.tournament.mode}`)
+  const discipline = props.tournament.discipline?.name
+  return discipline ? `${modeLabel} · ${discipline}` : modeLabel
+})
 
 /** Below that, "unbeaten" is a coin toss rather than a feat. */
 const UNBEATEN_MIN_MATCHES = 3
 
-const participantLine = computed(() => {
-  const h = props.highlight
-  if (!isFinished.value && h) {
-    if (h.unseenMatches > 0)
-      return {
-        text: t('tournamentCard.highlight.unseen', { count: h.unseenMatches }, h.unseenMatches),
-        icon: 'fa fa-circle text-[6px]',
-        class: 'font-semibold text-primary-300',
-      }
-    if (h.rank === 1)
-      return {
-        text: t('tournamentCard.highlight.first'),
-        icon: 'fa fa-crown',
-        class: 'font-semibold text-amber-300',
-      }
-    if (h.losses === 0 && h.matchesPlayed >= UNBEATEN_MIN_MATCHES)
-      return {
-        text: t('tournamentCard.highlight.unbeaten', { count: h.matchesPlayed }),
-        icon: 'fa fa-shield-halved',
-        class: 'font-semibold text-emerald-300',
-      }
-  }
-  return {
-    text: t(isFinished.value ? 'tournamentCard.youParticipated' : 'tournamentCard.youParticipate'),
-    icon: null,
-    class: 'text-primary-300',
-  }
-})
-
-const showParticipantChip = computed(
+const showStanding = computed(
   () => props.variant === 'featured' && props.tournament.isParticipant === true,
 )
 
-const displayIcon = computed(() => props.tournament.discipline?.icon || modeIcon.value)
+function ordinalSuffix(n: number): string {
+  const rule = new Intl.PluralRules(locale?.value ?? 'fr', { type: 'ordinal' }).select(n)
+  return t(`tournamentCard.ordinal.${rule}`)
+}
 
-// Time progress bar
+type Standing =
+  | { kind: 'unseen' | 'plain'; text: string }
+  | {
+      kind: 'rank'
+      rank: number
+      suffix: string
+      text: string
+      detailClass: string
+      detailIcon: string | null
+    }
+
+/**
+ * Unseen results outrank everything: the tournament page reveals them, and a place
+ * announced here would spoil it.
+ */
+const standing = computed<Standing>(() => {
+  const h = props.highlight
+  if (h && !isEnded.value && h.unseenMatches > 0) {
+    return {
+      kind: 'unseen',
+      text: t('tournamentCard.highlight.unseen', { count: h.unseenMatches }, h.unseenMatches),
+    }
+  }
+  if (h?.rank) return rankStanding(h, h.rank)
+  if (h && !isEnded.value) {
+    return { kind: 'plain', text: t('tournamentCard.standing.notRanked') }
+  }
+  return {
+    kind: 'plain',
+    text: t(isFinished.value ? 'tournamentCard.youParticipated' : 'tournamentCard.youParticipate'),
+  }
+})
+
+function rankStanding(h: TournamentHighlight, rank: number): Standing {
+  const base = { kind: 'rank' as const, rank, suffix: ordinalSuffix(rank) }
+  if (isEnded.value) {
+    return {
+      ...base,
+      text: t('tournamentCard.standing.final'),
+      detailClass: 'text-gray-400',
+      detailIcon: null,
+    }
+  }
+  if (rank === 1) {
+    return {
+      ...base,
+      text: t('tournamentCard.highlight.first'),
+      detailClass: 'text-amber-300',
+      detailIcon: 'fa fa-crown text-xs',
+    }
+  }
+  if (h.losses === 0 && h.matchesPlayed >= UNBEATEN_MIN_MATCHES) {
+    return {
+      ...base,
+      text: t('tournamentCard.highlight.unbeaten', { count: h.matchesPlayed }),
+      detailClass: 'text-emerald-300',
+      detailIcon: 'fa fa-shield-halved text-xs',
+    }
+  }
+  return {
+    ...base,
+    text: t('tournamentCard.standing.played', { count: h.matchesPlayed }, h.matchesPlayed),
+    detailClass: 'text-gray-400',
+    detailIcon: null,
+  }
+}
+
 const timeProgress = computed(() => {
   const { status, startDate, endDate } = props.tournament
-  if (status === 'finished') return 100
-  const now = Date.now()
+  if (status !== 'ongoing' && status !== 'open') return 0
   const start = new Date(startDate).getTime()
   const end = new Date(endDate).getTime()
-  if (status !== 'ongoing' && status !== 'open') return 0
   if (end <= start) return 100
-  return Math.min(100, Math.max(0, ((now - start) / (end - start)) * 100))
+  return Math.min(100, Math.max(0, ((Date.now() - start) / (end - start)) * 100))
 })
 
 const periodLabel = computed(() => {
   const { status, startDate, endDate } = props.tournament
   const now = Date.now()
-  if (status === 'finished' || isOverdue.value) return t('tournamentCard.period.finished')
+  const daysUntil = Math.ceil((new Date(startDate).getTime() - now) / 86_400_000)
   if (status === 'draft') {
-    const daysUntil = Math.ceil((new Date(startDate).getTime() - now) / 86_400_000)
-    if (daysUntil <= 0) return t('tournamentCard.period.soon')
+    return daysUntil <= 0
+      ? t('tournamentCard.period.soon')
+      : t('tournamentCard.period.startsIn', { days: daysUntil })
+  }
+  if (status === 'open' && daysUntil > 0) {
     return t('tournamentCard.period.startsIn', { days: daysUntil })
   }
-  if (status === 'open') {
-    const daysUntil = Math.ceil((new Date(startDate).getTime() - now) / 86_400_000)
-    const daysLeft = Math.ceil((new Date(endDate).getTime() - now) / 86_400_000)
-    if (daysLeft <= 0) return t('tournamentCard.period.endingSoon')
-    if (daysUntil <= 0) return t('tournamentCard.period.registrationsOpen')
-    return t('tournamentCard.period.startsIn', { days: daysUntil })
-  }
-  if (status === 'ongoing') {
-    const msLeft = new Date(endDate).getTime() - now
-    if (msLeft < 86_400_000) return t('tournamentCard.period.endingSoon')
-    return t('tournamentCard.period.daysLeft', { days: Math.ceil(msLeft / 86_400_000) })
-  }
-  return '-'
+  const msLeft = new Date(endDate).getTime() - now
+  if (msLeft < 86_400_000) return t('tournamentCard.period.endingSoon')
+  if (status === 'open') return t('tournamentCard.period.registrationsOpen')
+  return t('tournamentCard.period.daysLeft', { days: Math.ceil(msLeft / 86_400_000) })
 })
 
-const periodLabelClass = computed(() => {
-  const { status } = props.tournament
-  if (status === 'finished') return 'text-gray-500'
-  return 'text-gray-300'
-})
-
-function formatDate(date: Date | string): string {
-  const d = date instanceof Date ? date : new Date(date)
-  return d.toLocaleDateString(locale?.value ?? 'fr', {
-    day: '2-digit',
-    month: '2-digit',
-    year: '2-digit',
-  })
-}
+const periodLabelClass = computed(() =>
+  props.tournament.status === 'open' ? 'text-primary-300' : 'text-gray-300',
+)
 </script>
