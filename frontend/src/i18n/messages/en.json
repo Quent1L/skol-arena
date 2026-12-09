@@ -906,7 +906,7 @@
     "awaitingArbitrationHint": "This match will not validate on its own. The author of the entry can correct it, a player who disputed can accept the result after the discussion, otherwise an organizer will settle it.",
     "confirmAcceptanceBtn": "Confirm acceptance",
     "confirmationIrreversible": "You are confirming the result as entered. This action cannot be undone.",
-    "deadlineLabel": "Confirmation deadline:",
+    "deadlineLabel": "Confirm by",
     "dialogAcceptTitle": "Accept result",
     "dialogDisputeTitle": "Dispute result",
     "disputeBtn": "Dispute",

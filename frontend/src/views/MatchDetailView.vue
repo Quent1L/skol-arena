@@ -116,7 +116,7 @@
                A | score | B duel. -->
           <div
             v-else
-            class="relative grid grid-cols-2 items-start gap-2 px-2 pb-4 pt-2 sm:grid-cols-[1fr_auto_1fr] sm:gap-6 sm:px-5 sm:pb-6"
+            class="relative grid grid-cols-2 items-stretch gap-2 px-2 pb-4 pt-2 sm:grid-cols-[1fr_auto_1fr] sm:gap-6 sm:px-5 sm:pb-6"
           >
             <MatchSidePanel
               :side="sideA"
@@ -980,10 +980,12 @@ const LONG_DATE_FORMAT: Intl.DateTimeFormatOptions = {
 }
 
 // The meta strip is two columns on a phone: a spelled-out month pushes the time out of view
+// Same shape as the match cards ("8 déc. 2026, 20:13"): 08/12/26 reads differently
+// on either side of the Atlantic.
 const COMPACT_DATE_FORMAT: Intl.DateTimeFormatOptions = {
-  day: '2-digit',
-  month: '2-digit',
-  year: '2-digit',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
   hour: '2-digit',
   minute: '2-digit',
 }

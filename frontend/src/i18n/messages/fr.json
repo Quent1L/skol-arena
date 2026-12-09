@@ -906,7 +906,7 @@
     "awaitingArbitrationHint": "Ce match ne se validera pas tout seul. L'auteur de la saisie peut la corriger, un joueur qui a contesté peut accepter le résultat après discussion, sinon un organisateur tranchera.",
     "confirmAcceptanceBtn": "Confirmer l'acceptation",
     "confirmationIrreversible": "Vous confirmez le résultat tel qu'il a été saisi. Cette action ne peut pas être annulée.",
-    "deadlineLabel": "Deadline de confirmation :",
+    "deadlineLabel": "À confirmer avant le",
     "dialogAcceptTitle": "Accepter le résultat",
     "dialogDisputeTitle": "Contester le résultat",
     "disputeBtn": "Contester",

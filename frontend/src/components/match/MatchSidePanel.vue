@@ -9,14 +9,22 @@
     ]"
   >
     <!-- Crown marks the outcome the moment the eye lands on the panel. Before
-         finalization it is dimmed: the result is claimed, not settled. -->
-    <div class="mb-1 flex h-5 items-center justify-center">
+         finalization it is dimmed and says out loud that the green is the reporter's
+         claim, so a participant knows what they are validating even when the score does
+         not imply the winner. Both panels keep this row, so the names line up. -->
+    <div class="mb-1 flex h-5 items-center justify-center gap-1.5">
       <i
         v-if="isWinner"
         class="crown fa fa-crown text-sm"
         :class="isFinalized ? 'text-match-win' : 'text-match-win/50'"
         aria-hidden="true"
       />
+      <span
+        v-if="isWinner && !isFinalized"
+        class="font-label truncate text-xs font-bold text-match-win/90"
+      >
+        {{ t('matchDetailView.declaredWinner') }}
+      </span>
     </div>
 
     <PlayerAvatarStack v-if="side?.players?.length" :players="side.players" size="md" />
@@ -29,15 +37,6 @@
     >
       {{ side?.entryName ?? fallbackName }}
     </div>
-
-    <!-- Says out loud that the green is the reporter's claim, so a participant knows
-         what they are validating even when the score does not imply the winner. -->
-    <span
-      v-if="isWinner && !isFinalized"
-      class="font-label mt-1 rounded-full border border-match-win/30 bg-match-win/10 px-1.5 py-0.5 text-xs font-bold text-match-win/90"
-    >
-      {{ t('matchDetailView.declaredWinner') }}
-    </span>
 
     <div v-if="side?.players?.length" class="mt-2.5 flex w-full flex-col items-center gap-1.5">
       <!-- One line per player, never two: the name is the only part allowed to shrink,

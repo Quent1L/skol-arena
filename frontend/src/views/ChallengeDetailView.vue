@@ -13,7 +13,9 @@
       <div
         class="sticky top-0 z-20 -mx-3 flex items-center gap-2 border-b border-slate-700/40 bg-gray-900/85 px-3 py-2 backdrop-blur-md sm:-mx-6 sm:px-6"
       >
+        <!-- On mobile the header's back button does this job. -->
         <UButton
+          v-if="!isMobile"
           color="neutral"
           variant="ghost"
           icon="i-fa7-solid:arrow-left"
@@ -137,6 +139,7 @@
       <div class="flex flex-col gap-2 sm:flex-row">
         <UButton
           v-if="canRecordMatch"
+          size="lg"
           block
           icon="i-fa7-solid:plus"
           :label="t('challengeDetailView.recordMatch')"
@@ -149,6 +152,7 @@
         />
         <template v-if="awaitsMe">
           <UButton
+            size="lg"
             block
             color="neutral"
             variant="outline"
@@ -157,6 +161,7 @@
             @click="run('decline')"
           />
           <UButton
+            size="lg"
             block
             :loading="busy"
             :label="t('challengeActions.accept')"
@@ -165,6 +170,7 @@
         </template>
         <UButton
           v-if="canWithdraw"
+          size="lg"
           block
           color="neutral"
           variant="outline"
@@ -174,6 +180,7 @@
         />
         <UButton
           v-if="canAdminCancel"
+          size="lg"
           block
           color="error"
           variant="soft"
@@ -195,6 +202,7 @@ import { challengeApi } from '@/composables/challenge/challenge.api'
 import { onChallengesUpdated, useChallengeActions } from '@/composables/challenge/challenge.service'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useAuth } from '@/composables/useAuth'
+import { useViewport } from '@/composables/useViewport'
 import {
   awaitsAnswerFrom,
   formatLabel,
@@ -210,6 +218,7 @@ const { t, locale } = useI18n()
 const { appUser } = useAuth()
 const confirm = useConfirmDialog()
 const { busy, act, acceptOnBehalf } = useChallengeActions()
+const { isMobile } = useViewport()
 
 const tournamentId = computed(() => route.params.id as string)
 const challenge = ref<ChallengeDetail | null>(null)
