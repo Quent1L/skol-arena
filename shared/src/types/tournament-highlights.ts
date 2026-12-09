@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { clientRankTierSchema } from "./ranked";
 
 /**
  * What the home screen says on the card of a live tournament the player is in. Results
@@ -14,6 +15,9 @@ export const tournamentHighlightSchema = z
     rank: z.number().int().nullable(),
     matchesPlayed: z.number().int(),
     losses: z.number().int(),
+    /** Ranked only, once placed: the MMR the tier is read from, against the season's ladder. */
+    mmr: z.number().nullable(),
+    tiers: z.array(clientRankTierSchema),
   })
   .meta({ id: "TournamentHighlight" });
 

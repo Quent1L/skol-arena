@@ -124,6 +124,8 @@ describe('TournamentCard', () => {
             rank: 4,
             matchesPlayed: 5,
             losses: 2,
+            mmr: null,
+            tiers: [],
             ...highlight,
           },
         },
@@ -145,12 +147,36 @@ describe('TournamentCard', () => {
       expect(line({ rank: null })).toBe('tournamentCard.standing.notRanked')
     })
 
+    it('leads a ranked card with the tier, the position under it', () => {
+      const tier = (level: number, name: string, minMmr: number) => ({
+        id: name,
+        seasonId: 't1',
+        level,
+        name,
+        percentile: 0,
+        minMmr,
+        subRanks: 1,
+        calculatedAt: new Date(),
+      })
+      const text = line({ mmr: 1250, tiers: [tier(1, 'Bronze', 0), tier(2, 'Gold', 1200)] })
+      expect(text).toMatch(/^Gold/)
+      expect(text).toContain('4')
+    })
+
     it('keeps the place as the final standing once the event is over', () => {
       const wrapper = mount(TournamentCard, {
         props: {
           tournament: makeSummary({ isParticipant: true, status: 'finished' }),
           variant: 'featured',
-          highlight: { tournamentId: 't1', unseenMatches: 3, rank: 2, matchesPlayed: 9, losses: 4 },
+          highlight: {
+            tournamentId: 't1',
+            unseenMatches: 3,
+            rank: 2,
+            matchesPlayed: 9,
+            losses: 4,
+            mmr: null,
+            tiers: [],
+          },
         },
       })
       const text = wrapper.find('[data-testid="participant-line"]').text()

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "bun:test";
-import { placeOf } from "../tournament-highlights.service";
+import { placeOf, rankedPlaceOf } from "../tournament-highlights.service";
 
 const row = (id: string, matchesPlayed: number, losses = 0, inactive?: boolean) => ({
   id,
@@ -18,5 +18,28 @@ describe("placeOf", () => {
     expect(placeOf([row("me", 0)], (r) => r.id === "me").rank).toBeNull();
     expect(placeOf([row("a", 2), row("me", 3, 0, true)], (r) => r.id === "me").rank).toBeNull();
     expect(placeOf([row("a", 2)], (r) => r.id === "me")).toEqual({ rank: null, matchesPlayed: 0, losses: 0 });
+  });
+});
+
+describe("rankedPlaceOf", () => {
+  const mmr = (playerId: string, currentMmr: number, matchesPlayed = 5, inactive?: boolean) => ({
+    playerId,
+    currentMmr,
+    matchesPlayed,
+    losses: 1,
+    inactive,
+  });
+
+  it("shares the place between players on the same MMR, as the leaderboard does", () => {
+    const rows = [mmr("a", 1300), mmr("b", 1200), mmr("me", 1200), mmr("c", 1100)];
+    expect(rankedPlaceOf(rows, 3, "me")).toEqual({ rank: 2, matchesPlayed: 5, losses: 1, mmr: 1200 });
+    expect(rankedPlaceOf(rows, 3, "c").rank).toBe(4);
+  });
+
+  it("leaves out players in placement and players who left, ranked or ranking", () => {
+    const rows = [mmr("rookie", 1500, 2), mmr("me", 1200), mmr("gone", 1400, 9, true)];
+    expect(rankedPlaceOf(rows, 3, "me").rank).toBe(1);
+    expect(rankedPlaceOf(rows, 3, "rookie")).toEqual({ rank: null, matchesPlayed: 0, losses: 0, mmr: null });
+    expect(rankedPlaceOf(rows, 3, "gone").rank).toBeNull();
   });
 });

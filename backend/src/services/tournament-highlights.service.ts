@@ -3,6 +3,7 @@ import { participantRepository } from "../repository/participant.repository";
 import { mmrAnimationEventRepository } from "../repository/mmr-animation-event.repository";
 import { standingsService } from "./standings.service";
 import { rankedSeasonService } from "./ranked-season.service";
+import { rankedSeasonRepository } from "../repository/ranked-season.repository";
 
 type StandingRow = { matchesPlayed: number; losses: number; inactive?: boolean };
 
@@ -13,6 +14,20 @@ export function placeOf<T extends StandingRow>(rows: readonly T[], isMine: (row:
   if (!row) return { rank: null, matchesPlayed: 0, losses: 0 };
   const rank = row.inactive || row.matchesPlayed === 0 ? null : index + 1;
   return { rank, matchesPlayed: row.matchesPlayed, losses: row.losses };
+}
+
+type RankedRow = StandingRow & { playerId: string; currentMmr: number };
+
+/**
+ * The place the season leaderboard shows: active players past placement only, and a
+ * competition rank on MMR, so two players on the same MMR are both Nth.
+ */
+export function rankedPlaceOf(rows: readonly RankedRow[], placementMatches: number, playerId: string) {
+  const placed = rows.filter((row) => !row.inactive && row.matchesPlayed >= placementMatches);
+  const mine = placed.find((row) => row.playerId === playerId);
+  if (!mine) return { rank: null, matchesPlayed: 0, losses: 0, mmr: null };
+  const rank = 1 + placed.filter((row) => row.currentMmr > mine.currentMmr).length;
+  return { rank, matchesPlayed: mine.matchesPlayed, losses: mine.losses, mmr: mine.currentMmr };
 }
 
 export class TournamentHighlightsService {
@@ -37,15 +52,23 @@ export class TournamentHighlightsService {
   }
 
   private async place(t: { id: string; mode: string; teamMode: string }, playerId: string) {
-    if (t.mode === "ranked") {
-      const rows = await rankedSeasonService.getLeaderboard(t.id, "official");
-      return placeOf(rows, (row) => row.playerId === playerId);
-    }
+    if (t.mode === "ranked") return this.rankedPlace(t.id, playerId);
+    const noTier = { mmr: null, tiers: [] };
     // shortcut: static-team standings rank teams, not players; no highlight until a
     // card has a use for the team's place.
-    if (t.teamMode !== "flex") return { rank: null, matchesPlayed: 0, losses: 0 };
+    if (t.teamMode !== "flex") return { rank: null, matchesPlayed: 0, losses: 0, ...noTier };
     const { standings } = await standingsService.getOfficialStandings(t.id);
-    return placeOf(standings, (row) => row.id === playerId);
+    return { ...placeOf(standings, (row) => row.id === playerId), ...noTier };
+  }
+
+  private async rankedPlace(seasonId: string, playerId: string) {
+    const [rows, tiers, config] = await Promise.all([
+      rankedSeasonService.getLeaderboard(seasonId, "official"),
+      rankedSeasonRepository.getRankTiers(seasonId),
+      rankedSeasonRepository.getConfigByTournamentId(seasonId),
+    ]);
+    const place = rankedPlaceOf(rows, config?.placementMatches ?? 0, playerId);
+    return { ...place, tiers: place.mmr === null ? [] : tiers };
   }
 }
 

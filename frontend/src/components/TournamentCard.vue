@@ -42,6 +42,28 @@
         {{ standing.text }}
       </p>
 
+      <!-- Ranked: the tier is what a player climbs, the position only backs it up -->
+      <template v-else-if="standing.kind === 'rank' && standing.tier">
+        <p
+          class="font-headline flex items-center gap-2 text-3xl leading-none font-black tracking-tight"
+          :style="{ color: standing.tier.color }"
+          data-testid="standing-tier"
+        >
+          <i :class="standing.tier.icon" class="text-2xl" aria-hidden="true"></i>
+          <span class="truncate">{{ standing.tier.label }}</span>
+        </p>
+        <div class="min-w-0 pb-0.5 text-sm leading-snug">
+          <p class="text-gray-400 tabular-nums">
+            {{ standing.rank }}{{ standing.suffix }}
+            {{ t('tournamentCard.standing.outOf', { count: tournament.participantCount }) }}
+          </p>
+          <p class="truncate font-medium" :class="standing.detailClass">
+            <i v-if="standing.detailIcon" :class="standing.detailIcon" aria-hidden="true"></i>
+            {{ standing.text }}
+          </p>
+        </div>
+      </template>
+
       <template v-else-if="standing.kind === 'rank'">
         <p
           class="font-headline flex items-start text-5xl leading-none font-black tracking-tight tabular-nums"
@@ -105,8 +127,12 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ClientTournamentSummary, TournamentHighlight } from '@skol-arena/shared/types/index'
 import { eventRoute } from '@/utils/event-route'
+import { getSubRank, getTierForMmr } from '@/composables/ranked/tier-math'
+import { getTierIconClass, getTierTextHex } from '@/composables/ranked/tier-style'
+import { useServerLabels } from '@/i18n/serverLabels'
 
 const { t, locale } = useI18n()
+const { tierLabel } = useServerLabels()
 
 interface Props {
   tournament: ClientTournamentSummary
@@ -184,6 +210,7 @@ type Standing =
       text: string
       detailClass: string
       detailIcon: string | null
+      tier: { label: string; color: string; icon: string } | null
     }
 
 /**
@@ -208,8 +235,18 @@ const standing = computed<Standing>(() => {
   }
 })
 
+function tierOf({ mmr, tiers }: TournamentHighlight) {
+  const tier = mmr === null ? null : getTierForMmr(mmr, tiers)
+  if (mmr === null || !tier) return null
+  return {
+    label: tierLabel(tier, getSubRank(mmr, tier, tiers)),
+    color: getTierTextHex(tier),
+    icon: getTierIconClass(tier),
+  }
+}
+
 function rankStanding(h: TournamentHighlight, rank: number): Standing {
-  const base = { kind: 'rank' as const, rank, suffix: ordinalSuffix(rank) }
+  const base = { kind: 'rank' as const, rank, suffix: ordinalSuffix(rank), tier: tierOf(h) }
   if (isEnded.value) {
     return {
       ...base,
