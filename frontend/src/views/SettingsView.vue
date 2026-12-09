@@ -3,10 +3,10 @@
     <div class="max-w-2xl mx-auto p-4">
       <h1 class="text-2xl font-bold mb-6">{{ t('settings.title') }}</h1>
 
-      <div class="space-y-6">
+      <div class="space-y-4">
         <!-- Langue -->
         <SettingsSection :title="t('settings.language.title')" icon="fas fa-language">
-          <div class="flex items-center justify-between gap-4">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
             <div class="min-w-0">
               <p class="font-medium">{{ t('settings.language.label') }}</p>
               <p class="text-sm opacity-70">{{ t('settings.language.desc') }}</p>
@@ -18,7 +18,7 @@
               label-key="label"
               size="xl"
               :aria-label="t('settings.language.label')"
-              class="w-44 shrink-0"
+              class="w-full shrink-0 sm:w-44"
               data-testid="language-select"
             >
               <template #leading>
