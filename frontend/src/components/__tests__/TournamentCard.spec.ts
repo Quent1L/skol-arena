@@ -1,9 +1,11 @@
 import { describe, it, expect, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { config, mount, RouterLinkStub } from '@vue/test-utils'
 import type { ClientTournamentSummary } from '@skol-arena/shared/types/index'
 import TournamentCard from '../TournamentCard.vue'
 
 vi.mock('vue-i18n', async () => (await import('@/test-support/mock-modules')).i18nEchoMock())
+
+config.global.stubs = { RouterLink: RouterLinkStub }
 
 function makeSummary(over: Partial<ClientTournamentSummary> = {}): ClientTournamentSummary {
   return {
@@ -54,11 +56,18 @@ describe('TournamentCard', () => {
     expect(wrapper.text()).toContain('Babyfoot')
   })
 
-  it('emits click with the tournament', async () => {
-    const tournament = makeSummary()
-    const wrapper = mount(TournamentCard, { props: { tournament } })
-    await wrapper.trigger('click')
-    expect(wrapper.emitted('click')).toEqual([[tournament]])
+  it('links to its event, named by the title alone', () => {
+    const wrapper = mount(TournamentCard, { props: { tournament: makeSummary() } })
+    const link = wrapper.findComponent(RouterLinkStub)
+    expect(link.props('to')).toBe('/tournaments/t1')
+    expect(link.text()).toBe('Summer Cup')
+  })
+
+  it('links a ranked season to its season page', () => {
+    const wrapper = mount(TournamentCard, {
+      props: { tournament: makeSummary({ mode: 'ranked' }) },
+    })
+    expect(wrapper.findComponent(RouterLinkStub).props('to')).toBe('/ranked/t1')
   })
 
   it('drops the time bar once the event is over', () => {

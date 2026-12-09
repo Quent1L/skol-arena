@@ -16,17 +16,24 @@ vi.mock('@/composables/useAuth', () => ({ useAuth: vi.fn() }))
 
 const tournaments = ref<ClientTournamentSummary[]>([])
 const seasons = ref<ClientTournamentSummary[]>([])
+const tournamentsError = ref<string | null>(null)
+const seasonsError = ref<string | null>(null)
 
 vi.mock('@/composables/tournament/tournament.service', () => ({
   useTournamentService: () => ({
     tournaments,
     loading: ref(false),
-    error: ref(null),
+    error: tournamentsError,
     listTournaments: vi.fn(),
   }),
 }))
 vi.mock('@/composables/ranked/ranked.service', () => ({
-  useRankedService: () => ({ seasons, loading: ref(false), loadSeasons: vi.fn() }),
+  useRankedService: () => ({
+    seasons,
+    loading: ref(false),
+    error: seasonsError,
+    loadSeasons: vi.fn(),
+  }),
 }))
 vi.mock('@/components/rewind/RewindPromoCard.vue', () => ({
   default: { name: 'RewindPromoCard', template: '<div />' },
@@ -83,6 +90,25 @@ describe('TournamentsView', () => {
     vi.clearAllMocks()
     tournaments.value = []
     seasons.value = []
+    tournamentsError.value = null
+    seasonsError.value = null
+  })
+
+  it('offers a retry instead of calling a failed load an empty instance', async () => {
+    tournamentsError.value = 'boom'
+    const wrapper = await mountView()
+
+    expect(wrapper.text()).toContain('tournamentsView.loadError.partial')
+    expect(wrapper.text()).toContain('tournamentsView.loadError.retry')
+    expect(sectionText(wrapper, DISCOVER)).toBeNull()
+  })
+
+  it('says everything failed when both lists did', async () => {
+    tournamentsError.value = 'boom'
+    seasonsError.value = 'boom'
+    const wrapper = await mountView()
+
+    expect(wrapper.text()).toContain('tournamentsView.loadError.all')
   })
 
   it("puts the player's own events in the first section and the rest in discover", async () => {

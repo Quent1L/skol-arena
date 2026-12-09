@@ -1,11 +1,7 @@
 <template>
   <div
-    class="tournament-card group relative flex h-full cursor-pointer flex-col gap-4 overflow-hidden rounded-xl border border-white/8 bg-slate-800 p-4 transition-[background-color,border-color,transform] duration-200 hover:border-white/15 hover:bg-slate-700/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.99]"
+    class="tournament-card group relative flex h-full cursor-pointer flex-col gap-4 overflow-hidden rounded-xl border border-white/8 bg-slate-800 p-4 transition-[background-color,border-color,transform] duration-200 hover:border-white/15 hover:bg-slate-700/60 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-primary active:scale-[0.99]"
     :class="modeAccentClass"
-    role="link"
-    tabindex="0"
-    @click="$emit('click', tournament)"
-    @keydown.enter="$emit('click', tournament)"
   >
     <!-- Header: what kind of event, then its name -->
     <div class="min-w-0">
@@ -26,7 +22,13 @@
         class="font-headline mt-1.5 w-fit max-w-full truncate text-lg font-bold leading-tight text-white"
         :class="{ 'text-gray-300': isEnded }"
       >
-        {{ tournament.name }}
+        <!-- Stretched over the whole card, but named by the title alone: a screen
+             reader announces the event, then reads the standing as plain text. -->
+        <RouterLink
+          :to="eventRoute(tournament)"
+          class="after:absolute after:inset-0 focus-visible:outline-none"
+          >{{ tournament.name }}</RouterLink
+        >
       </h3>
     </div>
 
@@ -102,6 +104,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ClientTournamentSummary, TournamentHighlight } from '@skol-arena/shared/types/index'
+import { eventRoute } from '@/utils/event-route'
 
 const { t, locale } = useI18n()
 
@@ -114,10 +117,6 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), { variant: 'default' })
-
-defineEmits<{
-  click: [tournament: ClientTournamentSummary]
-}>()
 
 const isFinished = computed(() => props.tournament.status === 'finished')
 

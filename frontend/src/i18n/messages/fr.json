@@ -235,7 +235,8 @@
     "title": "À valider",
     "challengeFrom": "{names} te défie | {names} te défient",
     "challengeMeta": "expire dans {left} · {format} · {win} / {lose} pts",
-    "slideToAcceptChallenge": "Glisser pour relever"
+    "slideToAcceptChallenge": "Glisser pour relever",
+    "moreMatches": "+{n} autre match à valider après ceux-ci | +{n} autres matchs à valider après ceux-ci"
   },
   "auth": {
     "errors": {
@@ -2688,6 +2689,12 @@
       "bracket": "Bracket",
       "championship": "Championnat",
       "ranked": "Ranked"
+    },
+    "loadError": {
+      "all": "Impossible de charger les évènements",
+      "partial": "Certains évènements n'ont pas pu être chargés",
+      "hint": "Vérifie ta connexion, puis réessaie.",
+      "retry": "Réessayer"
     }
   },
   "updateNotice": {

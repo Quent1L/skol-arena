@@ -235,7 +235,8 @@
     "title": "Waiting for you",
     "challengeFrom": "{names} challenges you | {names} challenge you",
     "challengeMeta": "expires in {left} · {format} · {win} / {lose} pts",
-    "slideToAcceptChallenge": "Slide to accept"
+    "slideToAcceptChallenge": "Slide to accept",
+    "moreMatches": "+{n} more match to answer after these | +{n} more matches to answer after these"
   },
   "auth": {
     "errors": {
@@ -2688,6 +2689,12 @@
       "bracket": "Bracket",
       "championship": "Championship",
       "ranked": "Ranked"
+    },
+    "loadError": {
+      "all": "Events couldn't be loaded",
+      "partial": "Some events couldn't be loaded",
+      "hint": "Check your connection, then try again.",
+      "retry": "Try again"
     }
   },
   "updateNotice": {

@@ -107,6 +107,12 @@
           />
         </motion.li>
       </AnimatePresence>
+
+      <!-- The header counts every match, the list shows a page: say what is left. Each
+           answer reloads the page, so the next ones move up into view. -->
+      <p v-if="hiddenMatches > 0" class="px-1 text-sm text-muted" data-test="awaiting-more">
+        {{ t('awaitingResponse.moreMatches', { n: hiddenMatches }, hiddenMatches) }}
+      </p>
     </motion.section>
   </AnimatePresence>
 </template>
@@ -153,6 +159,7 @@ const matchTotal = ref(0)
 const challenges = ref<ClientChallenge[]>([])
 
 const total = computed(() => matchTotal.value + challenges.value.length)
+const hiddenMatches = computed(() => matchTotal.value - matches.value.length)
 
 // First names rather than the three-letter short names: a player recognises a person, not a code.
 const firstName = (displayName: string) => displayName.trim().split(/\s+/)[0]

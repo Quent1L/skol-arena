@@ -1,7 +1,7 @@
 <template>
-  <div
-    class="flex cursor-pointer items-center gap-3 border-t border-white/5 px-4 py-2.5 transition-colors first:border-t-0 hover:bg-white/5"
-    @click="$emit('click', tournament)"
+  <RouterLink
+    :to="eventRoute(tournament)"
+    class="flex items-center gap-3 border-t border-white/5 px-4 py-2.5 transition-colors first:border-t-0 hover:bg-white/5 focus-visible:bg-white/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
   >
     <div
       class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/5"
@@ -17,7 +17,7 @@
       >
         {{ tournament.name }}
       </div>
-      <div class="truncate text-[11px] text-muted">
+      <div class="truncate text-xs text-muted">
         {{ metaLine }}
       </div>
     </div>
@@ -26,13 +26,14 @@
       formatDate(tournament.endDate)
     }}</span>
     <i class="fa fa-chevron-right shrink-0 text-xs text-gray-600" aria-hidden="true"></i>
-  </div>
+  </RouterLink>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ClientTournamentSummary } from '@skol-arena/shared/types/index'
+import { eventRoute } from '@/utils/event-route'
 
 const { t, locale } = useI18n()
 
@@ -41,10 +42,6 @@ interface Props {
 }
 
 const props = defineProps<Props>()
-
-defineEmits<{
-  click: [tournament: ClientTournamentSummary]
-}>()
 
 const modeIcons: Record<string, string> = {
   championship: 'fa fa-trophy',
@@ -59,7 +56,7 @@ const displayIcon = computed(
 const metaLine = computed(() => {
   const mode = t(`tournamentCard.mode.${props.tournament.mode}`)
   const discipline = props.tournament.discipline?.name
-  return discipline ? `${discipline} · ${mode}` : mode
+  return discipline ? `${mode} · ${discipline}` : mode
 })
 
 function formatDate(date: Date | string): string {

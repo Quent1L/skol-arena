@@ -93,6 +93,18 @@ describe('AwaitingResponseStrip', () => {
     expect(wrapper.text()).not.toContain('LFE')
   })
 
+  it('says how many matches wait beyond the first page', async () => {
+    service.listMatches.mockResolvedValue({ ...page(['m1', 'm2']), total: 5 })
+    const wrapper = await mountStrip()
+    expect(wrapper.find('[data-test="awaiting-more"]').text()).toBe('awaitingResponse.moreMatches')
+  })
+
+  it('says nothing more when the page holds every match', async () => {
+    service.listMatches.mockResolvedValue(page(['m1']))
+    const wrapper = await mountStrip()
+    expect(wrapper.find('[data-test="awaiting-more"]').exists()).toBe(false)
+  })
+
   it('renders nothing when no result waits', async () => {
     service.listMatches.mockResolvedValue(page([]))
     const wrapper = await mountStrip()
