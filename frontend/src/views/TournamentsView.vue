@@ -201,6 +201,7 @@ import { useI18n } from 'vue-i18n'
 import { useTournamentService } from '@/composables/tournament/tournament.service'
 import { useRankedService } from '@/composables/ranked/ranked.service'
 import { useAuth } from '@/composables/useAuth'
+import { onReturn } from '@/composables/ui/onReturn'
 import { useTournamentHighlights } from '@/composables/tournament/tournament-highlights.service'
 import TournamentCard from '@/components/TournamentCard.vue'
 import TournamentRow from '@/components/tournament/TournamentRow.vue'
@@ -232,7 +233,10 @@ const selectedDisciplines = ref<string[]>([])
 const archivesOpen = ref(false)
 
 const canManageTournaments = computed(() => isAuthenticated.value && isSuperAdmin.value)
-const isLoading = computed(() => loading.value || seasonsLoading.value)
+// Kept alive (AppWrapper): only the first load shows the skeleton, a refresh on return
+// keeps the cards on screen.
+const loadedOnce = ref(false)
+const isLoading = computed(() => !loadedOnce.value && (loading.value || seasonsLoading.value))
 
 const displayName = computed(() => appUser.value?.displayName ?? '')
 const firstName = computed(() => {
@@ -360,10 +364,13 @@ function navigateToEvent(event: ClientTournamentSummary) {
   else router.push(`/tournaments/${event.id}`)
 }
 
-onMounted(() => {
-  Promise.all([listTournaments(), loadSeasons()])
+function load() {
+  Promise.all([listTournaments(), loadSeasons()]).finally(() => (loadedOnce.value = true))
   if (isAuthenticated.value) loadHighlights()
-})
+}
+
+onMounted(load)
+onReturn(load)
 </script>
 
 <style scoped>

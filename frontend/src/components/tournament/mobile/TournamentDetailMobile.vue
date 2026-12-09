@@ -7,7 +7,8 @@
          would otherwise show a table with nothing saying which league it belongs to. -->
     <h1
       v-if="activeTab !== 'infos'"
-      class="truncate px-4 pt-3 text-base font-semibold text-white"
+      data-vt-title
+      class="w-fit max-w-full truncate px-4 pt-3 text-base font-semibold text-white"
       data-testid="mobile-tournament-name"
     >
       {{ store.tournament!.name }}

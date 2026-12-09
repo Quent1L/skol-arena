@@ -55,16 +55,21 @@
 
     <template v-for="(entry, index) in entries" :key="entry.id">
       <!-- Players who left keep their results but no position: the server lists them last. -->
-      <div
+      <motion.div
         v-if="index === firstInactiveIndex"
+        layout="position"
+        :transition="REORDER"
         class="flex items-center gap-2 px-4 pt-4 pb-2 border-t border-dashed border-white/10 text-xs font-bold text-gray-400"
         data-testid="standings-inactive-header"
       >
         <i class="fa fa-user-slash" />
         <span>{{ t('standingsTable.inactiveSection') }}</span>
         <InfoTooltip :text="t('standingsTable.inactiveSectionHint')" />
-      </div>
-      <div
+      </motion.div>
+      <!-- Glides to its new rank when a live refresh reorders the table. -->
+      <motion.div
+        layout="position"
+        :transition="REORDER"
         class="flex items-center border-t border-white/5 transition-colors"
         :class="[
           entry.id === currentUserId
@@ -171,13 +176,14 @@
             <TiebreakerDetails :entry="entry" :allow-draw="allowDraw" />
           </template>
         </UPopover>
-      </div>
+      </motion.div>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { motion } from 'motion-v'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import type { StandingsEntry } from '@skol-arena/shared'
@@ -187,6 +193,7 @@ import TiebreakerDetails from '@/components/tournament/standings/TiebreakerDetai
 import QualityBreakdown from '@/components/tournament/standings/QualityBreakdown.vue'
 import { formatPercent, formatRatio } from '@/components/tournament/standings/standings-format'
 import { playerLink } from '@/utils/player-link'
+import { REORDER } from '@/components/ui/motion-presets'
 
 const props = defineProps<{
   entries: StandingsEntry[]

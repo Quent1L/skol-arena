@@ -34,149 +34,160 @@
     </div>
 
     <!-- Tier sections -->
-    <div v-else class="space-y-3">
-      <div
-        v-for="group in tierGroups"
-        :key="group.tier.id"
-        class="rounded-2xl overflow-hidden bg-gray-800/60"
-      >
-        <!-- Tier header -->
-        <div class="flex items-center gap-3 px-4 py-3">
-          <div class="w-1 h-5 rounded-full shrink-0" :class="tierBarClass(group.tier)" />
-          <i
-            :class="tierIconClass(group.tier)"
-            class="text-sm w-4 text-center shrink-0"
-            :style="{ color: tierTextColor(group.tier) }"
-          />
-          <span class="font-bold text-sm" :style="{ color: tierTextColor(group.tier) }">{{
-            tierName(group.tier)
-          }}</span>
-          <span class="text-xs text-gray-400 ml-auto shrink-0">{{
-            tierThreshold(group.tier)
-          }}</span>
-        </div>
-
-        <!-- Player rows -->
-        <template v-if="group.players.length">
-          <RouterLink
-            v-for="(player, idx) in group.players"
-            :key="player.player?.id ?? idx"
-            :to="player.player ? playerLink(player.player.id, props.tournamentId) : '#'"
-            class="flex items-center gap-3 px-4 py-2.5 border-t border-white/5 transition-colors"
-            :class="
-              player.player?.id === props.currentUserId
-                ? 'bg-primary-900/30 hover:bg-primary-800/40'
-                : 'hover:bg-white/5'
-            "
-          >
-            <!-- Global rank -->
-            <div class="w-5 text-center text-xs font-bold text-gray-400 shrink-0">
-              {{ rankOf(player) }}
-            </div>
-
-            <!-- Avatar -->
-            <PlayerAvatar
-              :name="player.player?.displayName ?? '?'"
-              :player-id="player.player?.id"
-              shape="square"
-              size="sm"
-              class="shrink-0"
+    <!-- One group per list: the same player in another tab's list must not fly across. -->
+    <LayoutGroup v-else :id="layoutGroupId">
+      <div class="space-y-3">
+        <motion.div
+          v-for="group in tierGroups"
+          :key="group.tier.id"
+          layout="position"
+          :transition="REORDER"
+          class="rounded-2xl overflow-hidden bg-gray-800/60"
+        >
+          <!-- Tier header -->
+          <div class="flex items-center gap-3 px-4 py-3">
+            <div class="w-1 h-5 rounded-full shrink-0" :class="tierBarClass(group.tier)" />
+            <i
+              :class="tierIconClass(group.tier)"
+              class="text-sm w-4 text-center shrink-0"
+              :style="{ color: tierTextColor(group.tier) }"
             />
+            <span class="font-bold text-sm" :style="{ color: tierTextColor(group.tier) }">{{
+              tierName(group.tier)
+            }}</span>
+            <span class="text-xs text-gray-400 ml-auto shrink-0">{{
+              tierThreshold(group.tier)
+            }}</span>
+          </div>
 
-            <!-- Name + recent matches + progress bar -->
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <span class="font-semibold text-sm truncate">{{
-                  player.player?.displayName ?? t('rankedLeaderboard.unknownPlayer')
-                }}</span>
-                <span
-                  v-if="player.player?.id === props.currentUserId"
-                  class="text-[9px] font-bold text-primary-400 uppercase tracking-wide shrink-0"
-                  >{{ t('rankedLeaderboard.you') }}</span
-                >
-              </div>
-              <div class="flex items-center justify-between">
-                <div class="flex text-[10px] w-full">{{ getPlayedMatchLabel(player) }}</div>
-                <div class="flex items-center justify-end w-full mt-1">
-                  <RecentFormBadges
-                    v-if="!isSeasonMode && player.recentResults?.length"
-                    :results="
-                      player.recentResults.map((r) =>
-                        r.outcome === 'win' ? 'V' : r.outcome === 'loss' ? 'D' : 'N',
-                      )
-                    "
-                  />
-                </div>
-              </div>
-              <div
-                v-if="!isTopTier(group.tier, props.tiers)"
-                class="mt-1.5 h-1 rounded-full bg-gray-700/50 overflow-hidden"
+          <!-- Player rows -->
+          <template v-if="group.players.length">
+            <!-- Glides to its new rank, across tiers too, when a live refresh reorders. -->
+            <motion.div
+              v-for="(player, idx) in group.players"
+              :key="player.player?.id ?? idx"
+              :layout-id="player.player?.id"
+              layout="position"
+              :transition="REORDER"
+            >
+              <RouterLink
+                :to="player.player ? playerLink(player.player.id, props.tournamentId) : '#'"
+                class="flex items-center gap-3 px-4 py-2.5 border-t border-white/5 transition-colors"
+                :class="
+                  player.player?.id === props.currentUserId
+                    ? 'bg-primary-900/30 hover:bg-primary-800/40'
+                    : 'hover:bg-white/5'
+                "
               >
-                <div
-                  class="h-full rounded-full"
-                  :class="tierBarClass(group.tier)"
-                  :style="{ width: `${tierProgress(displayMmr(player), group.tier)}%` }"
+                <!-- Global rank -->
+                <div class="w-5 text-center text-xs font-bold text-gray-400 shrink-0">
+                  {{ rankOf(player) }}
+                </div>
+
+                <!-- Avatar -->
+                <PlayerAvatar
+                  :name="player.player?.displayName ?? '?'"
+                  :player-id="player.player?.id"
+                  shape="square"
+                  size="sm"
+                  class="shrink-0"
                 />
-              </div>
-            </div>
 
-            <ChallengeButton
-              v-if="
-                props.canChallenge &&
-                props.tournamentId &&
-                player.player &&
-                player.player.id !== props.currentUserId
-              "
-              compact
-              :player="{
-                id: player.player.id,
-                displayName: player.player.displayName,
-                tournamentId: props.tournamentId,
-              }"
-            />
+                <!-- Name + recent matches + progress bar -->
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="font-semibold text-sm truncate">{{
+                      player.player?.displayName ?? t('rankedLeaderboard.unknownPlayer')
+                    }}</span>
+                    <span
+                      v-if="player.player?.id === props.currentUserId"
+                      class="text-[9px] font-bold text-primary-400 uppercase tracking-wide shrink-0"
+                      >{{ t('rankedLeaderboard.you') }}</span
+                    >
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <div class="flex text-[10px] w-full">{{ getPlayedMatchLabel(player) }}</div>
+                    <div class="flex items-center justify-end w-full mt-1">
+                      <RecentFormBadges
+                        v-if="!isSeasonMode && player.recentResults?.length"
+                        :results="
+                          player.recentResults.map((r) =>
+                            r.outcome === 'win' ? 'V' : r.outcome === 'loss' ? 'D' : 'N',
+                          )
+                        "
+                      />
+                    </div>
+                  </div>
+                  <div
+                    v-if="!isTopTier(group.tier, props.tiers)"
+                    class="mt-1.5 h-1 rounded-full bg-gray-700/50 overflow-hidden"
+                  >
+                    <div
+                      class="h-full rounded-full"
+                      :class="tierBarClass(group.tier)"
+                      :style="{ width: `${tierProgress(displayMmr(player), group.tier)}%` }"
+                    />
+                  </div>
+                </div>
 
-            <!-- LP / MMR + streak. Streaks describe the player's state right now, so
+                <ChallengeButton
+                  v-if="
+                    props.canChallenge &&
+                    props.tournamentId &&
+                    player.player &&
+                    player.player.id !== props.currentUserId
+                  "
+                  compact
+                  :player="{
+                    id: player.player.id,
+                    displayName: player.player.displayName,
+                    tournamentId: props.tournamentId,
+                  }"
+                />
+
+                <!-- LP / MMR + streak. Streaks describe the player's state right now, so
                  they are meaningless next to a season-wide aggregate. -->
-            <div class="text-right shrink-0">
-              <div class="font-black text-sm tabular-nums">{{ displayMmr(player) }}</div>
-              <template v-if="!isSeasonMode">
-                <div v-if="player.winStreak > 1" class="text-[10px] text-orange-400">
-                  🔥 {{ player.winStreak }}
+                <div class="text-right shrink-0">
+                  <div class="font-black text-sm tabular-nums">{{ displayMmr(player) }}</div>
+                  <template v-if="!isSeasonMode">
+                    <div v-if="player.winStreak > 1" class="text-[10px] text-orange-400">
+                      🔥 {{ player.winStreak }}
+                    </div>
+                    <div v-else-if="player.lossStreak > 1" class="text-[10px] text-blue-400">
+                      💀 {{ player.lossStreak }}
+                    </div>
+                  </template>
                 </div>
-                <div v-else-if="player.lossStreak > 1" class="text-[10px] text-blue-400">
-                  💀 {{ player.lossStreak }}
-                </div>
-              </template>
-            </div>
-          </RouterLink>
-        </template>
+              </RouterLink>
+            </motion.div>
+          </template>
+        </motion.div>
 
-        <!-- Empty state -->
+        <!-- Players still in placement: listed apart, without MMR nor rank. -->
+        <PlacementPlayersList
+          v-if="inPlacement.length"
+          :players="inPlacement"
+          :placement-matches="props.placementMatches ?? 0"
+          :current-user-id="props.currentUserId"
+          :tournament-id="props.tournamentId"
+        />
+
+        <!-- Players who left the season: MMR kept, no rank. -->
+        <InactivePlayersList
+          v-if="inactivePlayers.length"
+          :players="inactivePlayers"
+          :value-of="displayMmr"
+          :current-user-id="props.currentUserId"
+          :tournament-id="props.tournamentId"
+        />
       </div>
-
-      <!-- Players still in placement: listed apart, without MMR nor rank. -->
-      <PlacementPlayersList
-        v-if="inPlacement.length"
-        :players="inPlacement"
-        :placement-matches="props.placementMatches ?? 0"
-        :current-user-id="props.currentUserId"
-        :tournament-id="props.tournamentId"
-      />
-
-      <!-- Players who left the season: MMR kept, no rank. -->
-      <InactivePlayersList
-        v-if="inactivePlayers.length"
-        :players="inactivePlayers"
-        :value-of="displayMmr"
-        :current-user-id="props.currentUserId"
-        :tournament-id="props.tournamentId"
-      />
-    </div>
+    </LayoutGroup>
   </template>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
+import { LayoutGroup, motion } from 'motion-v'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { playerLink } from '@/utils/player-link'
@@ -198,6 +209,7 @@ import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import PlacementPlayersList from '@/components/ranked/PlacementPlayersList.vue'
 import InactivePlayersList from '@/components/ranked/InactivePlayersList.vue'
 import ChallengeButton from '@/components/challenge/ChallengeButton.vue'
+import { REORDER } from '@/components/ui/motion-presets'
 import RecentFormBadges from '@/components/player/RecentFormBadges.vue'
 import {
   TIER_BAR_CLASS as TIER_BAR,
@@ -224,6 +236,7 @@ const props = defineProps<{
   canChallenge?: boolean
 }>()
 
+const layoutGroupId = useId()
 const isSeasonMode = computed(() => props.metric !== 'current')
 
 // Season views (peak/average) are already restricted to players past the

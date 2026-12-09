@@ -11,7 +11,12 @@
     </div>
 
     <div class="min-w-0 flex-1">
-      <div class="truncate text-sm font-semibold text-gray-200">{{ tournament.name }}</div>
+      <div
+        :data-vt-title="tournament.id"
+        class="w-fit max-w-full truncate text-sm font-semibold text-gray-200"
+      >
+        {{ tournament.name }}
+      </div>
       <div class="truncate text-[11px] text-muted">
         {{ metaLine }}
       </div>

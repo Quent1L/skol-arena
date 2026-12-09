@@ -1,105 +1,126 @@
 <template>
-  <section v-if="total > 0" class="space-y-3" aria-live="polite">
-    <SectionHeader
-      icon="fa fa-hourglass-half"
-      :title="t('awaitingResponse.title')"
-      :count="total"
-    />
-
-    <ul
-      class="divide-y divide-slate-700/30 overflow-hidden rounded-xl border border-slate-700/30 bg-slate-800"
+  <AnimatePresence :initial="false">
+    <motion.section
+      v-if="total > 0"
+      key="strip"
+      class="space-y-3 overflow-hidden"
+      aria-live="polite"
+      :exit="{ opacity: 0, height: 0, transition: LEAVE }"
     >
-      <!-- Challenges first: they lapse, a reported match only waits. -->
-      <li
-        v-for="challenge in challenges"
-        :key="challenge.id"
-        class="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap"
-        data-test="awaiting-challenge"
+      <SectionHeader
+        icon="fa fa-hourglass-half"
+        :title="t('awaitingResponse.title')"
+        :count="total"
+      />
+
+      <AnimatePresence
+        :initial="false"
+        as="ul"
+        class="divide-y divide-slate-700/30 overflow-hidden rounded-xl border border-slate-700/30 bg-slate-800"
       >
-        <RouterLink
-          :to="{
-            name: 'challenge-detail',
-            params: { id: challenge.tournamentId, challengeId: challenge.id },
-          }"
-          class="flex min-w-0 flex-1 basis-full items-center gap-3 rounded-md sm:basis-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        <!-- Challenges first: they lapse, a reported match only waits. -->
+        <motion.li
+          v-for="challenge in challenges"
+          :key="challenge.id"
+          :initial="{ opacity: 0 }"
+          :animate="{ opacity: 1 }"
+          :exit="ROW_EXIT"
+          :transition="SETTLE"
+          class="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap"
+          data-test="awaiting-challenge"
         >
-          <span
-            class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 text-orange-400"
-            aria-hidden="true"
+          <RouterLink
+            :to="{
+              name: 'challenge-detail',
+              params: { id: challenge.tournamentId, challengeId: challenge.id },
+            }"
+            class="flex min-w-0 flex-1 basis-full items-center gap-3 rounded-md sm:basis-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <i class="fa-solid fa-khanda"></i>
-          </span>
-          <span class="min-w-0">
-            <span class="block truncate text-base font-semibold text-white">
-              {{ challengerLine(challenge) }}
+            <span
+              class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 text-orange-400"
+              aria-hidden="true"
+            >
+              <i class="fa-solid fa-khanda"></i>
             </span>
-            <span class="mt-0.5 block truncate text-sm text-muted">
-              {{ challengeMeta(challenge) }}
+            <span class="min-w-0">
+              <span class="block truncate text-base font-semibold text-white">
+                {{ challengerLine(challenge) }}
+              </span>
+              <span class="mt-0.5 block truncate text-sm text-muted">
+                {{ challengeMeta(challenge) }}
+              </span>
             </span>
-          </span>
-        </RouterLink>
+          </RouterLink>
 
-        <SlideConfirm
-          :label="t('awaitingResponse.slideToAcceptChallenge')"
-          color="warning"
-          :on-confirm="() => acceptChallenge(challenge)"
-          class="sm:w-60 sm:shrink-0"
-        />
-      </li>
+          <SlideConfirm
+            :label="t('awaitingResponse.slideToAcceptChallenge')"
+            color="warning"
+            :on-confirm="() => acceptChallenge(challenge)"
+            class="sm:w-60 sm:shrink-0"
+          />
+        </motion.li>
 
-      <li
-        v-for="match in matches"
-        :key="match.id"
-        class="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap"
-      >
-        <RouterLink
-          :to="`/matches/${match.id}`"
-          class="flex min-w-0 flex-1 basis-full items-center gap-3 rounded-md sm:basis-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        <motion.li
+          v-for="match in matches"
+          :key="match.id"
+          :initial="{ opacity: 0 }"
+          :animate="{ opacity: 1 }"
+          :exit="ROW_EXIT"
+          :transition="SETTLE"
+          class="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap"
         >
-          <span
-            class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-500/15 text-primary-300"
-            aria-hidden="true"
+          <RouterLink
+            :to="`/matches/${match.id}`"
+            class="flex min-w-0 flex-1 basis-full items-center gap-3 rounded-md sm:basis-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <i class="fa-solid fa-flag-checkered"></i>
-          </span>
-          <span class="min-w-0">
-            <span class="block truncate text-base font-semibold text-white">
-              <template v-for="(side, index) in match.sides" :key="side.position">
-                <span v-if="index > 0" class="px-1.5 text-muted">–</span>
-                <span :class="side.isWinner ? 'text-white' : 'text-slate-300'">{{
-                  sideNames(side)
-                }}</span>
-                <span
-                  v-if="match.tournament.scoreEnabled && side.score !== null"
-                  class="ml-1.5 tabular-nums"
-                  >{{ side.score }}</span
-                >
-              </template>
+            <span
+              class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-500/15 text-primary-300"
+              aria-hidden="true"
+            >
+              <i class="fa-solid fa-flag-checkered"></i>
             </span>
-            <!-- Time first: on a phone the tournament name is what truncates. -->
-            <span class="mt-0.5 block truncate text-sm text-muted">
-              {{ playedAgo(match.playedAt) }} · {{ match.tournament.name }}
+            <span class="min-w-0">
+              <span class="block truncate text-base font-semibold text-white">
+                <template v-for="(side, index) in match.sides" :key="side.position">
+                  <span v-if="index > 0" class="px-1.5 text-muted">–</span>
+                  <span :class="side.isWinner ? 'text-white' : 'text-slate-300'">{{
+                    sideNames(side)
+                  }}</span>
+                  <span
+                    v-if="match.tournament.scoreEnabled && side.score !== null"
+                    class="ml-1.5 tabular-nums"
+                    >{{ side.score }}</span
+                  >
+                </template>
+              </span>
+              <!-- Time first: on a phone the tournament name is what truncates. -->
+              <span class="mt-0.5 block truncate text-sm text-muted">
+                {{ playedAgo(match.playedAt) }} · {{ match.tournament.name }}
+              </span>
             </span>
-          </span>
-        </RouterLink>
+          </RouterLink>
 
-        <SlideConfirm
-          :label="t('matchConfirmation.slideToAccept')"
-          :on-confirm="() => accept(match)"
-          class="sm:w-60 sm:shrink-0"
-        />
-      </li>
-    </ul>
-  </section>
+          <SlideConfirm
+            :label="t('matchConfirmation.slideToAccept')"
+            :on-confirm="() => accept(match)"
+            class="sm:w-60 sm:shrink-0"
+          />
+        </motion.li>
+      </AnimatePresence>
+    </motion.section>
+  </AnimatePresence>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { AnimatePresence, motion } from 'motion-v'
 import { useI18n } from 'vue-i18n'
 import { formatDistanceToNowStrict } from 'date-fns'
 import type { ClientChallenge, ClientMatchCard, MatchCardSide } from '@skol-arena/shared'
 import SectionHeader from '@/components/ui/SectionHeader.vue'
 import SlideConfirm from '@/components/ui/SlideConfirm.vue'
+import { onReturn } from '@/composables/ui/onReturn'
+import { SETTLE } from '@/components/ui/motion-presets'
 import { useMatchService } from '@/composables/match/match.service'
 import {
   listChallengesToAnswer,
@@ -110,6 +131,9 @@ import { dateFnsLocaleFor } from '@/utils/DateFnsLocale'
 import { formatLabel, playersOf, sideStakes, timeLeft, viewerSide } from '@/utils/challenge-display'
 
 const PAGE_SIZE = 5
+// An answered row lingers long enough to read the slide's "done", then folds away.
+const LEAVE = { ...SETTLE, delay: 0.35 }
+const ROW_EXIT = { opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0, transition: LEAVE }
 
 const props = withDefaults(
   defineProps<{
@@ -192,5 +216,8 @@ async function acceptChallenge(challenge: ClientChallenge) {
   await loadChallenges()
 }
 
-onMounted(() => Promise.all([loadMatches(), loadChallenges()]))
+const load = () => Promise.all([loadMatches(), loadChallenges()])
+onMounted(load)
+// The home is kept alive: a match answered from its own page must not linger here.
+onReturn(load)
 </script>

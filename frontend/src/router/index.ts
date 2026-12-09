@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import { createRouter, createWebHistory } from 'vue-router'
 import { isTournamentTab } from '@/views/tournament/tabs/tab-names'
+import { installTitleMorph, titleMorphActive } from '@/utils/title-morph'
 import type { RouteRecordRaw } from 'vue-router'
 import { requireAuth, requireSettingsAccess, redirectIfAuthenticated } from './guards'
 import {
@@ -290,10 +291,17 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
   // Back/forward lands where the reader left the page. The wait lets the out-in page
-  // transition (0.4s, AppWrapper.vue) take the old page off first.
-  scrollBehavior: (_to, _from, savedPosition) =>
-    savedPosition ? new Promise((resolve) => setTimeout(() => resolve(savedPosition), 400)) : false,
+  // transition (0.4s, AppWrapper.vue) take the old page off first. A title morph has no
+  // such fade and settles the scroll at once: the new title must be where it lands.
+  scrollBehavior: (_to, _from, savedPosition) => {
+    if (titleMorphActive.value) return savedPosition ?? { top: 0 }
+    return savedPosition
+      ? new Promise((resolve) => setTimeout(() => resolve(savedPosition), 400))
+      : false
+  },
 })
+
+installTitleMorph(router)
 
 router.beforeEach((to) => {
   if (to.name === 'offline') return true

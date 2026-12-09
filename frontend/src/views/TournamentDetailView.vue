@@ -45,7 +45,10 @@
                 />
               </UTooltip>
               <div class="flex-1 min-w-0">
-                <h1 class="text-2xl font-bold text-gray-900 dark:text-white leading-tight truncate">
+                <h1
+                  data-vt-title
+                  class="w-fit max-w-full text-2xl font-bold text-gray-900 dark:text-white leading-tight truncate"
+                >
                   {{ store.tournament.name }}
                 </h1>
                 <div class="flex items-center gap-2 mt-1.5 flex-wrap">

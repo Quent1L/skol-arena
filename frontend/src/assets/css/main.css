@@ -158,3 +158,23 @@ html {
     display: none;
   }
 }
+
+/* ── Tournament title morph (utils/title-morph.ts) ── */
+/* The name travels from its card to the page title; everything else crossfades.
+   Both pictures scale off the group's height and stay left-aligned, so the text
+   grows instead of stretching when the two titles differ in width. */
+::view-transition-group(tournament-title) {
+  animation-duration: 0.3s;
+  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+::view-transition-old(tournament-title),
+::view-transition-new(tournament-title) {
+  width: auto;
+  height: 100%;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.2s;
+}

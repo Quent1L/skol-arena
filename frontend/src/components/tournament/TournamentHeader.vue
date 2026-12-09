@@ -35,7 +35,7 @@
         </div>
       </div>
 
-      <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+      <h1 data-vt-title class="w-fit text-3xl font-bold text-gray-900 dark:text-white mb-2">
         {{ name }}
       </h1>
     </div>

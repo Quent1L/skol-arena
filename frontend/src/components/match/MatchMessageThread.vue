@@ -25,8 +25,15 @@
         :title="t('matchMessageThread.empty')"
       />
 
-      <ul v-else class="space-y-2">
-        <li v-for="entry in renderedMessages" :key="entry.message.id">
+      <!-- Only messages arriving after the first render rise in: a loaded thread just shows. -->
+      <AnimatePresence v-else :initial="false" as="ul" class="space-y-2">
+        <motion.li
+          v-for="entry in renderedMessages"
+          :key="entry.message.id"
+          :initial="{ opacity: 0, y: 8 }"
+          :animate="{ opacity: 1, y: 0 }"
+          :transition="SETTLE"
+        >
           <!-- System messages are timeline events, not speech: a hairline, not a bubble -->
           <div v-if="entry.message.kind === 'system'" class="flex items-center gap-2 py-1">
             <span class="h-px flex-1 bg-slate-700/60" aria-hidden="true" />
@@ -76,8 +83,8 @@
               </p>
             </div>
           </div>
-        </li>
-      </ul>
+        </motion.li>
+      </AnimatePresence>
 
       <!-- Composer. Collapsed to a single pill by default: the thread is mostly read, and
            a permanently open 3-row textarea dominated a panel that is usually empty. -->
@@ -161,12 +168,14 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { AnimatePresence, motion } from 'motion-v'
 import { MATCH_MESSAGE_MAX_LENGTH, type ClientMatchMessage } from '@skol-arena/shared/types/index'
 import { useMatchMessageService } from '@/composables/match/match-message.service'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import SectionHeader from '@/components/ui/SectionHeader.vue'
 import SurfacePanel from '@/components/ui/SurfacePanel.vue'
+import { SETTLE } from '@/components/ui/motion-presets'
 
 interface Props {
   matchId: string

@@ -22,7 +22,8 @@
         </span>
       </div>
       <h3
-        class="font-headline mt-1.5 truncate text-lg font-bold leading-tight text-white"
+        :data-vt-title="tournament.id"
+        class="font-headline mt-1.5 w-fit max-w-full truncate text-lg font-bold leading-tight text-white"
         :class="{ 'text-gray-300': isEnded }"
       >
         {{ tournament.name }}
