@@ -352,18 +352,25 @@
       </div>
     </template>
 
-    <!-- Empty prompt -->
-    <div v-else class="text-center py-12 text-gray-400">
-      <i class="fa fa-people-arrows text-4xl mb-4 block opacity-30"></i>
-      <p v-if="!statsFilters.disciplineId && !statsFilters.tournamentId">
-        {{ t('playerComparisonView.chooseDisciplineOrTournament') }}
-      </p>
-      <p v-else>{{ t('playerComparisonView.chooseTwoPlayers') }}</p>
-    </div>
+    <!-- Empty prompt: the scope lives in the filter drawer, so the prompt opens it. -->
+    <EmptyState
+      v-else-if="!statsFilters.disciplineId && !statsFilters.tournamentId"
+      icon="fa fa-people-arrows"
+      :title="t('playerComparisonView.chooseDisciplineOrTournament')"
+      :action-label="isMobile ? t('playerComparisonView.openFilters') : undefined"
+      action-icon="fa fa-filter"
+      @action="showFilterDrawer = true"
+    />
+    <EmptyState
+      v-else
+      icon="fa fa-people-arrows"
+      :title="t('playerComparisonView.chooseTwoPlayers')"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/ui/EmptyState.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'

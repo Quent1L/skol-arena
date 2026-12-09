@@ -42,20 +42,17 @@
             />
           </div>
 
-          <!-- Quick links for logged-in users -->
-          <div v-if="isAuthenticated" class="pt-4 border-t border-gray-200 dark:border-gray-700">
+          <!-- The tournaments are the home page, already one button away: only the
+               admin area earns an extra link. -->
+          <div
+            v-if="isAuthenticated && canManageTournaments"
+            class="pt-4 border-t border-gray-200 dark:border-gray-700"
+          >
             <p class="text-sm text-gray-500 dark:text-gray-400 mb-3">
               {{ t('notFoundView.quickLinks') }}
             </p>
             <div class="flex flex-wrap gap-2 justify-center">
               <UButton
-                :label="t('notFoundView.tournaments')"
-                variant="ghost"
-                size="sm"
-                @click="router.push('/')"
-              />
-              <UButton
-                v-if="canManageTournaments"
                 :label="t('notFoundView.administration')"
                 variant="ghost"
                 size="sm"

@@ -1186,8 +1186,7 @@
     "notLoggedIn": "Vous n'êtes pas connecté",
     "quickLinks": "Liens utiles",
     "register": "S'inscrire",
-    "title": "Page introuvable",
-    "tournaments": "Tournois"
+    "title": "Page introuvable"
   },
   "notificationBell": {
     "ariaLabel": "Notifications"
@@ -1420,6 +1419,7 @@
     "allTournaments": "Tous les tournois",
     "championship": "Championnat",
     "chooseDisciplineOrTournament": "Choisissez une discipline ou un tournoi pour comparer.",
+    "openFilters": "Ouvrir les filtres",
     "choosePlaceholder": "Choisir…",
     "chooseTwoPlayers": "Choisissez deux joueurs pour comparer.",
     "commonRivalries": "Bilan de chacun face aux mêmes adversaires",

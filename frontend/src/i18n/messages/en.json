@@ -1186,8 +1186,7 @@
     "notLoggedIn": "You are not logged in",
     "quickLinks": "Useful links",
     "register": "Sign up",
-    "title": "Page not found",
-    "tournaments": "Tournaments"
+    "title": "Page not found"
   },
   "notificationBell": {
     "ariaLabel": "Notifications"
@@ -1420,6 +1419,7 @@
     "allTournaments": "All tournaments",
     "championship": "Championship",
     "chooseDisciplineOrTournament": "Choose a discipline or tournament to compare.",
+    "openFilters": "Open the filters",
     "choosePlaceholder": "Choose…",
     "chooseTwoPlayers": "Choose two players to compare.",
     "commonRivalries": "Record against common opponents",
