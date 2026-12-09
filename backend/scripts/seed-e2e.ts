@@ -59,6 +59,9 @@ const IDS = {
   rankedMatch1: "e2e00000-0000-4000-8000-00000000e002",
   rankedMatch2: "e2e00000-0000-4000-8000-00000000e003",
   rankedPendingMatch: "e2e00000-0000-4000-8000-00000000e004",
+  liveSeason: "e2e00000-0000-4000-8000-00000000f004",
+  liveMatch1: "e2e00000-0000-4000-8000-00000000e005",
+  liveMatch2: "e2e00000-0000-4000-8000-00000000e006",
 } as const;
 
 const ADMIN_EMAIL = "e2e-admin@skol.test";
@@ -327,6 +330,56 @@ async function seedNwayChampionship() {
   console.log("Seeded N-way championship");
 }
 
+async function seedTiers(seasonId: string) {
+  await db.insert(rankTiers).values([
+    {
+      seasonId,
+      level: 1,
+      name: "Bronze",
+      percentile: 0,
+      minMmr: 700,
+      subRanks: 1,
+      iconClass: "fa fa-seedling",
+    },
+    {
+      seasonId,
+      level: 2,
+      name: "Silver",
+      percentile: 0.4,
+      minMmr: 900,
+      subRanks: 1,
+      iconClass: "fa fa-shield",
+    },
+    {
+      seasonId,
+      level: 3,
+      name: "Gold",
+      percentile: 0.65,
+      minMmr: 1100,
+      subRanks: 1,
+      iconClass: "fa fa-star",
+    },
+    {
+      seasonId,
+      level: 4,
+      name: "Platinum",
+      percentile: 0.85,
+      minMmr: 1300,
+      subRanks: 1,
+      iconClass: "fa fa-gem",
+    },
+    {
+      seasonId,
+      level: 5,
+      name: "Diamond",
+      percentile: 0.95,
+      minMmr: 1500,
+      subRanks: 1,
+      iconClass: "fa fa-crown",
+    },
+  ]);
+}
+
 async function seedRankedSeason() {
   await db.insert(tournaments).values({
     id: IDS.season,
@@ -356,53 +409,7 @@ async function seedRankedSeason() {
   // matches. Unstamped, the backend would replay it from those matches at boot
   // (recalculateOutdatedRankedSeasons) and every MMR the specs expect would be gone.
   await stampEngineVersion(IDS.season);
-  await db.insert(rankTiers).values([
-    {
-      seasonId: IDS.season,
-      level: 1,
-      name: "Bronze",
-      percentile: 0,
-      minMmr: 700,
-      subRanks: 1,
-      iconClass: "fa fa-seedling",
-    },
-    {
-      seasonId: IDS.season,
-      level: 2,
-      name: "Silver",
-      percentile: 0.4,
-      minMmr: 900,
-      subRanks: 1,
-      iconClass: "fa fa-shield",
-    },
-    {
-      seasonId: IDS.season,
-      level: 3,
-      name: "Gold",
-      percentile: 0.65,
-      minMmr: 1100,
-      subRanks: 1,
-      iconClass: "fa fa-star",
-    },
-    {
-      seasonId: IDS.season,
-      level: 4,
-      name: "Platinum",
-      percentile: 0.85,
-      minMmr: 1300,
-      subRanks: 1,
-      iconClass: "fa fa-gem",
-    },
-    {
-      seasonId: IDS.season,
-      level: 5,
-      name: "Diamond",
-      percentile: 0.95,
-      minMmr: 1500,
-      subRanks: 1,
-      iconClass: "fa fa-crown",
-    },
-  ]);
+  await seedTiers(IDS.season);
 
   const players = [IDS.player1App, IDS.player2App, IDS.player3App, IDS.player4App];
   await db.insert(tournamentParticipants).values(players.map((userId) => ({ tournamentId: IDS.season, userId })));
@@ -521,12 +528,104 @@ async function seedRankedSeason() {
   console.log("Seeded ranked season + tiers + MMR + history");
 }
 
+/**
+ * A season the specs may play in: validation "none", so a saved match is finalized and
+ * its MMR reveal follows. Rebuilt from scratch before each spec that writes to it
+ * (`--reset-live-season`): deleting the tournament cascades to everything it holds.
+ */
+async function seedLiveSeason() {
+  await db.delete(tournaments).where(eq(tournaments.id, IDS.liveSeason));
+  await db.insert(tournaments).values({
+    id: IDS.liveSeason,
+    name: "E2E Live Season",
+    mode: "ranked",
+    teamMode: "flex",
+    status: "ongoing",
+    minTeamSize: 1,
+    maxTeamSize: 1,
+    scoreEnabled: true,
+    allowDraw: false,
+    validationMode: "none",
+    startDate: dateStr(daysAgo(30)),
+    endDate: dateStr(daysAgo(-60)),
+    disciplineId: IDS.discipline,
+    createdBy: IDS.adminApp,
+  });
+  await db.insert(rankedSeasonConfigs).values({
+    tournamentId: IDS.liveSeason,
+    baseMmr: 1000,
+    kFactor: 32,
+    placementMatches: 2,
+  });
+  await stampEngineVersion(IDS.liveSeason);
+  await seedTiers(IDS.liveSeason);
+
+  const players = [IDS.player1App, IDS.player2App, IDS.player3App, IDS.player4App];
+  await db
+    .insert(tournamentParticipants)
+    .values(players.map((userId) => ({ tournamentId: IDS.liveSeason, userId })));
+
+  // The engine rebuilds each player's state from mmr_history on every finalization, so
+  // the ladder is real history: player1 beat player2 twice and is past placement (2),
+  // player3 and player4 never played and are still in it.
+  const wins = [
+    { matchId: IDS.liveMatch1, playedAt: daysAgo(2), p1: [1000, 1016], p2: [1000, 984] },
+    { matchId: IDS.liveMatch2, playedAt: daysAgo(1), p1: [1016, 1030], p2: [984, 970] },
+  ];
+  for (const [index, win] of wins.entries()) {
+    await insertFinalizedMatch({
+      matchId: win.matchId,
+      tournamentId: IDS.liveSeason,
+      playerA: IDS.player1App,
+      playerB: IDS.player2App,
+      scoreA: 5,
+      scoreB: 3,
+      playedAt: win.playedAt,
+    });
+    const common = { seasonId: IDS.liveSeason, matchId: win.matchId, kEffective: 32, matchesPlayedAfter: index + 1 };
+    await db.insert(mmrHistory).values([
+      {
+        ...common,
+        playerId: IDS.player1App,
+        mmrBefore: win.p1[0],
+        mmrAfter: win.p1[1],
+        mmrDelta: win.p1[1] - win.p1[0],
+        opponentAvgMmr: win.p2[0],
+        outcome: "win",
+        winStreakAfter: index + 1,
+      },
+      {
+        ...common,
+        playerId: IDS.player2App,
+        mmrBefore: win.p2[0],
+        mmrAfter: win.p2[1],
+        mmrDelta: win.p2[1] - win.p2[0],
+        opponentAvgMmr: win.p1[0],
+        outcome: "loss",
+        lossStreakAfter: index + 1,
+      },
+    ]);
+  }
+  await db.insert(playerMmr).values([
+    { seasonId: IDS.liveSeason, playerId: IDS.player1App, currentMmr: 1030, matchesPlayed: 2, wins: 2, winStreak: 2, maxWinStreak: 2 },
+    { seasonId: IDS.liveSeason, playerId: IDS.player2App, currentMmr: 970, matchesPlayed: 2, losses: 2, lossStreak: 2, maxLossStreak: 2 },
+    { seasonId: IDS.liveSeason, playerId: IDS.player3App, currentMmr: 1000, matchesPlayed: 0 },
+    { seasonId: IDS.liveSeason, playerId: IDS.player4App, currentMmr: 1000, matchesPlayed: 0 },
+  ]);
+  console.log("Seeded live ranked season");
+}
+
 async function main() {
   if (!process.env.DATABASE_URL) {
     throw new Error("DATABASE_URL is required");
   }
   if (!/skolarena_e2e/.test(process.env.DATABASE_URL)) {
     throw new Error(`Refusing to seed a non-e2e database: ${process.env.DATABASE_URL}`);
+  }
+
+  if (process.argv.includes("--reset-live-season")) {
+    await seedLiveSeason();
+    process.exit(0);
   }
 
   await runMigrations();
@@ -543,6 +642,7 @@ async function main() {
   await seedChampionship();
   await seedNwayChampionship();
   await seedRankedSeason();
+  await seedLiveSeason();
 
   console.log("E2E seed complete.");
   process.exit(0);

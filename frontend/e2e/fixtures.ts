@@ -40,11 +40,14 @@ export const USERS = {
 export const CHAMPIONSHIP_ID = 'e2e00000-0000-4000-8000-00000000f001'
 export const SEASON_ID = 'e2e00000-0000-4000-8000-00000000f002'
 export const NWAY_CHAMPIONSHIP_ID = 'e2e00000-0000-4000-8000-00000000f003'
+/** validation "none": a saved match is finalized at once. Reset by mmr-reveal specs. */
+export const LIVE_SEASON_ID = 'e2e00000-0000-4000-8000-00000000f004'
 export const CHAMP_MATCH_ID = 'e2e00000-0000-4000-8000-00000000e001'
 
 export const ADMIN_STATE = 'e2e/.auth/admin.json'
 export const PLAYER_STATE = 'e2e/.auth/player.json'
 export const PLAYER2_STATE = 'e2e/.auth/player2.json'
+export const PLAYER4_STATE = 'e2e/.auth/player4.json'
 
 /** Seeded by seed-e2e.ts for the SSO suite (e2e/sso). */
 export const SSO_INVITATION_CODE = 'skol-sso-invitation-test'

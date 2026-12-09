@@ -67,6 +67,26 @@ afterEach(() => {
 })
 
 describe('MmrRevealAnimation', () => {
+  it('waits on the current rating while pending, then counts once the move lands', async () => {
+    const pending = makeMmrEvent({ mmrBefore: 1000, mmrAfter: 1000, mmrDelta: 0 })
+    const wrapper = mount(MmrRevealAnimation, {
+      props: { event: pending, tiers: TIERS, pending: true },
+    })
+
+    await runToEnd()
+    expect(counter()).toBe('1000')
+    expect(document.body.querySelector('[data-testid="mmr-delta-pending"]')).not.toBeNull()
+    expect(continueBtn()).toBeUndefined()
+
+    await wrapper.setProps({
+      event: makeMmrEvent({ mmrBefore: 1000, mmrAfter: 1032, mmrDelta: 32 }),
+      pending: false,
+    })
+    await runToEnd()
+    expect(counter()).toBe('1032')
+    expect(continueBtn()).toBeDefined()
+  })
+
   it('runs to the final MMR, and only then offers Continue', async () => {
     mountReveal({ mmrBefore: 1000, mmrAfter: 1032, mmrDelta: 32 })
 

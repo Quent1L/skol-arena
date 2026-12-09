@@ -58,7 +58,7 @@ export interface MmrBarPlayback {
   instant: boolean
   finished: Ref<boolean>
   timing: MmrBarTiming
-  play: () => void
+  play: (entryDelay?: number) => void
 }
 
 /**
@@ -111,7 +111,7 @@ export function useMmrBarPlayback(
     )
   }
 
-  function buildSteps(): SequenceStep[] {
+  function buildSteps(entryDelay: number): SequenceStep[] {
     const crossings = getSegments().flatMap((segment, index): SequenceStep[] => {
       if (segment.isFinal) return []
       return [
@@ -126,15 +126,16 @@ export function useMmrBarPlayback(
       ]
     })
     return [
-      { delay: timing.entry, run: () => startSegment(0) },
+      { delay: entryDelay, run: () => startSegment(0) },
       ...crossings,
       { delay: timing.segment, run: () => hooks.onSettled?.() },
       { delay: timing.settle, run: () => hooks.onDone?.() },
     ]
   }
 
-  function play(): void {
-    sequence.start(buildSteps())
+  /** `entryDelay`: shorter when the card was already on screen, waiting. */
+  function play(entryDelay = timing.entry): void {
+    sequence.start(buildSteps(entryDelay))
   }
 
   return {

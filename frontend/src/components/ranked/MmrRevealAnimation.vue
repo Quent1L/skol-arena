@@ -68,6 +68,13 @@
             :class="mmrCounterClass"
             >{{ displayMmr }}</span
           >
+          <span
+            v-if="pending"
+            data-testid="mmr-delta-pending"
+            class="delta-wait text-2xl font-black text-gray-600"
+            aria-hidden="true"
+            >±</span
+          >
           <Transition name="delta-pop">
             <span
               v-if="phase !== 'entry' && !isProvisional"
@@ -153,6 +160,8 @@ const { tierName } = useServerLabels()
 const props = defineProps<{
   event: MmrAnimationEventResponse
   tiers: ClientRankTier[]
+  /** Opened on save, before the server computed the move: `event` holds the current MMR. */
+  pending?: boolean
 }>()
 
 // A full-screen moment: secondary messages wait for it to close.
@@ -299,8 +308,17 @@ watch(phase, async (value) => {
 
 onMounted(() => {
   window.addEventListener('keydown', onKeydown)
-  playback.play()
+  if (!props.pending) playback.play()
 })
+// The real event replaced the placeholder: the count starts from where it stood.
+watch(
+  () => props.pending,
+  (pending) => {
+    if (pending) return
+    displayMmr.value = props.event.mmrBefore
+    playback.play(0)
+  },
+)
 onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
@@ -389,6 +407,20 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
 .delta-pop-enter-active {
   animation: delta-in 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+/* Waiting on the server: the delta breathes where it will land, no spinner. */
+.delta-wait {
+  animation: delta-wait 1.1s ease-in-out infinite;
+}
+@keyframes delta-wait {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
 .tier-icon-glow {

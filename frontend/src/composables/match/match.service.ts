@@ -8,6 +8,7 @@ import { acceptedOutcome } from './accepted-outcome'
 import { useAuth } from '@/composables/useAuth'
 import { useParticipantService } from '../participant.service'
 import { useVotePrompt } from '../votes/useVotePrompt'
+import { listenForReveal, preloadReveal } from '../ranked/match-save-reveal'
 import type {
   ClientMatchModel,
   ClientMatchDetail,
@@ -169,6 +170,13 @@ export function useMatchService() {
     return true
   }
 
+  /** The user saves a ranked match they play in: their MMR reveal may follow. */
+  function playsInRanked(data: ClientCreateMatchRequest, mode?: TournamentMode): boolean {
+    const me = appUser.value?.id
+    if (mode !== 'ranked' || !me) return false
+    return !!data.sides?.some((side) => side.playerIds?.includes(me))
+  }
+
   /**
    * Create match with error handling and navigation
    */
@@ -180,16 +188,23 @@ export function useMatchService() {
     loading.value = true
     error.value = null
 
+    const reveal = playsInRanked(data, tournamentMode) ? listenForReveal(tournamentId) : null
+    // Fetched alongside the save, so the card is ready the moment it lands.
+    if (reveal) preloadReveal()
     try {
       const match = await matchApi.create(data)
 
+      // Finalized on save: the MMR reveal follows at once and is the confirmation.
+      const revealFollows = reveal !== null && match.status === 'finalized'
+      if (revealFollows) reveal.expect(match.id)
+      else reveal?.cancel()
       await router.replace({
         name: 'tournament-tab',
         params: { id: tournamentId, tab: tabAfterMatchSave(tournamentMode) },
       })
       // One element on screen, not two: a vote card carries the "match saved" line
       // itself (and waits for a ranked MMR reveal to end); otherwise the usual toast.
-      if (!(await useVotePrompt().offerForMatch(match.id))) {
+      if (!(await useVotePrompt().offerForMatch(match.id)) && !revealFollows) {
         toast.add({
           severity: 'success',
           summary: t('common.success'),
@@ -199,6 +214,7 @@ export function useMatchService() {
       }
       return match
     } catch (err) {
+      reveal?.cancel()
       const message = err instanceof Error ? err.message : t('matchService.errors.createFailed')
       error.value = message
 

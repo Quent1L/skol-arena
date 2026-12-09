@@ -5,7 +5,7 @@
       <BreadcrumbMenu v-if="route.name !== 'offline' && !isMobile && !route.meta.hideBreadcrumb" />
       <RouterView v-slot="{ Component }">
         <!-- A title morph (utils/title-morph.ts) crossfades the pages itself. -->
-        <Transition name="fade" mode="out-in" appear :css="!titleMorphActive">
+        <Transition name="fade" mode="out-in" appear :css="!titleMorphActive && !expectedReveal">
           <!-- The tournament page survives a visit to a match or a player, the home list
                a visit to a tournament: coming back costs no reload on a mobile connection,
                and the card a tournament was opened from is there to return to. -->
@@ -56,6 +56,8 @@ import { useAuth } from '@/composables/useAuth'
 import PwaInstallBanner from '@/components/PwaInstallBanner.vue'
 import { useViewport } from '@/composables/useViewport'
 import { titleMorphActive } from '@/utils/title-morph'
+// The reveal card covers the page swap after a ranked save: no fade to wait out.
+import { expectedReveal } from '@/composables/ranked/match-save-reveal'
 
 const { isMobile } = useViewport()
 const { isAuthenticated } = useAuth()

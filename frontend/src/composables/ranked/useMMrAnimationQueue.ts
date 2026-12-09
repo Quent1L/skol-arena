@@ -37,7 +37,9 @@ export function useMMrAnimationQueue() {
     seasonIdRef.value = seasonId
     try {
       const { events } = await mmrAnimationEventApi.fetchPendingEvents(seasonId)
-      queue.value = deduplicateEvents(events)
+      // Merged, not replaced: an answer read before the server finished a match would
+      // otherwise wipe the reveal the socket just delivered for it.
+      queue.value = deduplicateEvents([...events, ...queue.value])
     } catch {
       // Silent fail — animation is non-critical
     }

@@ -171,10 +171,9 @@
       @close="animationQueue.dismissAll()"
     />
     <MmrRevealAnimation
-      v-else-if="
-        isActive && store.tournament?.mode === 'ranked' && animationQueue.currentEvent.value
-      "
-      :event="animationQueue.currentEvent.value"
+      v-else-if="isActive && store.tournament?.mode === 'ranked' && revealEvent"
+      :event="revealEvent"
+      :pending="!animationQueue.currentEvent.value"
       :tiers="store.rankedTiers"
       @close="animationQueue.acknowledgeCurrentEvent()"
     />
@@ -239,6 +238,7 @@ import TournamentDetailSkeleton from '@/components/tournament/TournamentDetailSk
 import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicator.vue'
 import PageTitleBar from '@/components/ui/PageTitleBar.vue'
 import type {
+  MmrAnimationEventResponse,
   MmrAnimationWsPayload,
   BadgeAnimationWsPayload,
   MmrRecapReadyPayload,
@@ -252,6 +252,7 @@ import {
   useNotificationSocket,
 } from '@/composables/notification/notification.socket'
 import { useMMrAnimationQueue } from '@/composables/ranked/useMMrAnimationQueue'
+import { clearExpectedReveal, expectedReveal } from '@/composables/ranked/match-save-reveal'
 const MmrRevealAnimation = defineAsyncComponent(
   () => import('@/components/ranked/MmrRevealAnimation.vue'),
 )
@@ -291,6 +292,68 @@ const { promoted: promotedRewind, loadPromoted } = useRewindService()
 const showRewind = ref(false)
 
 const tournamentId = computed(() => route.params.id as string)
+
+// Just saved a ranked match from here: the reveal card opens at once on the player's
+// current rating and starts counting when the server's move lands.
+const waitingForReveal = computed(() => expectedReveal.value?.tournamentId === tournamentId.value)
+const revealPlaceholder = computed<MmrAnimationEventResponse | null>(() => {
+  const mine = store.rankedLeaderboard.find((p) => p.player?.id === store.appUser?.id)
+  const matchId = expectedReveal.value?.matchId
+  if (!waitingForReveal.value || !mine || !matchId) return null
+  // In placement there is no rank to wait on: the card would guess one, then switch.
+  if (mine.matchesPlayed < store.rankedPlacementMatches) return null
+  const mmr = mine.currentMmr
+  return {
+    id: `pending-${matchId}`,
+    matchId,
+    seasonId: tournamentId.value,
+    eventType: 'official',
+    reason: 'match_finalized',
+    mmrBefore: mmr,
+    mmrAfter: mmr,
+    mmrDelta: 0,
+    tierBeforeLevel: null,
+    tierAfterLevel: null,
+    tierBeforeName: null,
+    tierAfterName: null,
+    rankChanged: false,
+    encouragementMessage: null,
+    createdAt: '',
+  }
+})
+const revealEvent = computed(() =>
+  animationQueue.queue.value.length ? animationQueue.currentEvent.value : revealPlaceholder.value,
+)
+// Immediate: on a fresh page the reveal may have landed before it mounted.
+watch(
+  expectedReveal,
+  (expected) => {
+    if (expected?.tournamentId !== tournamentId.value || !expected.event) return
+    animationQueue.enqueue(expected.event)
+    clearExpectedReveal()
+  },
+  { immediate: true },
+)
+
+// The leaderboard waits for the reveal to close, so the rows glide to their new places
+// in view instead of under the backdrop.
+const revealOnScreen = computed(() => !!revealEvent.value || waitingForReveal.value)
+type RevealRefresh = 'leaderboard' | 'all'
+let refreshAfterReveal: RevealRefresh | null = null
+function runRefresh(kind: RevealRefresh) {
+  if (kind === 'all') store.refreshSilently()
+  else store.refreshAfterLeaderboardUpdate()
+}
+function refreshWhenRevealed(kind: RevealRefresh) {
+  if (!revealOnScreen.value) return runRefresh(kind)
+  // A silent refresh reloads the leaderboard too.
+  if (refreshAfterReveal !== 'all') refreshAfterReveal = kind
+}
+watch(revealOnScreen, (onScreen) => {
+  if (onScreen || !refreshAfterReveal) return
+  runRefresh(refreshAfterReveal)
+  refreshAfterReveal = null
+})
 
 /**
  * Plays the rewind straight away the first time a player lands on their finished
@@ -370,7 +433,7 @@ const offWsHandlers: (() => void)[] = []
 // Coming back from a match or a player page: the data stayed on screen, kept current by
 // the socket; refetched only when it may have moved without one.
 useActivationRefresh(() => {
-  store.refreshSilently()
+  refreshWhenRevealed('all')
   if (store.tournament?.mode === 'ranked') animationQueue.loadPending(tournamentId.value)
 }, notificationSocket.hadUnexpectedDisconnect)
 
@@ -456,7 +519,7 @@ async function initialize() {
       onWsEvent('leaderboard_updated', (data) => {
         if ((data as { seasonId: string }).seasonId !== tournamentId.value) return
         store.isLeaderboardRecalculating = false
-        store.refreshAfterLeaderboardUpdate()
+        refreshWhenRevealed('leaderboard')
       }),
     )
   }
