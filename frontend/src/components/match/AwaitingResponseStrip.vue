@@ -67,11 +67,11 @@
           :animate="{ opacity: 1 }"
           :exit="ROW_EXIT"
           :transition="SETTLE"
-          class="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap"
+          class="flex items-center gap-3 px-4 py-3"
         >
           <RouterLink
             :to="`/matches/${match.id}`"
-            class="flex min-w-0 flex-1 basis-full items-center gap-3 rounded-md sm:basis-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            class="flex min-w-0 flex-1 items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <span
               class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-500/15 text-primary-300"
@@ -100,16 +100,14 @@
             </span>
           </RouterLink>
 
-          <SlideConfirm
-            :label="t('matchConfirmation.slideToAccept')"
-            :on-confirm="() => accept(match)"
-            class="sm:w-60 sm:shrink-0"
-          />
+          <!-- No accept here: the row shows the score, not the whole entry, and a result
+               is only accepted once it has been read on the match page. -->
+          <i class="fa fa-chevron-right shrink-0 text-xs text-muted" aria-hidden="true"></i>
         </motion.li>
       </AnimatePresence>
 
-      <!-- The header counts every match, the list shows a page: say what is left. Each
-           answer reloads the page, so the next ones move up into view. -->
+      <!-- The header counts every match, the list shows a page: say what is left. A
+           return to the home reloads it, so the next ones move up into view. -->
       <p v-if="hiddenMatches > 0" class="px-1 text-sm text-muted" data-test="awaiting-more">
         {{ t('awaitingResponse.moreMatches', { n: hiddenMatches }, hiddenMatches) }}
       </p>
@@ -150,7 +148,7 @@ const props = withDefaults(
 )
 
 const { t, locale } = useI18n()
-const { listMatches, respondToMatch } = useMatchService()
+const { listMatches } = useMatchService()
 const { act } = useChallengeActions()
 const { appUser } = useAuth()
 
@@ -207,14 +205,6 @@ async function loadMatches() {
 
 async function loadChallenges() {
   challenges.value = props.seasonIds.length > 0 ? await listChallengesToAnswer(props.seasonIds) : []
-}
-
-// The slide is the confirmation: what is at stake already sits on the row it ends.
-async function accept(match: ClientMatchCard) {
-  // respondToMatch toasts a failure and rethrows: the slide shakes and the row stays.
-  await respondToMatch(match.id, { type: 'agree' })
-  // Reloaded rather than spliced, so a match beyond the first page moves up into view.
-  await loadMatches()
 }
 
 async function acceptChallenge(challenge: ClientChallenge) {

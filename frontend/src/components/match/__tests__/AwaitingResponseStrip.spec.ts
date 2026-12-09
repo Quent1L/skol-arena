@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { flushPromises } from '@vue/test-utils'
+import { flushPromises, RouterLinkStub } from '@vue/test-utils'
 import type { ClientChallenge, ClientMatchCard } from '@skol-arena/shared'
 import { mountWithUi } from '@/test-support/mount'
 import AwaitingResponseStrip from '../AwaitingResponseStrip.vue'
@@ -9,7 +9,7 @@ vi.mock('vue-i18n', async (importOriginal) => ({
   useI18n: () => ({ t: (key: string) => key, locale: { value: 'fr' } }),
 }))
 
-const service = vi.hoisted(() => ({ listMatches: vi.fn(), respondToMatch: vi.fn() }))
+const service = vi.hoisted(() => ({ listMatches: vi.fn() }))
 vi.mock('@/composables/match/match.service', () => ({ useMatchService: () => service }))
 
 const challenges = vi.hoisted(() => ({ list: vi.fn(), act: vi.fn() }))
@@ -70,10 +70,8 @@ async function mountStrip(seasonIds?: string[]) {
 
 const sliders = (wrapper: Awaited<ReturnType<typeof mountStrip>>, label: string) =>
   wrapper.findAll(`[role="slider"][aria-label="${label}"]`)
-const acceptSliders = (wrapper: Awaited<ReturnType<typeof mountStrip>>) =>
-  sliders(wrapper, 'matchConfirmation.slideToAccept')
 // End is the slider's keyboard shortcut to the far edge: the same commit as a full drag.
-const slideHome = async (slider: ReturnType<typeof acceptSliders>[number]) => {
+const slideHome = async (slider: ReturnType<typeof sliders>[number]) => {
   await slider.trigger('keydown', { key: 'End' })
   await flushPromises()
 }
@@ -111,27 +109,15 @@ describe('AwaitingResponseStrip', () => {
     expect(wrapper.find('section').exists()).toBe(false)
   })
 
-  it('accepts once slid to the end, then reloads the list', async () => {
-    service.listMatches
-      .mockResolvedValueOnce(page(['m1', 'm2']))
-      .mockResolvedValueOnce(page(['m2']))
-    const wrapper = await mountStrip()
-
-    await slideHome(acceptSliders(wrapper)[0]!)
-
-    expect(service.respondToMatch).toHaveBeenCalledWith('m1', { type: 'agree' })
-    expect(acceptSliders(wrapper)).toHaveLength(1)
-  })
-
-  it('does nothing on a partial slide', async () => {
+  it('opens a result on its match page instead of accepting it blind', async () => {
     service.listMatches.mockResolvedValue(page(['m1']))
     const wrapper = await mountStrip()
 
-    await acceptSliders(wrapper)[0]!.trigger('keydown', { key: 'ArrowRight' })
-    await flushPromises()
-
-    expect(service.respondToMatch).not.toHaveBeenCalled()
+    expect(sliders(wrapper, 'matchConfirmation.slideToAccept')).toHaveLength(0)
+    const links = wrapper.findAllComponents(RouterLinkStub).map((link) => link.props('to'))
+    expect(links).toContain('/matches/m1')
   })
+
   describe('challenges waiting for an answer', () => {
     it('asks the seasons it is given, and none without any', async () => {
       service.listMatches.mockResolvedValue(page([]))
