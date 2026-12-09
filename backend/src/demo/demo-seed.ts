@@ -173,7 +173,7 @@ function reasonOf(discipline: SeededDiscipline, outcome: string, reason: string)
   return outcomeOf(discipline, outcome).reasonIds.get(reason);
 }
 
-/** Race to 5 frames, ending mostly on a clean win, sometimes on a foul or a forfeit. */
+/** Race to 5 frames, ending mostly on a clean win, sometimes on a fanny, a foul or a forfeit. */
 function poolResult(ctx: DemoContext, pool: SeededDiscipline, aWins: boolean): PlayedResult {
   const order = (w: number, l: number): [number, number] => (aWins ? [w, l] : [l, w]);
   const roll = ctx.random.next();
@@ -190,6 +190,11 @@ function poolResult(ctx: DemoContext, pool: SeededDiscipline, aWins: boolean): P
   }
 
   const [scoreA, scoreB] = order(POOL_RACE_TO, ctx.random.int(0, POOL_RACE_TO - 1));
+  // Drawn after the score, so the random sequence of every other match stays the same.
+  if (roll < 0.08) {
+    const [winnerScore, loserScore] = order(POOL_RACE_TO, 0);
+    return { scoreA: winnerScore, scoreB: loserScore, outcomeTypeId: outcomeOf(pool, POOL_OUTCOMES.fanny).id };
+  }
   if (roll < 0.2) {
     const reason = POOL_FOUL_REASONS[ctx.random.int(0, POOL_FOUL_REASONS.length - 1)]!;
     return {

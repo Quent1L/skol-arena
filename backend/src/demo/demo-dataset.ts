@@ -55,6 +55,7 @@ export const DEMO_PEOPLE: DemoPerson[] = [
 
 export const POOL_OUTCOMES = {
   standard: "Standard win",
+  fanny: "Fanny",
   foul: "Win on foul",
   forfeit: "Forfeit",
 } as const;
@@ -71,10 +72,11 @@ export const FORFEIT_REASONS = { noShow: "No-show", withdrawal: "Withdrawal" } a
 export const POOL_RACE_TO = 5;
 
 /**
- * The headline discipline. Its three ways of ending a match are what the outcome
- * types exist for: a win on foul counts in the standings but moves the rating less
- * (the opponent lost the frame rather than being outplayed), a forfeit counts in
- * the standings and leaves everybody's rating untouched.
+ * The headline discipline. Its ways of ending a match are what the outcome types
+ * exist for: a fanny (a 5-0) moves the rating five times as much, a win on foul
+ * counts in the standings but moves the rating less (the opponent lost the frame
+ * rather than being outplayed), a forfeit counts in the standings and leaves
+ * everybody's rating untouched.
  */
 export const POOL: DisciplineDef = {
   name: "Pool (8-ball)",
@@ -83,6 +85,8 @@ export const POOL: DisciplineDef = {
   teamInteractionMode: "INDIVIDUAL",
   outcomes: [
     { name: POOL_OUTCOMES.standard, isDefault: true },
+    // Winning without the opponent potting a single frame: the rare feat, rewarded as such.
+    { name: POOL_OUTCOMES.fanny, mmrMultiplier: 5 },
     { name: POOL_OUTCOMES.foul, mmrMultiplier: 0.75, reasons: [...POOL_FOUL_REASONS] },
     {
       name: POOL_OUTCOMES.forfeit,
