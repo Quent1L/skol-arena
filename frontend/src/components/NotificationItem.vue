@@ -9,9 +9,16 @@
       <i class="fas fa-trash text-white text-base notif-swipe-icon" :style="swipeIconStyle"></i>
     </div>
 
-    <div ref="cardRef" :class="cardClasses" :style="cardStyle" @click="handleClick">
-      <span class="notif-accent" :style="{ background: accent }" aria-hidden="true"></span>
-
+    <div
+      ref="cardRef"
+      :class="cardClasses"
+      :style="cardStyle"
+      role="button"
+      tabindex="0"
+      @click="handleClick"
+      @keydown.enter.self.prevent="handleClick"
+      @keydown.space.self.prevent="handleClick"
+    >
       <div class="flex gap-3">
         <div
           class="notif-avatar"
@@ -56,7 +63,7 @@
             >{{ message }}</pre>
 
           <span v-if="blocking" class="notif-action-chip text-amber-700 dark:text-amber-300">
-            <i class="fas fa-triangle-exclamation text-[9px]"></i>
+            <i class="fas fa-hourglass-half text-[10px]" aria-hidden="true"></i>
             {{ t('notificationItem.actionLabel') }}
           </span>
         </div>
@@ -253,7 +260,7 @@ async function handleDelete(event: Event) {
 
 const cardClasses = computed(() => [
   // Same surface as the app's cards: the border matches the background until hovered.
-  'notif-card relative p-3 pl-4 rounded-xl border border-gray-800 hover:border-gray-700 cursor-pointer select-none',
+  'notif-card relative p-3 rounded-xl border border-gray-800 hover:border-gray-700 cursor-pointer select-none',
   props.notif.isRead ? 'bg-gray-800/80' : 'bg-gray-800',
   blocking.value ? 'notif-card--blocking' : '',
 ])
@@ -271,21 +278,18 @@ const cardClasses = computed(() => [
   box-shadow: 0 10px 24px -14px rgb(0 0 0 / 0.6);
 }
 
-/* The accent bar: a colour on the edge says what the notification is about before
-   a word is read. */
-.notif-accent {
-  position: absolute;
-  inset-block: 0.5rem;
-  left: 0;
-  width: 3px;
-  border-radius: 999px;
-  opacity: 0.85;
+/* A notification waiting on the player keeps its accent around the whole card. */
+.notif-card--blocking {
+  border-color: color-mix(in srgb, var(--color-amber-400) 45%, transparent);
 }
 
-.notif-card--blocking .notif-accent {
-  inset-block: 0.25rem;
-  width: 4px;
-  opacity: 1;
+.notif-card--blocking:hover {
+  border-color: color-mix(in srgb, var(--color-amber-400) 70%, transparent);
+}
+
+.notif-card:focus-visible {
+  outline: 2px solid var(--ui-primary);
+  outline-offset: 2px;
 }
 
 .notif-avatar {
@@ -313,12 +317,10 @@ const cardClasses = computed(() => [
   align-items: center;
   gap: 0.25rem;
   margin-top: 0.4rem;
-  padding: 0.1rem 0.4rem;
+  padding: 0.125rem 0.5rem;
   border-radius: 999px;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.6875rem;
+  font-weight: 600;
   background: color-mix(in srgb, var(--color-amber-400) 18%, transparent);
 }
 

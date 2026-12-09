@@ -1209,7 +1209,7 @@
     "viewAll": "View all"
   },
   "notificationItem": {
-    "actionLabel": "Action",
+    "actionLabel": "Waiting for your answer",
     "date": {
       "daysAgo": "{days}d ago",
       "hoursAgo": "{hours}h ago",
@@ -1256,7 +1256,7 @@
     "ANNOUNCEMENT_MESSAGE": "{body}",
     "FAIR_PLAY_ALERT_TITLE": "Fair-play alert: {playerName}",
     "FAIR_PLAY_ALERT_MESSAGE": "⚖️ {tournamentName}\n{playerName} received {count} 👎 fair-play votes over the last 30 days.",
-    "CHALLENGE_RECEIVED_TITLE": "⚔️ {challengerName} challenges you",
+    "CHALLENGE_RECEIVED_TITLE": "{challengerName} challenges you",
     "CHALLENGE_RECEIVED_MESSAGE": "{format} · stake {stake} in {tournamentName}. Accept or decline before it expires.",
     "CHALLENGE_ACCEPTED_BY_ADMIN_TITLE": "Challenge accepted for you",
     "CHALLENGE_ACCEPTED_BY_ADMIN_MESSAGE": "{actorName} accepted {challengerName}'s challenge for you ({format}, stake {stake}).",

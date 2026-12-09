@@ -1209,7 +1209,7 @@
     "viewAll": "Tout voir"
   },
   "notificationItem": {
-    "actionLabel": "Action",
+    "actionLabel": "Réponse attendue",
     "date": {
       "daysAgo": "Il y a {days}j",
       "hoursAgo": "Il y a {hours}h",
@@ -1245,9 +1245,9 @@
     "MATCH_RESULT_CORRECTED_TITLE": "{authorName} a corrigé le résultat d'un match",
     "MATCH_SCHEDULED_MESSAGE": "🏆 {tournamentName}\n📅 {matchDate}\n⚔️ Adversaires : {opponents}\n👥 Coéquipiers : {teammates}",
     "MATCH_SCHEDULED_TITLE": "{creatorName} vous a programmé un match {matchFormat}",
-    "MATCH_SCORE_PROPOSAL_MESSAGE": "⚠️ Score proposé : {scoreA} - {scoreB}\nConfirmez ou contestez ce résultat avant la deadline.",
+    "MATCH_SCORE_PROPOSAL_MESSAGE": "⚠️ Score proposé : {scoreA} - {scoreB}\nConfirmez ou contestez ce résultat avant la date limite.",
     "MATCH_SCORE_PROPOSAL_TITLE": "{proposerName} propose un score corrigé",
-    "MATCH_VALIDATION_MESSAGE": "🏆 {tournamentName}\n📅 {matchDate}\n⚔️ Adversaires : {opponents}\n👥 Coéquipiers : {teammates}\n✅ Confirmez ou contestez ce résultat avant la deadline.",
+    "MATCH_VALIDATION_MESSAGE": "🏆 {tournamentName}\n📅 {matchDate}\n⚔️ Adversaires : {opponents}\n👥 Coéquipiers : {teammates}\n✅ Confirmez ou contestez ce résultat avant la date limite.",
     "MATCH_VALIDATION_TITLE": "{reporterName} a saisi le résultat ({matchFormat})",
     "NO_TEAMMATES": "Aucun",
     "SOME_PLAYER": "Un joueur",
@@ -1256,7 +1256,7 @@
     "ANNOUNCEMENT_MESSAGE": "{body}",
     "FAIR_PLAY_ALERT_TITLE": "Alerte fair-play : {playerName}",
     "FAIR_PLAY_ALERT_MESSAGE": "⚖️ {tournamentName}\n{playerName} a reçu {count} votes fair-play 👎 sur les 30 derniers jours.",
-    "CHALLENGE_RECEIVED_TITLE": "⚔️ {challengerName} te défie",
+    "CHALLENGE_RECEIVED_TITLE": "{challengerName} te défie",
     "CHALLENGE_RECEIVED_MESSAGE": "{format} · mise {stake} dans {tournamentName}. Accepte ou refuse avant l'expiration.",
     "CHALLENGE_ACCEPTED_BY_ADMIN_TITLE": "Défi accepté pour toi",
     "CHALLENGE_ACCEPTED_BY_ADMIN_MESSAGE": "{actorName} a accepté pour toi le défi de {challengerName} ({format}, mise {stake}).",
