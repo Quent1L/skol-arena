@@ -78,9 +78,10 @@ const refraction = computed(() =>
 
 <style scoped>
 .liquid-glass {
-  --glass-light: saturate(1.6) brightness(1.2);
+  /* Smoked: a near-black tint, over colours pushed up so they still come through it. */
+  --glass-light: saturate(2.2) brightness(1.5);
 
-  background: color-mix(in srgb, var(--glass-tint, #46527a) var(--glass-opacity, 52%), transparent);
+  background: color-mix(in srgb, #080a10 var(--glass-opacity, 62%), transparent);
   backdrop-filter: blur(6px) var(--glass-light);
   /* Light caught by the rim, brighter at the top, then the lift off the page. */
   box-shadow:

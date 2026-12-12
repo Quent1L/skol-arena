@@ -32,12 +32,11 @@
       v-if="canCreateMatch"
       type="button"
       :aria-label="t('matchFormStepperMobile.titleNew')"
-      class="relative flex shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold text-on-primary-container"
+      class="flex shrink-0 items-center gap-1.5 rounded-full bg-primary-container px-3.5 text-sm font-semibold text-on-primary-container"
       @click="emit('create-match')"
     >
-      <LiquidGlass class="[--glass-opacity:78%] [--glass-tint:var(--color-primary-container)]" />
-      <i class="fas fa-plus relative text-sm" aria-hidden="true" />
-      <span class="relative">{{ t('mobileBottomNav.match') }}</span>
+      <i class="fas fa-plus text-sm" aria-hidden="true" />
+      {{ t('mobileBottomNav.match') }}
     </button>
   </div>
 </template>
