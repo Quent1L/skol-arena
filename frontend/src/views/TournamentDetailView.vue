@@ -31,7 +31,7 @@
       <!-- Desktop version -->
       <div v-else class="bg-background">
         <!-- Hero header -->
-        <div class="bg-background border-b border-outline-variant">
+        <div class="bg-background">
           <div class="max-w-6xl mx-auto px-6 pt-5" :class="isScrolled ? 'pb-3' : 'pb-5'">
             <div class="flex items-start gap-3">
               <UTooltip :text="t('tournamentDetailView.backToHome')" :content="{ side: 'bottom' }">

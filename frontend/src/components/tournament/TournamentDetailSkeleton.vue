@@ -43,7 +43,7 @@
     </template>
 
     <template v-else>
-      <div class="bg-background border-b border-outline-variant px-6 py-6">
+      <div class="bg-background px-6 py-6">
         <div class="max-w-5xl mx-auto">
           <div class="flex items-center gap-3 mb-4">
             <USkeleton class="size-[2.5rem] rounded-full" />
