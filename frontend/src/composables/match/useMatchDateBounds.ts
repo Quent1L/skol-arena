@@ -26,7 +26,7 @@ export type DateRangeIssue = 'tooEarly' | 'tooLate' | null
  * The picker works to the minute, so a reporting window opening at 18:42:37 starts at
  * 18:43 for it: 18:42 would already be older than the window the server checks.
  */
-function ceilToMinute(date: Date): Date {
+export function ceilToMinute(date: Date): Date {
   return new Date(Math.ceil(date.getTime() / MINUTE_MS) * MINUTE_MS)
 }
 

@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen main-app">
+  <div class="min-h-dvh main-app">
     <NotificationsInit>
       <AppHeader v-if="route.name !== 'offline'" />
       <BreadcrumbMenu v-if="route.name !== 'offline' && !isMobile && !route.meta.hideBreadcrumb" />

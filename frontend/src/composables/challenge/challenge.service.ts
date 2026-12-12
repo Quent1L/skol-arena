@@ -42,8 +42,8 @@ export function useChallengeSummary(tournamentId: Ref<string | null | undefined>
 }
 
 /**
- * Who cannot be put in a new challenge right now (two in progress, weekly challenge
- * spent, still in placement), keyed by player id. Empty while unknown.
+ * Who cannot be put in a new challenge right now (too many in progress, still in
+ * placement), keyed by player id. Empty while unknown.
  */
 export function useChallengeAvailability(tournamentId: Ref<string | null | undefined>) {
   const availability = ref<ChallengeAvailability | null>(null)

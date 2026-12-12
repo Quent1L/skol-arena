@@ -4,10 +4,10 @@
        as the `when` step: it is always the one the wizard opens on. -->
   <div class="sk-shimmer">
     <template v-if="variant === 'mobile'">
-      <div class="flex flex-col h-dvh bg-background">
-        <!-- Sticky header -->
+      <div class="flex flex-col h-[calc(100dvh-var(--app-header-h)-1px)] bg-background">
+        <!-- Header -->
         <div
-          class="sticky top-(--app-header-h) z-10 bg-surface-container-low border-b border-outline-variant px-4 py-3 flex items-center gap-2"
+          class="bg-surface-container-low border-b border-outline-variant px-4 py-3 flex items-center gap-2"
         >
           <USkeleton class="size-[2.5rem] rounded-full" />
           <USkeleton class="h-[1.25rem] w-[9rem]" />

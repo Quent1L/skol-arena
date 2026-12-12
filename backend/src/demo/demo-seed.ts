@@ -531,8 +531,8 @@ type DemoChallenge = {
 
 /**
  * One challenge per screen state: two completed, one expired, one under way for the admin,
- * and one waiting for the admin's answer. Each player accepts at most one a week, as the app
- * enforces; the challenge under way sits in the previous week so the admin can still accept.
+ * and one waiting for the admin's answer. Each player sends at most one a week, as the app
+ * enforces; the challenge under way sits in the previous week so the admin can still send one.
  */
 const DEMO_CHALLENGES: DemoChallenge[] = [
   {

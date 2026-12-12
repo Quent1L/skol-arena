@@ -27,14 +27,14 @@
       v-else-if="isMobile"
       :tournament-id="tournamentId"
       :match-id="matchId"
-      :bracket-locked="isBracketMatch"
+      :lineup-locked="isBracketMatch || isChallengeMatch"
       :result-only="isCorrection"
     />
     <MatchFormStepperDesktop
       v-else
       :tournament-id="tournamentId"
       :match-id="matchId"
-      :bracket-locked="isBracketMatch"
+      :lineup-locked="isBracketMatch || isChallengeMatch"
       :result-only="isCorrection"
     />
   </div>
@@ -51,10 +51,15 @@ import MatchFormStepperMobile from '@/components/match/mobile/MatchFormStepperMo
 import MatchFormStepperDesktop from '@/components/match/MatchFormStepperDesktop.vue'
 import {
   MATCH_FORM_KEY,
+  type ChallengeWindow,
   type MatchFormState,
   type TournamentPlayer,
 } from '@/composables/match/match-form.context'
-import { playedAtForResult, useMatchDateBounds } from '@/composables/match/useMatchDateBounds'
+import {
+  ceilToMinute,
+  playedAtForResult,
+  useMatchDateBounds,
+} from '@/composables/match/useMatchDateBounds'
 import { useMatchService } from '@/composables/match/match.service'
 import { useTournamentService } from '@/composables/tournament/tournament.service'
 import { useTeamService } from '@/composables/team/team.service'
@@ -65,6 +70,7 @@ import { outcomeReasonApi } from '@/composables/outcome-reason.api'
 import { disciplineApi } from '@/composables/discipline/discipline.api'
 import { rankedApi } from '@/composables/ranked/ranked.api'
 import { challengeApi } from '@/composables/challenge/challenge.api'
+import { inChallengeWindow } from '@/utils/challenge-display'
 import type { PlayerStandings } from '@/composables/match/match-balance'
 import type {
   ChallengeDetail,
@@ -94,6 +100,9 @@ const { appUser } = useAuth()
 const tournament = ref<ClientBaseTournament | null>(null)
 const isBracketMatch = computed(() => tournament.value?.mode === 'bracket')
 const { minDate, maxDate } = useMatchDateBounds(tournament)
+// A challenge is played by its own sides: the line-up is not up for change.
+const isChallengeMatch = ref(false)
+const sourceChallenge = ref<ChallengeDetail | null>(null)
 // A finalized match can only have its result corrected: date and line-up stay as played.
 const isCorrection = ref(false)
 const participants = ref<TournamentPlayer[]>([])
@@ -123,7 +132,7 @@ const activeStep = ref('when')
 // fetched only once both inputs are settled: the date (step `when`) and the
 // player list (step `participants` / `teams`). Entering `composition` or
 // `result` is exactly that moment, and it also covers the two paths that skip
-// the composition step — a 1v1, and a bracket-locked match going straight from
+// the composition step — sides of one player, and a locked line-up going straight from
 // `when` to `result`.
 const standings = ref<PlayerStandings | null>(null)
 // `${date}|${sorted ids}` of the loaded snapshot: navigating back and forth
@@ -171,6 +180,25 @@ watch(
   },
 )
 
+/** The challenge's window, when the chosen date falls outside it. */
+const missedChallenge = computed<ChallengeWindow | null>(() => {
+  const challenge = sourceChallenge.value
+  const playedAt = formState.value.playedAt
+  if (!challenge?.acceptedAt || !challenge.deadline || !playedAt) return null
+  if (inChallengeWindow(challenge, playedAt)) return null
+  return { from: ceilToMinute(challenge.acceptedAt), to: challenge.deadline }
+})
+
+// The server refuses to link a new match outside the window: it is then entered as a plain
+// one, and linked again if the date comes back inside. An existing match is unlinked by the
+// server itself.
+watch(
+  () => !!missedChallenge.value,
+  (missed) => {
+    formState.value.challengeId = missed ? undefined : sourceChallenge.value?.id
+  },
+)
+
 /** Hydrates the form from the match being completed. */
 function applyExistingMatch(match: ClientMatchDetail) {
   if (match.playedAt) {
@@ -204,6 +232,7 @@ function applyExistingMatch(match: ClientMatchDetail) {
   const winner = match.sides.find((s) => s.isWinner)
   formState.value.winnerPosition = winner ? winner.position : null
 
+  isChallengeMatch.value = !!match.challengeId
   isCorrection.value = match.status === 'finalized'
   if (['reported', 'pending_confirmation', 'finalized'].includes(match.status)) {
     activeStep.value = 'result'
@@ -229,13 +258,17 @@ function applyChallenge(challenge: ChallengeDetail) {
   }))
   formState.value.sides = sides
   formState.value.allPlayerIds = sides.flatMap((s) => s.playerIds ?? [])
+  // A match only scheduled never reaches the result step, where the link is offered.
+  formState.value.challengeId = challenge.id
+  isChallengeMatch.value = true
+  sourceChallenge.value = challenge
 }
 
 /** Same contract as `fetchSourceMatch`: a failure leaves an empty form. */
-async function fetchChallenge(): Promise<ChallengeDetail | null> {
-  if (!challengeId) return null
+async function fetchChallenge(id?: string | null): Promise<ChallengeDetail | null> {
+  if (!id) return null
   try {
-    return await challengeApi.get(challengeId)
+    return await challengeApi.get(id)
   } catch {
     return null
   }
@@ -297,7 +330,7 @@ async function loadForm() {
       loadTournamentWithErrorHandling(tournamentId),
       getTournamentParticipants(tournamentId),
       fetchSourceMatch(),
-      fetchChallenge(),
+      fetchChallenge(challengeId),
     ])
 
     tournament.value = tournamentResult
@@ -317,8 +350,10 @@ async function loadForm() {
     }))
 
     if (sourceMatch) {
-      if (matchId) applyExistingMatch(sourceMatch)
-      else applyRematch(sourceMatch)
+      if (matchId) {
+        applyExistingMatch(sourceMatch)
+        sourceChallenge.value = await fetchChallenge(sourceMatch.challengeId)
+      } else applyRematch(sourceMatch)
     } else if (challenge) {
       applyChallenge(challenge)
     } else if (appUser.value?.autoSelectSelfInMatch) {
@@ -357,5 +392,6 @@ provide(MATCH_FORM_KEY, {
   scoreInstructions,
   isLoading,
   standings,
+  missedChallenge,
 })
 </script>

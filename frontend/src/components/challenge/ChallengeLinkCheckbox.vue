@@ -18,7 +18,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ClientChallenge, MatchSideInput } from '@skol-arena/shared/types/index'
 import { challengeApi } from '@/composables/challenge/challenge.api'
-import { formatLabel, playersOf } from '@/utils/challenge-display'
+import { formatLabel, inChallengeWindow, playersOf } from '@/utils/challenge-display'
 
 /**
  * "Counts for the challenge" (spec §5.3): offered, and ticked by default, when the match
@@ -37,23 +37,12 @@ const active = ref<ClientChallenge[]>([])
 
 const key = (ids: string[]) => [...ids].sort().join(',')
 
-/** Accepted up to its deadline: the server refuses a match played outside that window. */
-function inWindow(c: ClientChallenge): boolean {
-  const at = (props.playedAt ?? new Date()).getTime()
-  return (
-    !!c.acceptedAt &&
-    !!c.deadline &&
-    at >= new Date(c.acceptedAt).getTime() &&
-    at <= new Date(c.deadline).getTime()
-  )
-}
-
 const match = computed(() => {
   if (props.sides.length !== 2) return null
   const [a, b] = props.sides.map((s) => key(s.playerIds ?? []))
   return (
     active.value.find((c) => {
-      if (!inWindow(c)) return false
+      if (!inChallengeWindow(c, props.playedAt ?? new Date())) return false
       const [ca, cb] = [
         key(playersOf(c, 'A').map((p) => p.id)),
         key(playersOf(c, 'B').map((p) => p.id)),

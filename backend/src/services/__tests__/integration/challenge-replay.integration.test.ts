@@ -141,8 +141,13 @@ describe("Challenges in the MMR replay (integration)", () => {
   });
 
   it("settles the stake on the deciding match and stays zero-sum", async () => {
-    await playGame(1, true);
+    const seriesScore = async (matchId: string) => {
+      const snapshot = (await challengeRepository.getSeriesSnapshots([matchId], ann)).get(matchId)!;
+      return [snapshot.myWins, snapshot.opponentWins];
+    };
+    // Entered out of order: the earlier match still shows the score with the later one in.
     await playGame(2, false);
+    expect(await seriesScore(await playGame(1, true))).toEqual([1, 1]);
     expect((await cache()).winnerSide).toBeNull();
     const decider = await playGame(3, true);
 
@@ -155,13 +160,8 @@ describe("Challenges in the MMR replay (integration)", () => {
     expect(a + b).toBe(2000);
     expect(await cache()).toMatchObject({ winsA: 2, winsB: 1, winnerSide: "A", deciderMatchId: decider, stakeA: 20 });
 
-    // What the MMR animation shows under each match: the series score once it was played.
-    const annSeries = await challengeRepository.getSeriesSnapshots(matchIds, ann);
-    expect(matchIds.map((id) => [annSeries.get(id)!.myWins, annSeries.get(id)!.opponentWins])).toEqual([
-      [1, 0],
-      [1, 1],
-      [2, 1],
-    ]);
+    // What the MMR animation shows under each match: the series score as it stands.
+    for (const id of matchIds) expect(await seriesScore(id)).toEqual([2, 1]);
     expect((await challengeRepository.getSeriesSnapshots([decider], bob)).get(decider)).toMatchObject({
       myWins: 1,
       opponentWins: 2,

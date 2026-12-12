@@ -1,4 +1,8 @@
-import { averageMmr, calculateExpectedScore } from '@skol-arena/shared/types/index'
+import {
+  averageMmr,
+  calculateExpectedScore,
+  type MatchSideInput,
+} from '@skol-arena/shared/types/index'
 import type { PlayerStandings } from '@/composables/match/match-balance'
 
 /**
@@ -161,4 +165,9 @@ export function snakeDraftSides(
     sides[round % 2 === 0 ? slot : sideCount - 1 - slot].push(id)
   })
   return sides
+}
+
+/** The only line-up of a solo format: each player is a side, in roster order. */
+export function oneSidePerPlayer(ids: string[]): MatchSideInput[] {
+  return ids.map((id, index) => ({ position: index + 1, playerIds: [id] }))
 }

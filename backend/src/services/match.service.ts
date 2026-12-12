@@ -46,6 +46,7 @@ import { matchFinalizationOrchestrator } from "./match-finalization.orchestrator
 import { matchMessageService } from "./match-message.service";
 import { matchRealtimeService } from "./match-realtime.service";
 import { voteService } from "./vote.service";
+import { challengeNotifier } from "./challenge-notifier";
 import { challengeService } from "./challenge.service";
 
 type TournamentFromRepository = Awaited<ReturnType<typeof matchRepository.getTournament>>;
@@ -429,8 +430,11 @@ export class MatchService {
 
     await this.runUpdateValidations(id, match, updatedBy, tournament);
     const lineup = await this.resolveLineupChange(id, match, input, updatedBy, tournament);
-    if (match.challengeId) {
-      // A challenge match keeps its sides and stays inside the series window.
+    // Played outside the series window, the match goes on as an ordinary one.
+    const leavesChallenge =
+      !!match.challengeId && !(await challengeService.isInWindow(match.challengeId, new Date(input.playedAt)));
+    if (match.challengeId && !leavesChallenge) {
+      // A challenge match keeps its sides.
       const sides = lineup
         ? sidePlayers(lineup.sides)
         : [...match.sides].sort((x, y) => x.position - y.position).map((s) => s.players.map((p) => p.id));
@@ -442,9 +446,11 @@ export class MatchService {
 
     const isRevision = (!!lineup && match.status !== "scheduled") || this.isResultRevision(match, input);
     const updateData = await this.buildUpdateMatchData(id, input, match, tournament, updatedBy, isRevision, lineup);
+    if (leavesChallenge) updateData.challengeId = null;
     const result = await matchRepository.update(id, updateData);
     await notificationService.deleteActionsByMatchId(id);
     if (lineup) await this.dropLeftPlayers(id, match, lineup.playerIds);
+    if (leavesChallenge) challengeNotifier.broadcast(match.tournamentId);
 
     if (isRevision) {
       await this.handleResultRevision(id, match, updatedBy);

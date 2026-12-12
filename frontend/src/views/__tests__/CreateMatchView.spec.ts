@@ -122,7 +122,7 @@ function makeMatchDetail(over: Partial<ClientMatchDetail> = {}): ClientMatchDeta
 function makeProbe(name: string) {
   return defineComponent({
     name,
-    props: { tournamentId: String, matchId: String, bracketLocked: Boolean, resultOnly: Boolean },
+    props: { tournamentId: String, matchId: String, lineupLocked: Boolean, resultOnly: Boolean },
     setup() {
       return { ...(inject(MATCH_FORM_KEY) as MatchFormContext) }
     },
@@ -371,6 +371,55 @@ describe('CreateMatchView', () => {
       { position: 1, playerIds: ['u1'] },
       { position: 2, playerIds: ['u3', 'u2'] },
     ])
+    expect(getProbe(wrapper).vm.formState.challengeId).toBe(makeChallenge().id)
+    expect(getProbe(wrapper).props('lineupLocked')).toBe(true)
+  })
+
+  it('from a challenge: a date outside its window drops the link, a date inside restores it', async () => {
+    const acceptedAt = new Date('2026-11-01T12:00:00Z')
+    const deadline = new Date('2026-11-10T12:00:00Z')
+    challengeGet.mockResolvedValue(makeChallenge({ acceptedAt, deadline }))
+    const { vm } = getProbe(await mountView({ challengeId: 'c1' }))
+
+    for (const outside of ['2026-11-01T11:00:00Z', '2026-11-10T13:00:00Z']) {
+      vm.formState.playedAt = new Date(outside)
+      await flushPromises()
+      expect(vm.missedChallenge).toEqual({ from: acceptedAt, to: deadline })
+      expect(vm.formState.challengeId).toBeUndefined()
+
+      vm.formState.playedAt = new Date('2026-11-05T12:00:00Z')
+      await flushPromises()
+      expect(vm.missedChallenge).toBeNull()
+      expect(vm.formState.challengeId).toBe('c1')
+    }
+  })
+
+  it('from a challenge that fails to load: the line-up stays open', async () => {
+    challengeGet.mockRejectedValue(new Error('boom'))
+    const wrapper = await mountView({ challengeId: 'c1' })
+    expect(getProbe(wrapper).props('lineupLocked')).toBe(false)
+  })
+
+  it('result of a scheduled challenge match: the line-up is locked', async () => {
+    getMatchMock.mockResolvedValue(makeMatchDetail({ status: 'scheduled', challengeId: 'c1' }))
+    const wrapper = await mountView({ matchId: 'm1' })
+    expect(getProbe(wrapper).props('lineupLocked')).toBe(true)
+  })
+
+  it('editing a challenge match: a date outside the challenge is reported', async () => {
+    const playedAt = new Date('2026-11-05T12:00:00Z')
+    const deadline = new Date('2026-11-10T12:00:00Z')
+    challengeGet.mockResolvedValue(
+      makeChallenge({ acceptedAt: new Date('2026-11-01T12:00:00Z'), deadline }),
+    )
+    getMatchMock.mockResolvedValue(
+      makeMatchDetail({ status: 'reported', challengeId: 'c1', playedAt }),
+    )
+    const { vm } = getProbe(await mountView({ matchId: 'm1' }))
+    expect(vm.missedChallenge).toBeNull()
+    vm.formState.playedAt = new Date('2026-11-10T13:00:00Z')
+    await flushPromises()
+    expect(vm.missedChallenge?.to).toEqual(deadline)
   })
 
   it('non-participant user: not auto-added to allPlayerIds', async () => {
@@ -542,16 +591,16 @@ describe('CreateMatchView', () => {
     expect(wrapper.findComponent(MobileProbe).exists()).toBe(false)
   })
 
-  it('bracket mode: bracketLocked=true passed to the stepper', async () => {
+  it('bracket mode: lineupLocked=true passed to the stepper', async () => {
     loadTournamentMock.mockResolvedValue(makeClientTournament({ mode: 'bracket' }))
     const wrapper = await mountView()
-    expect(getProbe(wrapper).props('bracketLocked')).toBe(true)
+    expect(getProbe(wrapper).props('lineupLocked')).toBe(true)
   })
 
-  it('championship mode: bracketLocked=false passed to the stepper', async () => {
+  it('championship mode: lineupLocked=false passed to the stepper', async () => {
     loadTournamentMock.mockResolvedValue(makeClientTournament({ mode: 'championship' }))
     const wrapper = await mountView()
-    expect(getProbe(wrapper).props('bracketLocked')).toBe(false)
+    expect(getProbe(wrapper).props('lineupLocked')).toBe(false)
   })
 
   // <RouterView> wraps every route component in a <Transition mode="out-in">, which

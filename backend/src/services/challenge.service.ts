@@ -19,9 +19,10 @@ import {
 } from "../repository/challenge.repository";
 import { rankedSeasonRepository } from "../repository/ranked-season.repository";
 import { ConflictError, ErrorCode, ForbiddenError, NotFoundError } from "../types/errors";
-import { startOfWeekInZone } from "../utils/week";
+import { nextWeekStartInZone, startOfWeekInZone } from "../utils/week";
 import {
   findBlockers,
+  findChallengerBlockers,
   findPlayerBlockers,
   type BlockerEntry,
   type ChallengeSeason,
@@ -85,18 +86,19 @@ export const challengeService = {
     const season = await loadSeason(tournamentId);
     if (!season?.config.challengeEnabled) return { enabled: false, toAnswerCount: 0, blockers: [], quota: null };
     const now = new Date();
-    const entries = await findPlayerBlockers(db, season, [userId], now);
-    if (await challengeRepository.hasPendingSent(db, tournamentId, userId, now)) {
-      entries.push({ blocker: "pending_sent", playerIds: [userId] });
-    }
+    const entries = [
+      ...(await findPlayerBlockers(db, season, [userId], now)),
+      ...(await findChallengerBlockers(db, season, userId, now)),
+    ];
     const toAnswerCount = await challengeRepository.countToAnswer(tournamentId, userId, now);
-    const [weekly, active] = await Promise.all([
-      challengeRepository.countQuotaUsed(db, tournamentId, [userId], startOfWeekInZone(now)),
+    const [weeklyUsed, active] = await Promise.all([
+      challengeRepository.countQuotaUsed(db, tournamentId, userId, startOfWeekInZone(now)),
       challengeRepository.countActive(db, tournamentId, [userId], now),
     ]);
     const quota = {
-      weeklyUsed: weekly.get(userId) ?? 0,
+      weeklyUsed,
       weeklyMax: CHALLENGE_WEEKLY_QUOTA,
+      weeklyResetsAt: nextWeekStartInZone(now),
       active: active.get(userId) ?? 0,
       maxActive: season.config.challengeMaxActive,
     };
@@ -225,7 +227,7 @@ export const challengeService = {
     const found = await requireChallenge(id);
     const season = await requireSeason(found.challenge.tournamentId);
     const now = new Date();
-    const outcome = await db.transaction(async (tx) => {
+    const activated = await db.transaction(async (tx) => {
       await challengeRepository.lockTournament(tx, season.tournamentId);
       const fresh = (await challengeRepository.getById(id, tx))!;
       assertAwaitingAnswer(fresh, playerId, now);
@@ -233,10 +235,10 @@ export const challengeService = {
       throwIfBlocked(await findBlockers(tx, season, sides, now, { excludeChallengeId: id }));
       await challengeRepository.setResponse(tx, id, playerId, "accepted", actorId);
       const lastAnswer = fresh.participants.every((p) => p.playerId === playerId || p.response === "accepted");
-      if (!lastAnswer) return { activated: false, autoCancelled: [] as ChallengeWithParticipants[] };
-      return { activated: true, autoCancelled: await activate(tx, fresh, season, now) };
+      if (lastAnswer) await activate(tx, fresh, season, now);
+      return lastAnswer;
     });
-    await notifyAcceptance(found, playerId, actorId, outcome);
+    await notifyAcceptance(found, playerId, actorId, activated);
     challengeNotifier.broadcast(season.tournamentId);
   },
 
@@ -318,6 +320,17 @@ export const challengeService = {
       opts.playedAt <= challenge!.deadline! &&
       (!opts.requireActive || deriveStatus(challenge!, found.result, new Date(), found.awaitsResult) === "active");
     if (!fits) throw new ConflictError(ErrorCode.CHALLENGE_MATCH_MISMATCH);
+  },
+
+  /** Whether a match played at that date may still belong to the series. */
+  async isInWindow(challengeId: string, playedAt: Date): Promise<boolean> {
+    const challenge = (await challengeRepository.getById(challengeId))?.challenge;
+    return (
+      !!challenge?.acceptedAt &&
+      !!challenge.deadline &&
+      playedAt >= challenge.acceptedAt &&
+      playedAt <= challenge.deadline
+    );
   },
 
   /** A match of the series was cancelled or restored: every participant hears of it (spec §7). */
@@ -417,18 +430,11 @@ async function assertCanManage(tournamentId: string, userId: string): Promise<vo
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /**
- * Last answer in: the challenge goes active, consumes everyone's quota and freezes its terms
- * on the current MMR. Then the other invitations of these players are cancelled: with a quota
- * of one a week, none of them could be accepted any more.
+ * Last answer in: the challenge goes active and consumes its challenger's weekly quota. The
+ * other invitations of these players stay open: accepting one costs nothing.
  */
-async function activate(
-  tx: Tx,
-  found: ChallengeWithParticipants,
-  season: ChallengeSeason,
-  now: Date,
-): Promise<ChallengeWithParticipants[]> {
+async function activate(tx: Tx, found: ChallengeWithParticipants, season: ChallengeSeason, now: Date): Promise<void> {
   const { challenge } = found;
-  const sides = sidesOf(found);
   const deadline = new Date(now.getTime() + season.config.challengeDurationDays * DAY_MS);
   await challengeRepository.update(tx, challenge.id, {
     status: "accepted",
@@ -443,50 +449,19 @@ async function activate(
     stakeB: challenge.stakeB,
     winProbabilityA: challenge.winProbabilityA,
   });
-  return await cancelOtherInvitations(tx, season.tournamentId, [...sides.A, ...sides.B], challenge.id, now);
-}
-
-async function cancelOtherInvitations(
-  tx: Tx,
-  tournamentId: string,
-  playerIds: string[],
-  exceptId: string,
-  now: Date,
-): Promise<ChallengeWithParticipants[]> {
-  const open = await challengeRepository.getOpenInvolving(tx, tournamentId, playerIds, now);
-  const ids = [...new Set(open.map((p) => p.challengeId))].filter((id) => id !== exceptId);
-  const cancelled: ChallengeWithParticipants[] = [];
-  for (const id of ids) {
-    const other = (await challengeRepository.getById(id, tx))!;
-    if (other.challenge.status === "pending") cancelled.push(other);
-  }
-  await challengeRepository.closeMany(
-    tx,
-    cancelled.map((c) => c.challenge.id),
-    "auto_cancelled",
-  );
-  return cancelled;
 }
 
 async function notifyAcceptance(
   found: ChallengeWithParticipants,
   playerId: string,
   actorId: string,
-  outcome: { activated: boolean; autoCancelled: ChallengeWithParticipants[] },
+  activated: boolean,
 ): Promise<void> {
   if (actorId !== playerId) {
     await challengeNotifier.notify(found.challenge, [playerId], "ACCEPTED_BY_ADMIN", { actorId });
   }
-  if (outcome.activated) {
+  if (activated) {
     const players = found.participants.map((p) => p.playerId);
     await challengeNotifier.notify(found.challenge, players, "ACCEPTED");
-  }
-  for (const other of outcome.autoCancelled) {
-    await challengeNotifier.notify(
-      other.challenge,
-      other.participants.map((p) => p.playerId),
-      "AUTO_CANCELLED",
-    );
-    challengeNotifier.broadcast(other.challenge.tournamentId);
   }
 }

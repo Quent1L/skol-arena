@@ -6,7 +6,7 @@
   >
     <div class="relative z-10 flex flex-1 flex-col px-3 pt-2.5 pb-2">
       <!-- Same shape as the match card: one line of context, then the sides as
-           scoreboard rows, the series score at the end of each. -->
+           scoreboard rows, the wins of each as dots at the end. -->
       <div class="mb-1.5 flex min-w-0 items-center gap-1.5 text-xs">
         <span
           class="flex h-1.5 w-1.5 shrink-0 rounded-full"
@@ -60,13 +60,13 @@
               <span class="text-match-loss">{{ formatSigned(-side.stakes.lose) }}</span>
             </template>
           </span>
-          <span
+          <ChallengePips
             v-if="showScore"
-            class="w-7 shrink-0 text-right font-headline text-lg font-semibold tabular-nums"
-            :class="side.isWinner || !challenge.winnerSide ? 'text-highlighted' : 'text-muted'"
+            :wins="side.wins"
+            :total="winsToDecide"
+            :aria-label="t('challengeCard.wins', { n: side.wins, total: winsToDecide })"
             data-test="challenge-score"
-            >{{ side.wins }}</span
-          >
+          />
         </li>
       </ul>
 
@@ -83,8 +83,13 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import type { ChallengeSide, ClientChallenge } from '@skol-arena/shared/types/index'
+import {
+  WINS_TO_DECIDE,
+  type ChallengeSide,
+  type ClientChallenge,
+} from '@skol-arena/shared/types/index'
 import PlayerAvatarStack from '@/components/PlayerAvatarStack.vue'
+import ChallengePips from './ChallengePips.vue'
 import {
   answeredCount,
   appliedStake,
@@ -118,6 +123,8 @@ const sides = computed(() =>
     wins: side === 'A' ? props.challenge.winsA : props.challenge.winsB,
   })),
 )
+
+const winsToDecide = computed(() => WINS_TO_DECIDE[props.challenge.format])
 
 /** A series that never started has no score; a refused or withdrawn one neither. */
 const showScore = computed(() =>

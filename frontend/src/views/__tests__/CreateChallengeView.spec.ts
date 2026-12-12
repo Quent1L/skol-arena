@@ -55,7 +55,7 @@ describe('CreateChallengeView', () => {
     api.availability.mockResolvedValue({
       players: [
         { id: 'cid', blockers: ['too_many_active'] },
-        { id: 'ann', blockers: ['quota_used'] },
+        { id: 'ann', blockers: ['too_many_active'] },
       ],
     })
     api.create.mockResolvedValue({ id: 'c9' })

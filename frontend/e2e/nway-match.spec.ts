@@ -16,11 +16,7 @@ test('creates a 1v1v1 match ranked from its scores', async ({ page }) => {
   }
   await page.getByRole('button', { name: 'Suivant' }).click()
 
-  // Composition: a solo roster starts as one side per player.
-  await expect(page.getByTestId('compose-side')).toHaveCount(3)
-  await page.getByRole('button', { name: 'Suivant' }).click()
-
-  // Result: the scores set the finishing order.
+  // Result, with no composition step between solo sides: the scores set the finishing order.
   await page.getByLabel("Score de l'équipe 1").fill('2')
   await page.getByLabel("Score de l'équipe 2").fill('7')
   await page.getByLabel("Score de l'équipe 3").fill('4')

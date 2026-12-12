@@ -76,8 +76,9 @@ test.describe('challenges', () => {
     const toAnswer = opponent.locator('[data-test="challenges-to-answer"]')
     await toAnswer.getByRole('button', { name: 'Accepter' }).click()
 
-    const ongoing = opponent.locator('[data-test="challenges-ongoing"]')
-    await expect(ongoing.locator('[data-test="challenge-score"]')).toHaveText(['0', '0'])
+    const mine = opponent.locator('[data-test="challenges-mine"]')
+    await expect(mine.locator('[data-test="challenge-score"]')).toHaveCount(2)
+    await expect(mine.locator('[data-won="true"]')).toHaveCount(0)
     await expect(toAnswer).toHaveCount(0)
     await opponent.context().close()
   })
@@ -178,6 +179,14 @@ test.describe('a challenge series', () => {
     const { id: challengeId, stakeA } = (await sent.json()) as { id: string; stakeA: number }
     expect((await player2.post(`/api/challenges/${challengeId}/accept`)).ok()).toBe(true)
 
+    // Recorded from the challenge, a match has its sides set: date, then result.
+    await page.goto(`/tournaments/${seasonId}/challenges/${challengeId}`)
+    await page.locator('[data-test="challenge-record-match"]').click()
+    await page.getByRole('button', { name: 'Maintenant' }).click()
+    await expect(page.getByText('Étape 1 sur 2')).toBeVisible()
+    await page.getByRole('button', { name: 'Suivant' }).click()
+    await expect(page.locator('[data-test="challenge-link"]')).toBeVisible()
+
     await winLinkedMatch(challengeId, 2)
     await winLinkedMatch(challengeId, 4)
 
@@ -192,10 +201,16 @@ test.describe('a challenge series', () => {
     await page.goto(`/tournaments/${seasonId}/challenges/${challengeId}`)
     const card = page.locator('[data-test="challenge-detail"]')
     await expect(card.locator('[data-test="challenge-status"]')).toContainText('Terminé')
-    await expect(card.locator('[data-test="challenge-score"]')).toHaveText(/2\s*0/)
+    await expect(card.locator('[data-test="challenge-score"] [data-won="true"]')).toHaveCount(2)
     await expect(card.locator('[data-test="challenge-side-stakes"]').first()).toContainText(
       `+${stakeA}`,
     )
+
+    // The challenger's weekly challenge is spent; the opponent, who only accepted, keeps theirs.
+    await page.goto(`/tournaments/${seasonId}/matches?matchesSub=challenges`)
+    await expect(page.locator('[data-test="challenge-quota-used"]')).toContainText(/lundi \d+/)
+    const summary = await player2.get(`/api/tournaments/${seasonId}/challenges/summary`)
+    expect(((await summary.json()) as { blockers: string[] }).blockers).toEqual([])
 
     // On the opponent's profile filtered on the season, the button stays, but says the
     // weekly challenge is spent.

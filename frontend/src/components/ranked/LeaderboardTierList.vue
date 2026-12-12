@@ -238,7 +238,7 @@ const props = defineProps<{
 }>()
 
 /** Placement has its own section: only the limits a ranked player can hit are flagged. */
-const ROW_BLOCKERS: ChallengeBlocker[] = ['too_many_active', 'quota_used']
+const ROW_BLOCKERS: ChallengeBlocker[] = ['too_many_active']
 function challengeBlockerOf(player: ClientPlayerMmr): ChallengeBlocker | undefined {
   const blockers = player.player ? props.challengeBlockers?.[player.player.id] : undefined
   return ROW_BLOCKERS.find((b) => blockers?.includes(b))

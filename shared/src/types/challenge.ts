@@ -14,7 +14,7 @@ export const CHALLENGE_FORMATS: readonly ChallengeFormat[] = ["bo1", "bo3", "bo5
 export const WINS_TO_DECIDE: Record<ChallengeFormat, number> = { bo1: 1, bo3: 2, bo5: 3 };
 
 /**
- * Where a challenge series stood once a given match was played, seen from one player:
+ * Where a challenge series stands now, whatever order its matches were entered in, seen from one player:
  * what the MMR animation shows under a match that counts for a challenge.
  */
 export const challengeSeriesSnapshotSchema = z
@@ -262,9 +262,11 @@ export const challengeSummarySchema = z
     /** My counters against the season's limits; null when challenges are off. */
     quota: z
       .object({
-        /** Challenges accepted this week, against the weekly quota. */
+        /** Challenges I sent that were accepted this week; those I accept are free. */
         weeklyUsed: z.number().int(),
         weeklyMax: z.number().int(),
+        /** When the weekly quota comes back: next Monday 00:00 in the app timezone. */
+        weeklyResetsAt: z.date(),
         /** Challenges in progress, against the season's cap. */
         active: z.number().int(),
         maxActive: z.number().int(),

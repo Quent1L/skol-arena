@@ -50,15 +50,15 @@
           <ChallengeSideColumn :challenge="challenge" side="A" />
           <div
             v-if="challenge.status !== 'pending'"
-            class="font-headline flex shrink-0 items-center gap-2 text-4xl font-semibold tabular-nums tracking-tight text-highlighted sm:gap-4 sm:text-6xl"
+            class="flex shrink-0 items-center gap-2 sm:gap-4"
             data-test="challenge-score"
           >
-            <span>{{ challenge.winsA }}</span>
+            <ChallengePips v-bind="pips(challenge.winsA)" />
             <span
               class="h-8 w-px shrink-0 bg-surface-container-highest sm:h-12"
               aria-hidden="true"
             />
-            <span>{{ challenge.winsB }}</span>
+            <ChallengePips v-bind="pips(challenge.winsB)" />
           </div>
           <div v-else class="font-headline shrink-0 text-2xl font-medium text-muted sm:text-3xl">
             {{ t('matchCard.vs') }}
@@ -201,10 +201,11 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import type {
-  ChallengeDetail,
-  ChallengeParticipant,
-  ClientMatchCard,
+import {
+  WINS_TO_DECIDE,
+  type ChallengeDetail,
+  type ChallengeParticipant,
+  type ClientMatchCard,
 } from '@skol-arena/shared/types/index'
 import { challengeApi } from '@/composables/challenge/challenge.api'
 import { matchApi } from '@/composables/match/match.api'
@@ -219,6 +220,7 @@ import {
   statusDotClass,
   viewerSide,
 } from '@/utils/challenge-display'
+import ChallengePips from '@/components/challenge/ChallengePips.vue'
 import ChallengeSideColumn from '@/components/challenge/ChallengeSideColumn.vue'
 import SectionHeader from '@/components/ui/SectionHeader.vue'
 import SurfacePanel from '@/components/ui/SurfacePanel.vue'
@@ -249,6 +251,11 @@ async function load() {
   } finally {
     loading.value = false
   }
+}
+
+function pips(wins: number) {
+  const total = WINS_TO_DECIDE[challenge.value!.format]
+  return { wins, total, large: true, 'aria-label': t('challengeCard.wins', { n: wins, total }) }
 }
 
 const me = computed(() => appUser.value?.id)

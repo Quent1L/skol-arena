@@ -991,7 +991,7 @@ export const challenges = pgTable(
     respondBy: timestamp("respond_by", { withTimezone: true }).notNull(),
     acceptedAt: timestamp("accepted_at", { withTimezone: true }),
     deadline: timestamp("deadline", { withTimezone: true }),
-    // Monday (app timezone) of the acceptance week: the quota it consumed.
+    // Monday (app timezone) of the acceptance week: the challenger's quota it consumed.
     quotaWeek: date("quota_week"),
     closedAt: timestamp("closed_at", { withTimezone: true }),
     closedBy: uuid("closed_by").references(() => appUsers.id, { onDelete: "set null" }),

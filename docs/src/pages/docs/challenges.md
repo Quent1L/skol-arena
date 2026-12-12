@@ -43,13 +43,15 @@ challenge is sent and again at each acceptance:
 | --------------------------------- | ------------------------------------------------------------------------- |
 | **Participant**                   | the player is not registered in the season.                               |
 | **Placement done**                | the player has played fewer matches than the season's placement matches.  |
-| **One challenge a week**          | the player already accepted one this calendar week, sent or received.     |
 | **Max in progress**               | the player already has as many challenges under way as the season allows. |
 | **No duplicate**                  | a pending or active challenge already opposes exactly these two sides.    |
+| **One sent a week** (challenger)  | a challenge the challenger sent was already accepted this calendar week.  |
 | **One pending sent** (challenger) | the challenger already has a sent challenge waiting for answers.          |
 
-The week starts on **Monday at 00:00 in the app's timezone**. The quota is consumed when a
-challenge becomes active, not when it is sent, so a declined invitation costs nothing.
+The week starts on **Monday at 00:00 in the app's timezone**. Only the player who sends a
+challenge uses their weekly one: accepting a challenge, as an opponent or as a partner, is
+free. It is consumed when the challenge becomes active, not when it is sent, so a declined
+invitation costs nothing. Once it is used, the Challenges tab says when it comes back.
 
 ## Lifecycle
 
@@ -59,24 +61,22 @@ pending ──every player accepts──▶ active ──a side reaches the wins
    │                                 └──── deadline passes undecided ──────▶ expired
    ├─ an invited player declines ─▶ declined
    ├─ the response delay runs out ─▶ lapsed
-   ├─ the challenger withdraws ────▶ withdrawn
-   └─ a player's other challenge
-      became active ──────────────▶ auto-cancelled
+   └─ the challenger withdraws ────▶ withdrawn
 ```
 
 - **Every** invited player must accept — both opponents in 2v2, and the challenger's partner
   too. A single refusal closes the challenge for everyone.
 - The **last acceptance** makes it active: the series can be played until the deadline
-  (acceptance date + duration), each player's weekly quota is used, and their other pending
-  invitations are cancelled, since none of them could be accepted that week any more.
+  (acceptance date + duration) and the challenger's weekly challenge is used. The players'
+  other invitations stay open, within the maximum in progress.
 - A tournament admin can **accept on behalf** of a player who agreed in person. The action
   is logged and the player is notified.
 - A tournament admin can **cancel an active challenge** as long as no match of the series
-  was entered — typically an acceptance made by mistake. Everyone gets their weekly
-  challenge back.
+  was entered — typically an acceptance made by mistake. The challenger gets
+  their weekly challenge back.
 - Invitations wait in the notification bell, where they can be answered directly. The
-  Challenges tab of **Matches** lists them in three sections: to answer, in progress and
-  finished.
+  Challenges tab of **Matches** lists those to answer first, then the player's own in
+  progress, everyone else's, and the finished ones.
 
 ## Which matches count
 
@@ -86,6 +86,11 @@ count it for the challenge. A match is accepted into a series only when:
 - it opposes **exactly** the two sides of the challenge, whoever is listed first;
 - it was played **between the acceptance and the deadline**;
 - the series is **still undecided**.
+
+When a match recorded from a challenge is dated outside that window, the form says so. The
+player can still go on: the match is entered as an ordinary ranked match.
+A match already scheduled for the challenge leaves it the same way when its result is dated
+outside the window, and does not come back if the date is changed again.
 
 Only finalized matches count. A draw counts for nobody. Once a side has the wins it needs
 — 1 in a Bo1, 2 in a Bo3, 3 in a Bo5 — the series is decided and later matches between the
@@ -153,8 +158,8 @@ entered in order.
 
 1. **The terms do not follow the ladder.** A challenge sent when the sides were close keeps
    its even split even if one side climbs before playing.
-2. **The weekly quota is shared** between sent and received challenges: one active challenge
-   started per player per week.
+2. **The weekly quota only limits sending.** How many challenges a player can accept is
+   limited by the maximum in progress alone.
 3. **The MMR floor still applies.** A loser near the floor cannot drop below it, and the
    winners are not refunded the difference — the only case where a challenge is not
    strictly zero-sum.

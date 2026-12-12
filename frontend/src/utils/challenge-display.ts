@@ -34,6 +34,16 @@ export function awaitsAnswerFrom(challenge: ClientChallenge, viewerId?: string |
   return challenge.participants.some((p) => p.id === viewerId && p.response === 'pending')
 }
 
+/** Accepted up to its deadline: the server refuses to link a match played outside that window. */
+export function inChallengeWindow(challenge: ClientChallenge, at: Date): boolean {
+  return (
+    !!challenge.acceptedAt &&
+    !!challenge.deadline &&
+    at >= challenge.acceptedAt &&
+    at <= challenge.deadline
+  )
+}
+
 /** Time left until `until`, rounded for display: days above 48 hours, hours below. */
 export function timeLeft(
   until: Date | null,

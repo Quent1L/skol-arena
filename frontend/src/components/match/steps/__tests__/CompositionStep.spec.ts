@@ -170,21 +170,10 @@ describe('CompositionStep sides', () => {
     expect(sides.flatMap((s) => s.playerIds ?? []).sort()).toEqual(ids)
   })
 
-  it('starts a solo roster as one side per player', async () => {
-    const wrapper = mountStep({ maxSides: 4, maxTeamSize: 1, allPlayerIds: ['p1', 'p2', 'p3'] })
-    await nextTick()
-
-    expect(lastSides(wrapper).map((s) => s.playerIds)).toEqual([['p1'], ['p2'], ['p3']])
-  })
-
-  it('drops the "Team N" headers when each side is one player', async () => {
-    const solo = mountStep({ maxSides: 4, maxTeamSize: 1, allPlayerIds: ['p1', 'p2', 'p3'] })
-    expect(solo.text()).not.toContain('compositionStep.team')
-    expect(mountStep().text()).toContain('compositionStep.team')
-  })
-
   it('deals a random line-up over every side', async () => {
-    const wrapper = mountStep({ maxSides: 4, maxTeamSize: 1 })
+    const wrapper = mountStep({ maxSides: 4 })
+    await wrapper.find('[data-testid="compose-add-side"]').trigger('click')
+    await wrapper.find('[data-testid="compose-add-side"]').trigger('click')
 
     await wrapper.find('[data-testid="compose-random"]').trigger('click')
 

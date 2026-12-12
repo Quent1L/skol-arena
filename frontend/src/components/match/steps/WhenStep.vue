@@ -80,11 +80,29 @@
       <i class="fa fa-circle-exclamation mr-1" />{{ rangeMessage }}
     </p>
 
+    <UAlert
+      v-else-if="missedChallenge"
+      role="status"
+      color="warning"
+      variant="subtle"
+      icon="i-fa7-solid:triangle-exclamation"
+      :title="t('whenStep.outsideChallenge')"
+      :description="
+        t('whenStep.outsideChallengeDetail', {
+          from: dateToStringDDMMYYYYHHMM(missedChallenge.from),
+          to: dateToStringDDMMYYYYHHMM(missedChallenge.to),
+        })
+      "
+      data-testid="when-outside-challenge"
+    />
+
     <div v-if="!hideNavigation" class="flex justify-end pt-2">
       <UButton
-        :label="t('whenStep.next')"
-        trailing-icon="i-fa7-solid:arrow-right"
+        :label="nextLabel ?? t('whenStep.next')"
+        :icon="nextLabel ? 'i-fa7-solid:calendar-check' : undefined"
+        :trailing-icon="nextLabel ? undefined : 'i-fa7-solid:arrow-right'"
         size="lg"
+        :loading="loading"
         :disabled="!playedAtModel || !!rangeIssue"
         @click="emit('next')"
       />
@@ -98,6 +116,7 @@ import { useI18n } from 'vue-i18n'
 import type { DateValue } from '@internationalized/date'
 import { fromCalendarDateTime, toCalendarDate, toCalendarDateTime } from '@/utils/calendar-date'
 import { dateToStringDDMMYYYY, dateToStringDDMMYYYYHHMM } from '@/utils/DateUtils'
+import type { ChallengeWindow } from '@/composables/match/match-form.context'
 import { dateRangeIssue } from '@/composables/match/useMatchDateBounds'
 
 type QuickKey = 'now' | 'minus5' | 'minus10' | 'custom'
@@ -105,7 +124,12 @@ type QuickKey = 'now' | 'minus5' | 'minus10' | 'custom'
 interface Props {
   minDate?: Date | null
   maxDate?: Date | null
+  /** The date misses this challenge window: said, without blocking the form. */
+  missedChallenge?: ChallengeWindow | null
   hideNavigation?: boolean
+  /** Replaces "Next" when this step is the last one, e.g. to schedule the match. */
+  nextLabel?: string
+  loading?: boolean
 }
 
 interface Emits {

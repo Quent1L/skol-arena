@@ -7,6 +7,7 @@ import * as schema from "../../../db/schema";
 const testDb: PgliteDatabase<typeof schema> = await createTestDatabase();
 
 import { challengeService } from "../../challenge.service";
+import { matchService } from "../../match.service";
 import { notificationActionService } from "../../notification-action.service";
 import {
   appUsers,
@@ -113,34 +114,36 @@ describe("Challenge lifecycle (integration)", () => {
       .where(and(eq(playerMmr.seasonId, seasonId), eq(playerMmr.playerId, ann)));
   });
 
-  it("goes active on the last answer, consumes the quota and cancels the other invitations", async () => {
+  it("goes active on the last answer and leaves the other invitations open", async () => {
     const first = await send(ann, [bob]);
     const other = await send(cid, [bob]);
     const accepted = await challengeService.accept(first.id, bob);
 
     expect(accepted.status).toBe("active");
     expect(accepted.deadline!.getTime() - accepted.acceptedAt!.getTime()).toBe(14 * 86_400_000);
-    expect((await challengeService.getDetail(other.id, cid)).status).toBe("auto_cancelled");
-    // Bob's weekly challenge is spent: nobody can challenge him again this week.
-    await expect(send(dan, [bob])).rejects.toMatchObject({ code: "CHALLENGE_QUOTA_USED" });
+    expect((await challengeService.accept(other.id, bob)).status).toBe("active");
   });
 
-  it("reports the accepted challenge in both players' quota and marks them unavailable", async () => {
-    const sent = await send(ann, [bob]);
-    await challengeService.accept(sent.id, bob);
+  it("spends the weekly challenge of whoever sent it, never of those who accept", async () => {
+    const sent = await send(ann, [cid, dan], bob);
+    expect((await challengeService.getSummary(seasonId, ann)).quota!.weeklyUsed).toBe(0);
+    for (const id of [bob, cid, dan]) await challengeService.accept(sent.id, id);
 
-    expect((await challengeService.getSummary(seasonId, bob)).quota).toEqual({
-      weeklyUsed: 1,
-      weeklyMax: 1,
-      active: 1,
-      maxActive: 2,
-    });
+    const { quota, blockers } = await challengeService.getSummary(seasonId, ann);
+    expect(quota).toMatchObject({ weeklyUsed: 1, weeklyMax: 1, active: 1, maxActive: 2 });
+    expect(quota!.weeklyResetsAt.getTime()).toBeGreaterThan(Date.now());
+    expect(blockers).toEqual(["quota_used"]);
+    await expect(send(ann, [bob])).rejects.toMatchObject({ code: "CHALLENGE_QUOTA_USED" });
+
+    for (const id of [bob, cid, dan]) {
+      const summary = await challengeService.getSummary(seasonId, id);
+      expect([summary.quota!.weeklyUsed, summary.blockers]).toEqual([0, []]);
+    }
+    // Ann can no longer send, but can still be challenged and accept.
     const { players } = await challengeService.getAvailability(seasonId, cid);
-    const blockersOf = (id: string) => players.find((p) => p.id === id)?.blockers;
-    expect(blockersOf(ann)).toEqual(["quota_used"]);
-    expect(blockersOf(bob)).toEqual(["quota_used"]);
-    expect(blockersOf(eve)).toEqual(["in_placement"]);
-    expect(blockersOf(cid)).toBeUndefined();
+    expect(players).toEqual([{ id: eve, blockers: ["in_placement"] }]);
+    const received = await send(bob, [ann]);
+    expect((await challengeService.accept(received.id, ann)).status).toBe("active");
   });
 
   it("needs the partner's answer in 2v2 and records an admin acceptance", async () => {
@@ -181,7 +184,7 @@ describe("Challenge lifecycle (integration)", () => {
     await expect(challengeService.adminCancel(sent.id, ann)).rejects.toMatchObject({ code: "CHALLENGE_NOT_ALLOWED" });
     expect((await challengeService.adminCancel(sent.id, adminId)).status).toBe("admin_cancelled");
 
-    const again = await send(dan, [bob]);
+    const again = await send(ann, [bob]);
     expect((await challengeService.accept(again.id, bob)).status).toBe("active");
   });
 
@@ -214,6 +217,40 @@ describe("Challenge lifecycle (integration)", () => {
     await expect(linkable([[ann], [bob]], before)).rejects.toMatchObject({ code: "CHALLENGE_MATCH_MISMATCH" });
     const after = new Date(accepted.deadline!.getTime() + 60_000);
     await expect(linkable([[ann], [bob]], after, false)).rejects.toMatchObject({ code: "CHALLENGE_MATCH_MISMATCH" });
+  });
+
+  it("takes a scheduled match out of the challenge when its result is dated outside the window", async () => {
+    const sent = await send(ann, [bob]);
+    const accepted = await challengeService.accept(sent.id, bob);
+    // Accepted an hour ago, so both dates below are in the past.
+    const acceptedAt = new Date(Date.now() - 3_600_000);
+    await testDb.update(challenges).set({ acceptedAt }).where(eq(challenges.id, sent.id));
+
+    const report = async (playedAt: Date) => {
+      const match = await matchService.createMatch(
+        {
+          tournamentId: seasonId,
+          challengeId: accepted.id,
+          status: "scheduled",
+          playedAt: new Date(Date.now() + 3_600_000).toISOString(),
+          sides: [
+            { position: 1, playerIds: [ann] },
+            { position: 2, playerIds: [bob] },
+          ],
+        },
+        ann,
+      );
+      const result = { status: "reported" as const, scoreA: 3, scoreB: 1, winnerPosition: 1 };
+      await matchService.updateMatch(match!.id, { ...result, playedAt: playedAt.toISOString() }, ann);
+      const [row] = await testDb.select().from(matches).where(eq(matches.id, match!.id));
+      await testDb.delete(matches).where(eq(matches.id, match!.id));
+      return row;
+    };
+
+    const inside = await report(new Date(acceptedAt.getTime() + 60_000));
+    expect([inside.status, inside.challengeId]).toEqual(["reported", sent.id]);
+    const outside = await report(new Date(acceptedAt.getTime() - 60_000));
+    expect([outside.status, outside.challengeId]).toEqual(["reported", null]);
   });
 
   it("prices a player who has not played yet at the season's base MMR, not 0", async () => {
@@ -263,21 +300,12 @@ describe("Challenge lifecycle (integration)", () => {
     expect((await challengeService.getSummary(seasonId, ann)).blockers).toEqual(["pending_sent"]);
   });
 
-  it("keeps the weekly quota when one player accepts two invitations at the same time", async () => {
-    const fromAnn = await send(ann, [bob]);
-    const fromCid = await send(cid, [bob]);
+  it("keeps the cap on challenges in progress when a player accepts three at the same time", async () => {
+    const sent = [await send(ann, [bob]), await send(cid, [bob]), await send(dan, [bob])];
+    const outcomes = await Promise.allSettled(sent.map((c) => challengeService.accept(c.id, bob)));
 
-    const outcomes = await Promise.allSettled([
-      challengeService.accept(fromAnn.id, bob),
-      challengeService.accept(fromCid.id, bob),
-    ]);
-
-    const statuses = await Promise.all(
-      [fromAnn.id, fromCid.id].map(async (id) => (await challengeService.getDetail(id, bob)).status),
-    );
-    expect(statuses.filter((s) => s === "active")).toHaveLength(1);
-    expect(statuses).toContain("auto_cancelled");
-    expect(outcomes.filter((o) => o.status === "fulfilled").length).toBeGreaterThanOrEqual(1);
+    const refused = outcomes.filter((o) => o.status === "rejected");
+    expect(refused.map((o) => o.reason.code)).toEqual(["CHALLENGE_TOO_MANY_ACTIVE"]);
   });
 
   it("asks the invited players to answer, and stops asking once they did", async () => {

@@ -387,7 +387,7 @@
     "uneven_sides": "Il faut deux camps égaux de 1 ou 2 joueurs",
     "not_participant": "Un joueur ne participe pas à la saison",
     "in_placement": "En placement",
-    "quota_used": "Défi de la semaine déjà utilisé",
+    "quota_used": "Défi de la semaine déjà utilisé, de retour lundi",
     "too_many_active": "Trop de défis en cours",
     "duplicate": "Un défi entre ces camps existe déjà",
     "pending_sent": "Un défi envoyé attend déjà une réponse"
@@ -397,6 +397,7 @@
     "description": "Une série avec des points de MMR en jeu, en plus des matchs"
   },
   "challengeCard": {
+    "wins": "Victoires dans la série : {n} sur {total}",
     "header": "Défi · {format} · mise {stake}",
     "footer": {
       "pending": "{answered}/{total} réponses · expire dans {left}",
@@ -449,7 +450,7 @@
     "confirm": {
       "cancel": {
         "title": "Annuler le défi ?",
-        "message": "Aucun match n'a été joué : le défi est annulé et le quota de la semaine est rendu à chacun."
+        "message": "Aucun match n'a été joué : le défi est annulé et le défi de la semaine est rendu à celui qui l'a lancé."
       },
       "acceptFor": {
         "title": "Accepter à sa place ?",
@@ -472,6 +473,8 @@
   },
   "challengeList": {
     "toAnswer": "À toi de répondre",
+    "mine": "Tes défis en cours",
+    "others": "Autres défis en cours",
     "ongoing": "En cours",
     "finished": "Terminés",
     "noOngoing": "Aucun défi en cours.",
@@ -479,9 +482,10 @@
     "loadMore": "Voir plus",
     "create": "Lancer un défi",
     "active": "Défis en cours : {count}/{max}",
-    "weekly": "Défi de la semaine : {state}",
-    "weeklyFree": "disponible",
-    "weeklyUsed": "utilisé",
+    "weeklyFree": "Ton défi de la semaine est disponible",
+    "weeklyUsed": "Ton défi de la semaine est utilisé",
+    "weeklyResetsAt": "Tu pourras en lancer un nouveau {date}.",
+    "weeklyStillAccept": "Tu peux toujours accepter les défis qu'on te lance.",
     "howItWorks": "Comment fonctionnent les défis ?"
   },
   "challengeRulesCard": {
@@ -490,7 +494,7 @@
     "stakes": "Mises",
     "defaultStake": "({n} par défaut)",
     "quota": "Quota",
-    "quotaValue": "{n} défi par semaine, qu'on défie ou qu'on soit défié (remise à zéro le lundi)",
+    "quotaValue": "{n} défi lancé par semaine (remise à zéro le lundi). Accepter un défi ne consomme rien.",
     "maxActive": "Défis en cours",
     "maxActiveValue": "{n} maximum",
     "toAccept": "Pour accepter",
@@ -1275,7 +1279,7 @@
     "CHALLENGE_WITHDRAWN_TITLE": "Défi retiré",
     "CHALLENGE_WITHDRAWN_MESSAGE": "{challengerName} a retiré son défi.",
     "CHALLENGE_ADMIN_CANCELLED_TITLE": "Défi annulé par un admin",
-    "CHALLENGE_ADMIN_CANCELLED_MESSAGE": "{actorName} a annulé le défi de {challengerName}. Le défi de la semaine est rendu.",
+    "CHALLENGE_ADMIN_CANCELLED_MESSAGE": "{actorName} a annulé le défi de {challengerName}. Son défi de la semaine lui est rendu.",
     "CHALLENGE_COMPLETED_TITLE": "Série terminée",
     "CHALLENGE_COMPLETED_MESSAGE": "Le défi de {challengerName} ({format}) est terminé. Découvre le résultat.",
     "CHALLENGE_EXPIRED_TITLE": "Défi expiré",
@@ -2754,6 +2758,8 @@
     "minus5": "Il y a 5 min",
     "next": "Suivant",
     "now": "Maintenant",
+    "outsideChallenge": "Ce match ne comptera pas pour le défi",
+    "outsideChallengeDetail": "Pour compter, il doit être joué entre le {from} et le {to}. Tu peux continuer : il sera enregistré comme un match classé normal.",
     "title": "Date du match",
     "tooEarly": "Choisissez une date à partir du {date}.",
     "tooLate": "Choisissez une date jusqu'au {date} inclus."

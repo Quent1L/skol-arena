@@ -30,7 +30,7 @@ Rank tiers aren't fixed MMR bands — they're percentile-based, and recalculated
 
 ### Challenges with something at stake
 
-Organizers can turn on **challenges**: call out a rival — or, with a partner, a pair — to a best of 1, 3 or 5 with an MMR stake on top. The stake is split by each side's odds, so taking down a stronger opponent pays more, and the form shows exactly what you would win or lose before you send it. Everyone involved accepts first, each player gets one challenge a week, and winning a challenge always earns at least a few points.
+Organizers can turn on **challenges**: call out a rival — or, with a partner, a pair — to a best of 1, 3 or 5 with an MMR stake on top. The stake is split by each side's odds, so taking down a stronger opponent pays more, and the form shows exactly what you would win or lose before you send it. Everyone involved accepts first, each player can send one challenge a week, and winning a challenge always earns at least a few points.
 
 ### Instant feedback, confirmed result
 

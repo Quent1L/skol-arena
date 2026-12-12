@@ -30,11 +30,6 @@ const inPlacement: PlayerRule = async (ex, season, ids) => {
   return ids.filter((id) => (played.get(id) ?? 0) < season.placementMatches);
 };
 
-const quotaUsed: PlayerRule = async (ex, season, ids, now) => {
-  const used = await challengeRepository.countQuotaUsed(ex, season.tournamentId, ids, startOfWeekInZone(now));
-  return ids.filter((id) => (used.get(id) ?? 0) >= CHALLENGE_WEEKLY_QUOTA);
-};
-
 const tooManyActive: PlayerRule = async (ex, season, ids, now) => {
   const active = await challengeRepository.countActive(ex, season.tournamentId, ids, now);
   return ids.filter((id) => (active.get(id) ?? 0) >= season.config.challengeMaxActive);
@@ -43,11 +38,10 @@ const tooManyActive: PlayerRule = async (ex, season, ids, now) => {
 const PLAYER_RULES: [ChallengeBlocker, PlayerRule][] = [
   ["not_participant", notParticipant],
   ["in_placement", inPlacement],
-  ["quota_used", quotaUsed],
   ["too_many_active", tooManyActive],
 ];
 
-/** Rules 3-5 of the spec (§3): what keeps each of these players out of a new challenge. */
+/** Participation, placement and challenges in progress (spec §3): what keeps each of these players out of a new challenge. */
 export async function findPlayerBlockers(
   ex: Executor,
   season: ChallengeSeason,
@@ -58,6 +52,22 @@ export async function findPlayerBlockers(
   for (const [blocker, rule] of PLAYER_RULES) {
     const blocked = await rule(ex, season, playerIds, now);
     if (blocked.length > 0) entries.push({ blocker, playerIds: blocked });
+  }
+  return entries;
+}
+
+/** What keeps this player from sending a challenge, whoever the opponent. None of it bars them from accepting one. */
+export async function findChallengerBlockers(
+  ex: Executor,
+  season: ChallengeSeason,
+  challengerId: string,
+  now: Date,
+): Promise<BlockerEntry[]> {
+  const entries: BlockerEntry[] = [];
+  const used = await challengeRepository.countQuotaUsed(ex, season.tournamentId, challengerId, startOfWeekInZone(now));
+  if (used >= CHALLENGE_WEEKLY_QUOTA) entries.push({ blocker: "quota_used", playerIds: [challengerId] });
+  if (await challengeRepository.hasPendingSent(ex, season.tournamentId, challengerId, now)) {
+    entries.push({ blocker: "pending_sent", playerIds: [challengerId] });
   }
   return entries;
 }
@@ -98,7 +108,7 @@ export async function hasOpenDuplicate(
 
 /**
  * Every rule of spec §3 for a challenge between these sides. `challengerId` is set when a
- * challenge is being sent (rule 7), `excludeChallengeId` when one is being accepted.
+ * challenge is being sent (weekly quota, rule 7), `excludeChallengeId` when one is being accepted.
  */
 export async function findBlockers(
   ex: Executor,
@@ -114,11 +124,6 @@ export async function findBlockers(
   if (await hasOpenDuplicate(ex, season.tournamentId, sides, now, opts.excludeChallengeId)) {
     entries.push({ blocker: "duplicate", playerIds: [] });
   }
-  if (
-    opts.challengerId &&
-    (await challengeRepository.hasPendingSent(ex, season.tournamentId, opts.challengerId, now))
-  ) {
-    entries.push({ blocker: "pending_sent", playerIds: [opts.challengerId] });
-  }
+  if (opts.challengerId) entries.push(...(await findChallengerBlockers(ex, season, opts.challengerId, now)));
   return entries;
 }

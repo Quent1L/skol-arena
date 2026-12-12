@@ -14,9 +14,14 @@ const outcome = (wrapper: ReturnType<typeof mount>) =>
   wrapper.find('[data-test="challenge-series-outcome"]').text()
 
 describe('ChallengeSeriesProgress', () => {
-  it('shows the score and the wins still needed', () => {
+  it('shows the wins as dots and the wins still needed', () => {
     const wrapper = mount(1, 0)
-    expect(wrapper.text()).toContain('1 – 0')
+    expect(wrapper.findAll('[data-won]').map((d) => d.attributes('data-won'))).toEqual([
+      'true',
+      'false',
+      'false',
+      'false',
+    ])
     expect(outcome(wrapper)).toContain('challengeSeriesProgress.toGo')
   })
 

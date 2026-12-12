@@ -16,14 +16,16 @@ const footer = (wrapper: ReturnType<typeof mountWithUi>) =>
 const stakes = (wrapper: ReturnType<typeof mountWithUi>) =>
   wrapper.findAll('[data-test="challenge-side-stakes"]').map((w) => w.text().replace(/\s+/g, ''))
 const score = (wrapper: ReturnType<typeof mountWithUi>) =>
-  wrapper.findAll('[data-test="challenge-score"]').map((w) => w.text())
+  wrapper
+    .findAll('[data-test="challenge-score"]')
+    .map((w) => `${w.findAll('[data-won="true"]').length}/${w.findAll('[data-won]').length}`)
 
 describe('ChallengeCard', () => {
   it("shows both sides' stakes and the series score while it is played", () => {
     const wrapper = mountWithUi(ChallengeCard, { props: { challenge: makeChallenge() } })
     expect(stakes(wrapper)).toEqual(['+34/−6', '+6/−34'])
     expect(footer(wrapper)).toContain('challengeCard.footer.active')
-    expect(score(wrapper)).toEqual(['1', '1'])
+    expect(score(wrapper)).toEqual(['1/2', '1/2'])
   })
 
   it('counts the answers of a pending challenge', () => {
@@ -48,7 +50,7 @@ describe('ChallengeCard', () => {
     })
     const wrapper = mountWithUi(ChallengeCard, { props: { challenge } })
     expect(stakes(wrapper)).toEqual(['+34', '−34'])
-    expect(score(wrapper)).toEqual(['2', '1'])
+    expect(score(wrapper)).toEqual(['2/2', '1/2'])
     expect(wrapper.findAll('.fa-trophy')).toHaveLength(1)
   })
 

@@ -92,6 +92,8 @@ export interface UpdateMatchData {
   playedAt?: Date;
   outcomeTypeId?: string;
   outcomeReasonId?: string;
+  /** Null takes the match out of its challenge. */
+  challengeId?: null;
 }
 
 export interface MatchFilters {
@@ -682,6 +684,7 @@ export class MatchRepository {
       outcomeTypeId: data.outcomeTypeId,
       outcomeReasonId: data.outcomeReasonId,
       confirmationDeadline: data.confirmationDeadline,
+      challengeId: data.challengeId,
     };
     const hasMatchFields = Object.values(matchFields).some((v) => v !== undefined);
 

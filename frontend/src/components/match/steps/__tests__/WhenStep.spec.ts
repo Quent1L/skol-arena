@@ -111,6 +111,21 @@ describe('WhenStep — date out of range', () => {
   })
 })
 
+describe('WhenStep — date outside the challenge', () => {
+  it('warns that the match will not count, without blocking Next', async () => {
+    const wrapper = mountStep({ playedAt: new Date(2026, 5, 10) })
+    const notice = '[data-testid="when-outside-challenge"]'
+    expect(wrapper.find(notice).exists()).toBe(false)
+    const missed = mountStep({
+      playedAt: new Date(2026, 5, 10),
+      missedChallenge: { from: new Date(2026, 5, 1), to: new Date(2026, 5, 8) },
+    })
+    expect(missed.find(notice).text()).toContain('whenStep.outsideChallenge')
+    await nextButton(missed)!.trigger('click')
+    expect(emitted(missed, 'next')).toHaveLength(1)
+  })
+})
+
 describe('WhenStep — shortcuts out of reach', () => {
   it('disables the shortcuts of an ended tournament and opens on the date picker', async () => {
     const wrapper = mountStep({ minDate: new Date(2020, 0, 1), maxDate: new Date(2020, 1, 1) })

@@ -57,6 +57,13 @@
             v-model:played-at="formState.playedAt"
             :min-date="tournamentMinDate"
             :max-date="tournamentMaxDate"
+            :missed-challenge="missedChallenge"
+            :next-label="
+              isFutureDate && isLastStepBeforeResult
+                ? t('matchFormStepperMobile.scheduleMatch')
+                : undefined
+            "
+            :loading="matchLoading"
             @next="goToStep('when', nextStepAfterWhen)"
           />
         </div>
@@ -163,6 +170,7 @@ import { useI18n } from 'vue-i18n'
 import { MATCH_FORM_KEY } from '@/composables/match/match-form.context'
 import { useMatchService } from '@/composables/match/match.service'
 import { useMatchDateBounds } from '@/composables/match/useMatchDateBounds'
+import { oneSidePerPlayer } from '@/composables/match/team-composition'
 import WhenStep from '@/components/match/steps/WhenStep.vue'
 import ParticipantsStep from '@/components/match/steps/ParticipantsStep.vue'
 import TeamsStep from '@/components/match/steps/TeamsStep.vue'
@@ -173,7 +181,8 @@ import { buildCreateMatchRequest, buildUpdateMatchRequest } from '@/composables/
 interface Props {
   tournamentId: string
   matchId?: string
-  bracketLocked?: boolean
+  /** Players and sides are set (bracket, challenge): only the date and the result are asked. */
+  lineupLocked?: boolean
   /** Correction of a finalized match: only the result step is shown. */
   resultOnly?: boolean
 }
@@ -202,22 +211,26 @@ const outcomeTypes = ctx.outcomeTypes
 const outcomeReasons = ctx.outcomeReasons
 const scoreInstructions = ctx.scoreInstructions
 const standings = ctx.standings
+const missedChallenge = ctx.missedChallenge
 
 const isFlexMode = computed(() => tournament.value?.teamMode !== 'static')
 const isStaticMode = computed(() => tournament.value?.teamMode === 'static')
 const isFutureDate = computed(
   () => !!formState.value.playedAt && formState.value.playedAt > new Date(),
 )
-const needsComposition = computed(() => formState.value.allPlayerIds.length > 2)
+// Sides of one player leave nothing to compose: each player is a side.
+const needsComposition = computed(
+  () => formState.value.allPlayerIds.length > 2 && tournament.value?.maxTeamSize !== 1,
+)
 
 const visibleSteps = computed(() => {
   if (props.resultOnly) return [{ value: 'result', icon: 'fas fa-trophy' }]
   const steps: { value: string; icon: string }[] = [{ value: 'when', icon: 'fas fa-calendar-alt' }]
-  if (!props.bracketLocked && isFlexMode.value)
+  if (!props.lineupLocked && isFlexMode.value)
     steps.push({ value: 'participants', icon: 'fas fa-users' })
-  if (!props.bracketLocked && isStaticMode.value)
+  if (!props.lineupLocked && isStaticMode.value)
     steps.push({ value: 'teams', icon: 'fas fa-layer-group' })
-  if (!props.bracketLocked && isFlexMode.value && needsComposition.value)
+  if (!props.lineupLocked && isFlexMode.value && needsComposition.value)
     steps.push({ value: 'composition', icon: 'fas fa-shuffle' })
   if (!isFutureDate.value) steps.push({ value: 'result', icon: 'fas fa-trophy' })
   return steps
@@ -230,13 +243,13 @@ const activeStepIndex = computed(() =>
 const { minDate: tournamentMinDate, maxDate: tournamentMaxDate } = useMatchDateBounds(tournament)
 
 const nextStepAfterWhen = computed(() => {
-  if (props.bracketLocked) return 'result'
+  if (props.lineupLocked) return 'result'
   if (isStaticMode.value) return 'teams'
   return 'participants'
 })
 
 const isLastStepBeforeResult = computed(() => {
-  if (props.bracketLocked) return activeStep.value === 'when'
+  if (props.lineupLocked) return activeStep.value === 'when'
   if (isStaticMode.value) return activeStep.value === 'teams'
   if (needsComposition.value) return activeStep.value === 'composition'
   return activeStep.value === 'participants'
@@ -244,22 +257,15 @@ const isLastStepBeforeResult = computed(() => {
 
 function goToStep(_from: string, to: string) {
   if (!formState.value.playedAt) return
-  activeStep.value = to
-}
-
-function buildSidesFrom1v1() {
-  const ids = formState.value.allPlayerIds
-  formState.value.sides = [
-    { position: 1, playerIds: [ids[0]] },
-    { position: 2, playerIds: [ids[1]] },
-  ]
+  if (props.lineupLocked && isFutureDate.value) void submitMatch()
+  else activeStep.value = to
 }
 
 function goToStepFromParticipants() {
   if (needsComposition.value) {
     activeStep.value = 'composition'
   } else {
-    buildSidesFrom1v1()
+    formState.value.sides = oneSidePerPlayer(formState.value.allPlayerIds)
     if (isFutureDate.value) submitMatch()
     else activeStep.value = 'result'
   }
@@ -278,7 +284,7 @@ function goToStepAfterComposition() {
 function goBackFromResult() {
   if (props.resultOnly) {
     router.back()
-  } else if (props.bracketLocked) {
+  } else if (props.lineupLocked) {
     activeStep.value = 'when'
   } else if (isStaticMode.value) {
     activeStep.value = 'teams'

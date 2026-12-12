@@ -4,7 +4,6 @@ import {
   type ChallengeResponse,
   type ChallengeSeriesSnapshot,
   type ChallengeSide,
-  type ChallengeStoredStatus,
 } from "@skol-arena/shared/types/index";
 import { db } from "../config/database";
 import type { LedgerChallenge } from "../services/challenge-ledger";
@@ -148,13 +147,20 @@ export const challengeRepository = {
     return new Set(rows.map((r) => `${r.challengeId}:${r.playerId}`));
   },
 
-  /** How many challenges each player had accepted in the given quota week. */
-  async countQuotaUsed(ex: Executor, tournamentId: string, playerIds: string[], week: string) {
-    return await countByPlayer(
-      ex,
-      playerIds,
-      and(eq(challenges.tournamentId, tournamentId), eq(challenges.status, "accepted"), eq(challenges.quotaWeek, week)),
-    );
+  /** How many challenges sent by this player were accepted in the given quota week; received ones are free. */
+  async countQuotaUsed(ex: Executor, tournamentId: string, challengerId: string, week: string): Promise<number> {
+    const [row] = await ex
+      .select({ n: sql<number>`count(*)` })
+      .from(challenges)
+      .where(
+        and(
+          eq(challenges.tournamentId, tournamentId),
+          eq(challenges.challengerId, challengerId),
+          eq(challenges.status, "accepted"),
+          eq(challenges.quotaWeek, week),
+        ),
+      );
+    return Number(row.n);
   },
 
   async countActive(ex: Executor, tournamentId: string, playerIds: string[], now: Date) {
@@ -261,11 +267,6 @@ export const challengeRepository = {
 
   async update(ex: Executor, challengeId: string, data: Partial<typeof challenges.$inferInsert>) {
     await ex.update(challenges).set(data).where(eq(challenges.id, challengeId));
-  },
-
-  async closeMany(tx: Tx, ids: string[], status: ChallengeStoredStatus) {
-    if (ids.length === 0) return;
-    await tx.update(challenges).set({ status, closedAt: new Date() }).where(inArray(challenges.id, ids));
   },
 
   async upsertResult(ex: Executor, row: typeof challengeResults.$inferInsert) {
@@ -455,8 +456,9 @@ export const challengeRepository = {
 
   /**
    * For each of these matches that counts for a challenge the player is in: the series
-   * score once it was played, from the player's side. Unvalidated results count, so a
-   * match just entered already shows where it leaves the series.
+   * score as it stands now, from the player's side. Matches can be entered out of order, so
+   * every result known counts, later ones included, up to the match that decides the series.
+   * Unvalidated results count too: a match just entered already shows where it leaves it.
    */
   async getSeriesSnapshots(matchIds: string[], playerId: string): Promise<Map<string, ChallengeSeriesSnapshot>> {
     const snapshots = new Map<string, ChallengeSeriesSnapshot>();
@@ -478,14 +480,18 @@ export const challengeRepository = {
       .where(inArray(matches.id, matchIds));
     for (const row of rows) {
       const series = await this.getLinkedMatches(row.challengeId, row.challengerId);
-      const upTo = series.slice(0, series.findIndex((m) => m.id === row.matchId) + 1);
-      const won = (side: ChallengeSide) => upTo.filter((m) => m.status !== "cancelled" && m.winnerSide === side).length;
+      const winsToDecide = WINS_TO_DECIDE[row.format];
+      const wins = { A: 0, B: 0 };
+      for (const m of series) {
+        if (m.status !== "cancelled" && m.winnerSide) wins[m.winnerSide]++;
+        if (Math.max(wins.A, wins.B) >= winsToDecide) break;
+      }
       snapshots.set(row.matchId, {
         challengeId: row.challengeId,
         format: row.format,
-        myWins: won(row.side),
-        opponentWins: won(row.side === "A" ? "B" : "A"),
-        winsToDecide: WINS_TO_DECIDE[row.format],
+        myWins: wins[row.side],
+        opponentWins: wins[row.side === "A" ? "B" : "A"],
+        winsToDecide,
       });
     }
     return snapshots;

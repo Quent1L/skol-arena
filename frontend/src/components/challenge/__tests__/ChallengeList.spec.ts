@@ -3,12 +3,18 @@ import { flushPromises, RouterLinkStub } from '@vue/test-utils'
 import type { ChallengeListQuery, ChallengeSummary } from '@skol-arena/shared/types/index'
 import { mountWithUi } from '@/test-support/mount'
 import { makeChallenge, makeParticipant } from '@/test-support/challenge-factory'
+import ChallengeCard from '../ChallengeCard.vue'
 import ChallengeList from '../ChallengeList.vue'
 
 vi.mock('vue-i18n', () => ({
-  useI18n: () => ({ t: (key: string) => key, locale: { value: 'fr' } }),
+  useI18n: () => ({
+    t: (key: string, params?: { date?: string }) => (params?.date ? `${key} ${params.date}` : key),
+    locale: { value: 'fr' },
+  }),
 }))
 vi.mock('@/composables/useAppToast', () => ({ useAppToast: () => ({ add: vi.fn() }) }))
+const viewer = vi.hoisted(() => ({ id: 'zoe' }))
+vi.mock('@/composables/useAuth', () => ({ useAuth: () => ({ appUser: { value: viewer } }) }))
 
 let wsHandler: ((data: unknown) => void) | undefined
 vi.mock('@/composables/notification/notification.socket', () => ({
@@ -63,7 +69,10 @@ const cardCount = (wrapper: Awaited<ReturnType<typeof mountList>>, section: stri
     .length
 
 describe('ChallengeList', () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => {
+    vi.clearAllMocks()
+    viewer.id = 'zoe'
+  })
 
   it('sorts the challenges into their three sections', async () => {
     serve({ to_answer: [invitation], ongoing: [ongoing], finished: [finished('f1')] })
@@ -71,6 +80,27 @@ describe('ChallengeList', () => {
     expect(cardCount(wrapper, 'to-answer')).toBe(1)
     expect(cardCount(wrapper, 'ongoing')).toBe(1)
     expect(cardCount(wrapper, 'finished')).toBe(1)
+  })
+
+  it('puts my challenges before the others, series under way first, without repeating invitations', async () => {
+    viewer.id = 'bob'
+    const sent = makeChallenge({ id: 'sent', status: 'pending' })
+    const other = makeChallenge({
+      id: 'other',
+      participants: [makeParticipant('cat', 'A'), makeParticipant('dan', 'B')],
+    })
+    serve({ to_answer: [invitation], ongoing: [invitation, other, sent, ongoing] })
+    const wrapper = await mountList()
+    const ids = (section: string) =>
+      wrapper
+        .findAllComponents(ChallengeCard)
+        .filter((c) =>
+          wrapper.find(`[data-test="challenges-${section}"]`).element.contains(c.element),
+        )
+        .map((c) => c.props('challenge').id)
+    expect(ids('to-answer')).toEqual(['inv'])
+    expect(ids('mine')).toEqual(['on', 'sent'])
+    expect(ids('ongoing')).toEqual(['other'])
   })
 
   it('hides the answer section and says when nothing is going on', async () => {
@@ -126,17 +156,38 @@ describe('ChallengeList', () => {
     })
   })
 
-  it('shows my quota, and why I cannot challenge when something blocks me', async () => {
+  const summaryWith = (
+    blocker: ChallengeSummary['blockers'][number],
+    weeklyUsed: number,
+  ): ChallengeSummary => ({
+    enabled: true,
+    toAnswerCount: 0,
+    blockers: [blocker],
+    quota: {
+      weeklyUsed,
+      weeklyMax: 1,
+      weeklyResetsAt: new Date('2026-12-14T00:00:00'),
+      active: 1,
+      maxActive: 2,
+    },
+  })
+
+  it('says my weekly challenge is spent and when it comes back, instead of a dead button', async () => {
     serve({})
-    const wrapper = await mountList(true, {
-      enabled: true,
-      toAnswerCount: 0,
-      blockers: ['quota_used'],
-      quota: { weeklyUsed: 1, weeklyMax: 1, active: 1, maxActive: 2 },
-    })
+    const wrapper = await mountList(true, summaryWith('quota_used', 1))
+    const notice = wrapper.find('[data-test="challenge-quota-used"]')
+    expect(notice.text()).toContain('challengeList.weeklyUsed')
+    expect(notice.text()).toMatch(/lundi 14 décembre/)
+    expect(wrapper.find('[data-test="challenge-create"]').exists()).toBe(false)
+  })
+
+  it('shows my quota, and why I cannot challenge when something else blocks me', async () => {
+    serve({})
+    const wrapper = await mountList(true, summaryWith('pending_sent', 0))
+    expect(wrapper.find('[data-test="challenge-quota-used"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="challenge-quota"]').text()).toContain('challengeList.active')
     expect(wrapper.find('[data-test="challenge-create-blocked"]').text()).toBe(
-      'challengeBlocker.quota_used',
+      'challengeBlocker.pending_sent',
     )
     expect(linkTo(wrapper, 'challenge-create')).toBeUndefined()
   })

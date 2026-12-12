@@ -68,6 +68,7 @@ function makeContext(
     scoreInstructions: ref(null),
     isLoading: ref(false),
     standings: ref(null),
+    missedChallenge: ref(null),
   }
   return ctx
 }
@@ -129,6 +130,19 @@ describe('MatchFormStepperMobile — what the footer allows', () => {
         }),
       ).canSchedule,
     ).toBe(false)
+  })
+
+  it('asks for Next again when a player joins after the sides were built', async () => {
+    const ctx = makeContext({ playedAt: FUTURE }, { maxTeamSize: 1, maxSidesPerMatch: 3 })
+    ctx.activeStep.value = 'participants'
+    const vm = mountStepper(ctx)
+    ctx.formState.value.allPlayerIds = ['a', 'b', 'c']
+    await nextTick()
+    expect(vm.canSchedule).toBe(false)
+    vm.goToStepFromParticipants()
+    await nextTick()
+    expect(vm.canSchedule).toBe(true)
+    expect(ctx.formState.value.sides.map((s) => s.playerIds)).toEqual([['a'], ['b'], ['c']])
   })
 
   it('lets a static match be scheduled once both teams are picked', () => {
@@ -281,7 +295,7 @@ describe('MatchFormStepperMobile — navigation', () => {
 
     const bracket = makeContext()
     bracket.activeStep.value = 'result'
-    mountStepper(bracket, { bracketLocked: true }).goBackFromResult()
+    mountStepper(bracket, { lineupLocked: true }).goBackFromResult()
     expect(bracket.activeStep.value).toBe('when')
 
     const staticCtx = makeContext({}, { teamMode: 'static' })

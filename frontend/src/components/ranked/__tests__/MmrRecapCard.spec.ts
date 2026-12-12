@@ -192,6 +192,20 @@ describe('MmrRecapCard', () => {
     expect(document.body.textContent).toContain('1062 → 1050')
   })
 
+  it('shows the score of a challenge once, on its last match', () => {
+    const challenge = {
+      challengeId: 'c1',
+      format: 'bo3' as const,
+      myWins: 2,
+      opponentWins: 0,
+      winsToDecide: 2,
+    }
+    mountCard([ev({ id: 'e1', challenge }), ev({ id: 'e2', challenge }), ev({ id: 'e3' })])
+    const lines = document.body.querySelectorAll('[data-test="challenge-series-progress"]')
+    expect(lines).toHaveLength(1)
+    expect(document.body.querySelectorAll('.divide-y > div')[1].contains(lines[0])).toBe(true)
+  })
+
   it('a challenge decider row details the stake and the shield', () => {
     mountCard([ev({ mmrDelta: 20, displayDelta: 20, challengeDelta: 6, shieldDelta: 7 }), ev()])
     expect(document.body.querySelectorAll('[data-test="challenge-delta-lines"]')).toHaveLength(1)

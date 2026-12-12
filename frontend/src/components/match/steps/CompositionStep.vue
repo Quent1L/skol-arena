@@ -58,8 +58,7 @@
         class="flex flex-col gap-2"
         data-testid="compose-side"
       >
-        <!-- One player per side: the player is the side, a "Team N" header is noise. -->
-        <div v-if="props.maxTeamSize !== 1" class="flex items-center justify-between gap-2">
+        <div class="flex items-center justify-between gap-2">
           <span class="text-sm font-semibold">{{
             t('compositionStep.team', { number: index + 1 })
           }}</span>
@@ -199,7 +198,6 @@ interface Props {
   maxSides?: number
   /** Players per side allowed by the tournament; absent = no live check. */
   minTeamSize?: number
-  /** Largest team allowed: at 1, a roster starts as one side per player. */
   maxTeamSize?: number
 }
 
@@ -230,12 +228,6 @@ function toPlayer(id: string): Player {
   return { id, displayName: props.playerNames[id] ?? id }
 }
 
-/** Sides a fresh roster starts with: one per player in a solo format, else two. */
-function initialSideCount(playerCount: number): number {
-  if (props.maxTeamSize !== 1) return 2
-  return Math.max(2, Math.min(playerCount, props.maxSides))
-}
-
 function buildAndInit() {
   const existing = sidesModel.value.filter((s) => s.playerIds && s.playerIds.length > 0)
 
@@ -245,15 +237,8 @@ function buildAndInit() {
   }
 
   const ids = allPlayerIdsModel.value
-  const sideCount = initialSideCount(ids.length)
-  if (sideCount === 2) {
-    const half = Math.ceil(ids.length / 2)
-    columns.value = [ids.slice(0, half).map(toPlayer), ids.slice(half).map(toPlayer)]
-    return
-  }
-  columns.value = Array.from({ length: sideCount }, (_, i) =>
-    ids.filter((_, index) => index % sideCount === i).map(toPlayer),
-  )
+  const half = Math.ceil(ids.length / 2)
+  columns.value = [ids.slice(0, half).map(toPlayer), ids.slice(half).map(toPlayer)]
 }
 
 function syncSidesToModel() {

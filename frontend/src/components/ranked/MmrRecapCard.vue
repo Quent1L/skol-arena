@@ -102,7 +102,7 @@
                 :shield-delta="event.shieldDelta"
               />
               <ChallengeSeriesProgress
-                v-if="event.challenge"
+                v-if="event.challenge && seriesRows.has(event.id)"
                 class="items-start!"
                 :series="event.challenge"
               />
@@ -210,6 +210,11 @@ const segments = computed((): MmrBarSegment[] => {
     tierAfterLevel: props.events[props.events.length - 1].tierAfterLevel,
   })
 })
+
+/** Every match of a challenge carries the same current score: shown on its last row only. */
+const seriesRows = computed(
+  () => new Set(new Map(props.events.map((e) => [e.challenge?.challengeId, e.id])).values()),
+)
 
 const isPromotion = (event: MmrAnimationEventResponse) =>
   (event.tierAfterLevel ?? 0) > (event.tierBeforeLevel ?? 0)

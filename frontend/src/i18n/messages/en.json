@@ -387,7 +387,7 @@
     "uneven_sides": "Two equal sides of 1 or 2 players are needed",
     "not_participant": "A player does not take part in the season",
     "in_placement": "In placement",
-    "quota_used": "This week's challenge already used",
+    "quota_used": "This week's challenge already used, back on Monday",
     "too_many_active": "Too many challenges in progress",
     "duplicate": "A challenge between these sides already exists",
     "pending_sent": "A sent challenge is already waiting for an answer"
@@ -397,6 +397,7 @@
     "description": "A series with MMR points at stake, on top of the matches"
   },
   "challengeCard": {
+    "wins": "Wins in the series: {n} of {total}",
     "header": "Challenge · {format} · stake {stake}",
     "footer": {
       "pending": "{answered}/{total} answers · expires in {left}",
@@ -449,7 +450,7 @@
     "confirm": {
       "cancel": {
         "title": "Cancel the challenge?",
-        "message": "No match was played: the challenge is cancelled and everyone gets this week's challenge back."
+        "message": "No match was played: the challenge is cancelled and whoever sent it gets this week's challenge back."
       },
       "acceptFor": {
         "title": "Accept on their behalf?",
@@ -472,6 +473,8 @@
   },
   "challengeList": {
     "toAnswer": "Waiting for your answer",
+    "mine": "Your challenges in progress",
+    "others": "Other challenges in progress",
     "ongoing": "In progress",
     "finished": "Finished",
     "noOngoing": "No challenge in progress.",
@@ -479,9 +482,10 @@
     "loadMore": "Show more",
     "create": "Start a challenge",
     "active": "Challenges in progress: {count}/{max}",
-    "weekly": "Weekly challenge: {state}",
-    "weeklyFree": "available",
-    "weeklyUsed": "used",
+    "weeklyFree": "Your weekly challenge is available",
+    "weeklyUsed": "Your weekly challenge is used",
+    "weeklyResetsAt": "You can send a new one on {date}.",
+    "weeklyStillAccept": "You can still accept the challenges you receive.",
     "howItWorks": "How do challenges work?"
   },
   "challengeRulesCard": {
@@ -490,7 +494,7 @@
     "stakes": "Stakes",
     "defaultStake": "({n} by default)",
     "quota": "Quota",
-    "quotaValue": "{n} challenge per week, sent or received (resets on Monday)",
+    "quotaValue": "{n} challenge sent per week (resets on Monday). Accepting one is free.",
     "maxActive": "Challenges in progress",
     "maxActiveValue": "{n} at most",
     "toAccept": "Time to accept",
@@ -1275,7 +1279,7 @@
     "CHALLENGE_WITHDRAWN_TITLE": "Challenge withdrawn",
     "CHALLENGE_WITHDRAWN_MESSAGE": "{challengerName} withdrew the challenge.",
     "CHALLENGE_ADMIN_CANCELLED_TITLE": "Challenge cancelled by an admin",
-    "CHALLENGE_ADMIN_CANCELLED_MESSAGE": "{actorName} cancelled {challengerName}'s challenge. This week's challenge is given back.",
+    "CHALLENGE_ADMIN_CANCELLED_MESSAGE": "{actorName} cancelled {challengerName}'s challenge. They get this week's challenge back.",
     "CHALLENGE_COMPLETED_TITLE": "Series over",
     "CHALLENGE_COMPLETED_MESSAGE": "{challengerName}'s challenge ({format}) is over. See the result.",
     "CHALLENGE_EXPIRED_TITLE": "Challenge expired",
@@ -2754,6 +2758,8 @@
     "minus5": "5 min ago",
     "next": "Next",
     "now": "Now",
+    "outsideChallenge": "This match will not count for the challenge",
+    "outsideChallengeDetail": "To count, it must be played between {from} and {to}. You can continue: it will be recorded as a regular ranked match.",
     "title": "When",
     "tooEarly": "Pick a date from {date} onwards.",
     "tooLate": "Pick a date up to {date} included."

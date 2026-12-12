@@ -1,8 +1,9 @@
 <template>
-  <div class="flex flex-col h-dvh bg-background">
-    <!-- Sticky header -->
+  <div class="flex flex-col h-[calc(100dvh-var(--app-header-h)-1px)] bg-background">
+    <!-- Exactly the room left under the app header (and its border): the page itself never
+         scrolls, only the step content does, so the step track stays in view. -->
     <div
-      class="sticky top-(--app-header-h) z-10 bg-surface-container-low border-b border-outline-variant px-4 py-3 flex items-center"
+      class="bg-surface-container-low border-b border-outline-variant px-4 py-3 flex items-center"
     >
       <h1 class="text-lg font-bold">
         {{
@@ -58,6 +59,7 @@
           v-model:played-at="formState.playedAt"
           :min-date="tournamentMinDate"
           :max-date="tournamentMaxDate"
+          :missed-challenge="missedChallenge"
           hide-navigation
           @next="goToStep('when', nextStepAfterWhen)"
         />
@@ -169,6 +171,7 @@
             :label="t('matchFormStepperMobile.scheduleMatch')"
             icon="i-fa7-solid:calendar-check"
             size="xl"
+            :disabled="!canProceedStep"
             :loading="matchLoading"
             class="flex-1 justify-center"
             @click="submitMatch"
@@ -220,6 +223,7 @@ import { MATCH_FORM_KEY } from '@/composables/match/match-form.context'
 import { useMatchService } from '@/composables/match/match.service'
 import { dateRangeIssue, useMatchDateBounds } from '@/composables/match/useMatchDateBounds'
 import { useHeaderBackOverride } from '@/composables/ui/useHeaderBack'
+import { oneSidePerPlayer } from '@/composables/match/team-composition'
 import WhenStep from '@/components/match/steps/WhenStep.vue'
 import ParticipantsStep from '@/components/match/steps/ParticipantsStep.vue'
 import TeamsStep from '@/components/match/steps/TeamsStep.vue'
@@ -234,7 +238,8 @@ import {
 interface Props {
   tournamentId: string
   matchId?: string
-  bracketLocked?: boolean
+  /** Players and sides are set (bracket, challenge): only the date and the result are asked. */
+  lineupLocked?: boolean
   /** Correction of a finalized match: only the result step is shown. */
   resultOnly?: boolean
 }
@@ -262,22 +267,26 @@ const outcomeTypes = ctx.outcomeTypes
 const outcomeReasons = ctx.outcomeReasons
 const scoreInstructions = ctx.scoreInstructions
 const standings = ctx.standings
+const missedChallenge = ctx.missedChallenge
 
 const isFlexMode = computed(() => tournament.value?.teamMode !== 'static')
 const isStaticMode = computed(() => tournament.value?.teamMode === 'static')
 const isFutureDate = computed(
   () => !!formState.value.playedAt && formState.value.playedAt > new Date(),
 )
-const needsComposition = computed(() => formState.value.allPlayerIds.length > 2)
+// Sides of one player leave nothing to compose: each player is a side.
+const needsComposition = computed(
+  () => formState.value.allPlayerIds.length > 2 && tournament.value?.maxTeamSize !== 1,
+)
 
 const visibleSteps = computed(() => {
   if (props.resultOnly) return [{ value: 'result', icon: 'fas fa-trophy' }]
   const steps: { value: string; icon: string }[] = [{ value: 'when', icon: 'fas fa-calendar-alt' }]
-  if (!props.bracketLocked && isFlexMode.value)
+  if (!props.lineupLocked && isFlexMode.value)
     steps.push({ value: 'participants', icon: 'fas fa-users' })
-  if (!props.bracketLocked && isStaticMode.value)
+  if (!props.lineupLocked && isStaticMode.value)
     steps.push({ value: 'teams', icon: 'fas fa-layer-group' })
-  if (!props.bracketLocked && isFlexMode.value && needsComposition.value)
+  if (!props.lineupLocked && isFlexMode.value && needsComposition.value)
     steps.push({ value: 'composition', icon: 'fas fa-shuffle' })
   if (!isFutureDate.value) steps.push({ value: 'result', icon: 'fas fa-trophy' })
   return steps
@@ -287,11 +296,19 @@ const activeStepIndex = computed(() =>
   visibleSteps.value.findIndex((s) => s.value === activeStep.value),
 )
 
+/** False once the players changed after the sides were built: Next must rebuild them. */
+const sidesHoldRoster = computed(() => {
+  const seated = formState.value.sides.flatMap((s) => s.playerIds ?? [])
+  const roster = formState.value.allPlayerIds
+  return seated.length === roster.length && roster.every((id) => seated.includes(id))
+})
+
 const canSchedule = computed(() => {
   if (isFlexMode.value) {
     return (
       formState.value.allPlayerIds.length >= 2 &&
-      formState.value.sides.every((s) => (s.playerIds?.length ?? 0) > 0)
+      formState.value.sides.every((s) => (s.playerIds?.length ?? 0) > 0) &&
+      sidesHoldRoster.value
     )
   }
   return formState.value.sides.every((s) => !!s.teamId)
@@ -300,13 +317,13 @@ const canSchedule = computed(() => {
 const { minDate: tournamentMinDate, maxDate: tournamentMaxDate } = useMatchDateBounds(tournament)
 
 const nextStepAfterWhen = computed(() => {
-  if (props.bracketLocked) return 'result'
+  if (props.lineupLocked) return 'result'
   if (isStaticMode.value) return 'teams'
   return 'participants'
 })
 
 const isLastStepBeforeResult = computed(() => {
-  if (props.bracketLocked) return activeStep.value === 'when'
+  if (props.lineupLocked) return activeStep.value === 'when'
   if (isStaticMode.value) return activeStep.value === 'teams'
   if (needsComposition.value) return activeStep.value === 'composition'
   return activeStep.value === 'participants'
@@ -349,19 +366,11 @@ function goToStep(_from: string, to: string) {
   activeStep.value = to
 }
 
-function buildSidesFrom1v1() {
-  const ids = formState.value.allPlayerIds
-  formState.value.sides = [
-    { position: 1, playerIds: [ids[0]] },
-    { position: 2, playerIds: [ids[1]] },
-  ]
-}
-
 function goToStepFromParticipants() {
   if (needsComposition.value) {
     activeStep.value = 'composition'
   } else {
-    buildSidesFrom1v1()
+    formState.value.sides = oneSidePerPlayer(formState.value.allPlayerIds)
     if (!isFutureDate.value) activeStep.value = 'result'
     // future date: stay at participants — canSchedule is now true, "Programmer le match" appears
   }
@@ -380,7 +389,7 @@ function goToStepAfterComposition() {
 function goBackFromResult() {
   if (props.resultOnly) {
     router.back()
-  } else if (props.bracketLocked) {
+  } else if (props.lineupLocked) {
     activeStep.value = 'when'
   } else if (isStaticMode.value) {
     activeStep.value = 'teams'

@@ -19,3 +19,13 @@ export function startOfWeekInZone(at: Date, timeZone: string = FALLBACK_TIMEZONE
   local.setUTCDate(local.getUTCDate() - daysSinceMonday);
   return local.toISOString().slice(0, 10);
 }
+
+/** The instant the next week starts: Monday 00:00 in the app timezone. */
+export function nextWeekStartInZone(at: Date, timeZone: string = FALLBACK_TIMEZONE): Date {
+  const monday = new Date(`${startOfWeekInZone(at, timeZone)}T00:00:00Z`);
+  monday.setUTCDate(monday.getUTCDate() + 7);
+  // That midnight read in UTC, then shifted by the offset the zone has around it.
+  const wallClock = new Intl.DateTimeFormat("sv-SE", { timeZone, dateStyle: "short", timeStyle: "medium" });
+  const offset = new Date(`${wallClock.format(monday).replace(" ", "T")}Z`).getTime() - monday.getTime();
+  return new Date(monday.getTime() - offset);
+}

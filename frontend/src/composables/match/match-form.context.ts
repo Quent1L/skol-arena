@@ -27,6 +27,12 @@ export interface TournamentPlayer {
   displayName: string
 }
 
+/** When a match must be played to count for a challenge. */
+export interface ChallengeWindow {
+  from: Date
+  to: Date
+}
+
 export interface MatchFormContext {
   formState: Ref<MatchFormState>
   activeStep: Ref<string>
@@ -43,6 +49,8 @@ export interface MatchFormContext {
    * `null` everywhere else, which is what hides the balance bar.
    */
   standings: Ref<PlayerStandings | null>
+  /** Set when the match is played for a challenge and its date falls outside the window. */
+  missedChallenge: Ref<ChallengeWindow | null>
 }
 
 export const MATCH_FORM_KEY: InjectionKey<MatchFormContext> = Symbol('matchForm')

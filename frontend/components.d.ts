@@ -50,6 +50,7 @@ declare module 'vue' {
     ChallengeDeltaLines: typeof import('./src/components/ranked/ChallengeDeltaLines.vue')['default']
     ChallengeLinkCheckbox: typeof import('./src/components/challenge/ChallengeLinkCheckbox.vue')['default']
     ChallengeList: typeof import('./src/components/challenge/ChallengeList.vue')['default']
+    ChallengePips: typeof import('./src/components/challenge/ChallengePips.vue')['default']
     ChallengeRulesCard: typeof import('./src/components/challenge/ChallengeRulesCard.vue')['default']
     ChallengeSeriesProgress: typeof import('./src/components/ranked/ChallengeSeriesProgress.vue')['default']
     ChallengeSideColumn: typeof import('./src/components/challenge/ChallengeSideColumn.vue')['default']

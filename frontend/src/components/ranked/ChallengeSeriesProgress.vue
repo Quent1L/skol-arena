@@ -5,28 +5,14 @@
       {{ t('challengeSeriesProgress.title', { format: formatLabel(series.format) }) }}
     </div>
     <div class="flex items-center gap-3" :aria-label="scoreLabel" role="img">
-      <span class="flex gap-1" aria-hidden="true">
-        <span
-          v-for="i in series.winsToDecide"
-          :key="`me-${i}`"
-          class="size-2.5 rounded-full"
-          :class="i <= series.myWins ? 'bg-match-win' : 'bg-surface-container-highest'"
-        />
-      </span>
-      <span
-        class="font-mono text-sm font-extrabold tabular-nums text-highlighted"
+      <ChallengePips :wins="series.myWins" :total="series.winsToDecide" aria-hidden="true" />
+      <span class="h-4 w-px bg-surface-container-highest" aria-hidden="true" />
+      <ChallengePips
+        :wins="series.opponentWins"
+        :total="series.winsToDecide"
+        won-class="bg-match-loss"
         aria-hidden="true"
-      >
-        {{ series.myWins }} – {{ series.opponentWins }}
-      </span>
-      <span class="flex gap-1" aria-hidden="true">
-        <span
-          v-for="i in series.winsToDecide"
-          :key="`them-${i}`"
-          class="size-2.5 rounded-full"
-          :class="i <= series.opponentWins ? 'bg-match-loss' : 'bg-surface-container-highest'"
-        />
-      </span>
+      />
     </div>
     <div class="text-xs font-semibold" :class="outcome.class" data-test="challenge-series-outcome">
       {{ outcome.label }}
@@ -38,6 +24,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ChallengeSeriesSnapshot } from '@skol-arena/shared/types/index'
+import ChallengePips from '@/components/challenge/ChallengePips.vue'
 import { formatLabel } from '@/utils/challenge-display'
 
 /** Where the challenge series stands after this match, and what is left to win it. */

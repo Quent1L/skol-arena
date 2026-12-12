@@ -12,7 +12,6 @@ export type ChallengeEvent =
   | "ACCEPTED"
   | "DECLINED"
   | "LAPSED"
-  | "AUTO_CANCELLED"
   | "WITHDRAWN"
   | "ADMIN_CANCELLED"
   | "COMPLETED"
