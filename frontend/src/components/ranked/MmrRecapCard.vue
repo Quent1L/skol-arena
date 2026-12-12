@@ -1,38 +1,37 @@
 <template>
   <Teleport to="body">
-    <div class="fixed inset-0 z-[100] flex items-center justify-center bg-black/85">
+    <div
+      class="fixed inset-0 z-[100] flex items-center justify-center bg-background/90 px-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="mmr-recap-title"
+    >
       <div
-        class="w-full max-w-sm rounded-3xl sm:rounded-3xl bg-background text-white overflow-hidden"
+        class="max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-2xl border border-outline-variant bg-surface-container-low text-highlighted"
       >
-        <!-- Header -->
-        <div class="flex justify-center pt-5 pb-2">
-          <span
-            class="text-xs font-semibold uppercase tracking-widest px-3 py-1 rounded-full bg-surface-container-high text-default"
-          >
-            {{ t('mmrRecapCard.title') }}
-          </span>
-        </div>
-
         <!-- Net total -->
-        <div class="flex flex-col items-center py-4 px-6">
+        <div class="flex flex-col items-center px-6 pt-7 pb-5 text-center">
+          <h2 id="mmr-recap-title" class="font-headline text-lg font-bold">
+            {{ t('mmrRecapCard.title') }}
+          </h2>
           <div
-            class="text-4xl font-extrabold font-mono"
-            :class="netDelta >= 0 ? 'text-match-win' : 'text-match-loss'"
+            class="mt-4 rounded-full px-5 py-1.5 text-4xl font-extrabold tabular-nums"
+            :class="
+              netDelta >= 0
+                ? 'bg-success-container text-match-win'
+                : 'bg-error-container text-match-loss'
+            "
           >
             {{ netDelta >= 0 ? '+' : '' }}{{ netDelta }}
           </div>
-          <div class="text-muted text-sm mt-1">
-            {{ summaryText }}
-          </div>
+          <div class="mt-3 text-sm text-muted">{{ summaryText }}</div>
         </div>
 
         <!-- Overall progression across every event in the recap -->
         <div v-if="segments.length" class="px-6 pb-5">
-          <div class="flex items-center justify-between mb-1.5 text-xs">
-            <span class="uppercase tracking-widest font-semibold text-muted">
-              {{ t('mmrRecapCard.progression') }}
-            </span>
-            <span class="font-mono text-default">{{ startMmr }} → {{ displayMmr }}</span>
+          <div class="mb-2 flex items-center justify-between text-sm">
+            <span class="text-muted">{{ t('mmrRecapCard.progression') }}</span>
+            <span class="font-bold tabular-nums">{{ startMmr }} → {{ displayMmr }}</span>
           </div>
           <MmrProgressBar
             :segments="segments"
@@ -46,31 +45,36 @@
         </div>
 
         <!-- Per-match breakdown, folded away when there is too much of it to scan -->
-        <div class="px-6 pb-3">
+        <div v-if="isCollapsible" class="px-6" :class="{ 'pb-3': showDetail }">
           <button
-            v-if="isCollapsible"
-            class="w-full flex items-center justify-center gap-2 py-2 text-xs font-semibold text-muted hover:text-highlighted transition-colors"
+            type="button"
+            class="flex min-h-11 w-full items-center justify-center gap-2 rounded-full text-sm font-semibold text-muted transition hover:bg-surface-container-high hover:text-highlighted"
+            :aria-expanded="showDetail"
             @click="showDetail = !showDetail"
           >
-            <i class="fa" :class="showDetail ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
             {{
               showDetail
                 ? t('mmrRecapCard.hideDetail')
                 : t('mmrRecapCard.showDetail', { count: events.length })
             }}
+            <i
+              class="fa text-xs"
+              :class="showDetail ? 'fa-chevron-up' : 'fa-chevron-down'"
+              aria-hidden="true"
+            />
           </button>
         </div>
 
         <div
           v-if="showDetail"
-          class="mx-6 mb-4 rounded-xl bg-surface-container-low border border-outline-variant divide-y divide-outline-variant max-h-48 overflow-y-auto"
+          class="max-h-[40vh] divide-y divide-outline-variant overflow-y-auto border-y border-outline-variant"
         >
           <div
             v-for="event in events"
             :key="event.id"
-            class="flex items-center justify-between px-4 py-2.5 text-sm gap-2"
+            class="flex items-center justify-between gap-3 px-6 py-3"
           >
-            <div class="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+            <div class="flex min-w-0 flex-col items-start gap-1.5">
               <!-- Teams: [teammates] vs [opponents] -->
               <div class="flex items-center gap-1.5">
                 <PlayerAvatarStack
@@ -78,22 +82,19 @@
                   :players="event.teammates ?? []"
                   size="xs"
                 />
-                <span class="text-muted text-xs font-medium">vs</span>
+                <span class="text-xs font-medium text-muted">vs</span>
                 <PlayerAvatarStack :players="event.opponents ?? []" size="xs" />
               </div>
-              <!-- Rank change / recalc badges -->
-            </div>
-            <div class="flex flex-wrap flex-col gap-1.5">
               <div
                 v-if="event.rankChanged"
-                class="text-xs shrink-0"
-                :class="
-                  (event.tierAfterLevel ?? 0) > (event.tierBeforeLevel ?? 0)
-                    ? 'text-gold'
-                    : 'text-mode-championship'
-                "
+                class="text-xs font-semibold"
+                :class="isPromotion(event) ? 'text-gold' : 'text-match-loss'"
               >
-                {{ (event.tierAfterLevel ?? 0) > (event.tierBeforeLevel ?? 0) ? '↑' : '↓' }}
+                <i
+                  class="fa"
+                  :class="isPromotion(event) ? 'fa-arrow-up' : 'fa-arrow-down'"
+                  aria-hidden="true"
+                />
                 {{ reachedTierName(event) }}
               </div>
               <ChallengeDeltaLines
@@ -105,43 +106,41 @@
                 class="items-start!"
                 :series="event.challenge"
               />
-              <div
-                v-if="event.reason === 'recalculated'"
-                class="text-mode-championship text-xs shrink-0"
-              >
-                <i class="fa-solid fa-rotate"></i> {{ t('mmrRecapCard.recalculated') }}
+              <div v-if="event.reason === 'recalculated'" class="text-xs text-muted">
+                <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+                {{ t('mmrRecapCard.recalculated') }}
               </div>
-              <div
-                v-if="event.reason === 'match_corrected'"
-                class="text-mode-championship text-xs shrink-0"
-              >
-                <i class="fa-solid fa-pen-to-square"></i> {{ t('mmrRecapCard.corrected') }}
+              <div v-if="event.reason === 'match_corrected'" class="text-xs text-muted">
+                <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+                {{ t('mmrRecapCard.corrected') }}
               </div>
               <div
                 v-if="event.reason === 'match_cancelled' || event.reason === 'cascade'"
-                class="text-match-loss text-xs shrink-0"
+                class="text-xs text-match-loss"
               >
-                <i class="fa-solid fa-ban"></i> {{ t('mmrRecapCard.cancelled') }}
+                <i class="fa-solid fa-ban" aria-hidden="true"></i>
+                {{ t('mmrRecapCard.cancelled') }}
               </div>
             </div>
-            <!-- Date -->
-            <div v-if="event.playedAt" class="text-muted text-xs shrink-0">
-              {{ formatMatchDate(event.playedAt) }}
+            <div class="flex shrink-0 flex-col items-end gap-0.5">
+              <span
+                class="font-mono text-base font-bold"
+                :class="shown(event) >= 0 ? 'text-match-win' : 'text-match-loss'"
+              >
+                {{ shown(event) >= 0 ? '+' : '' }}{{ shown(event) }}
+              </span>
+              <span v-if="event.playedAt" class="text-xs text-muted">
+                {{ formatMatchDate(event.playedAt) }}
+              </span>
             </div>
-            <!-- Delta -->
-            <span
-              class="font-bold font-mono shrink-0"
-              :class="shown(event) >= 0 ? 'text-match-win' : 'text-match-loss'"
-            >
-              {{ shown(event) >= 0 ? '+' : '' }}{{ shown(event) }}
-            </span>
           </div>
         </div>
 
         <!-- Dismiss -->
-        <div class="px-6 pb-6">
+        <div class="p-6">
           <button
-            class="w-full py-3 rounded-xl font-semibold text-sm bg-surface-container-high hover:bg-surface-container-highest transition-colors"
+            type="button"
+            class="min-h-11 w-full rounded-full bg-primary-container text-sm font-semibold text-on-primary-container transition hover:bg-primary-container/75"
             @click="$emit('close')"
           >
             {{ t('common.close') }}
@@ -211,6 +210,9 @@ const segments = computed((): MmrBarSegment[] => {
     tierAfterLevel: props.events[props.events.length - 1].tierAfterLevel,
   })
 })
+
+const isPromotion = (event: MmrAnimationEventResponse) =>
+  (event.tierAfterLevel ?? 0) > (event.tierBeforeLevel ?? 0)
 
 /**
  * Name of the tier a rank change landed on. The event carries its own copy, but it

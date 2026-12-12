@@ -1,17 +1,16 @@
 <template>
   <div v-if="segment">
     <!-- Bounds + tier name, crossfaded when the bar moves on to the next tier -->
-    <div class="bar-labels h-4 mb-1.5 text-[11px] font-semibold relative">
+    <div class="bar-labels h-4 mb-1.5 text-xs font-semibold relative">
       <Transition name="bar-label" mode="out-in">
         <div :key="activeIndex" class="absolute inset-0 flex items-center justify-between">
-          <span class="font-mono text-muted">{{ segment.minMmr }}</span>
-          <span
-            v-if="showTierName && segment.tier"
-            class="uppercase tracking-widest"
-            :style="{ color: tierHex }"
-            >{{ tierName(segment.tier) }}</span
-          >
-          <span class="font-mono text-muted">{{ segment.isOpenEnded ? '∞' : segment.maxMmr }}</span>
+          <span class="tabular-nums text-muted">{{ segment.minMmr }}</span>
+          <span v-if="showTierName && segment.tier" :style="{ color: tierHex }">{{
+            tierName(segment.tier)
+          }}</span>
+          <span class="tabular-nums text-muted">{{
+            segment.isOpenEnded ? '∞' : segment.maxMmr
+          }}</span>
         </div>
       </Transition>
     </div>
@@ -156,7 +155,7 @@ const headStyle = computed((): CSSProperties => ({
 
 .track {
   position: relative;
-  height: 14px;
+  height: 10px;
   border-radius: 9999px;
   overflow: hidden;
   background: var(--color-surface-container-highest);
@@ -229,7 +228,7 @@ const headStyle = computed((): CSSProperties => ({
 
 @keyframes bar-flash {
   0% {
-    opacity: 0.85;
+    opacity: 0.4;
   }
   100% {
     opacity: 0;
@@ -241,7 +240,7 @@ const headStyle = computed((): CSSProperties => ({
     transform: scaleY(1);
   }
   40% {
-    transform: scaleY(1.45);
+    transform: scaleY(1.2);
   }
   100% {
     transform: scaleY(1);

@@ -1,32 +1,32 @@
 <template>
   <Teleport to="body">
-    <div class="fixed inset-0 z-[500] flex items-center justify-center bg-black/85 px-4">
+    <div class="fixed inset-0 z-[500] flex items-center justify-center bg-background/90 px-4">
       <div
-        class="w-full max-w-sm rounded-2xl border border-outline-variant bg-surface text-white overflow-hidden"
+        class="w-full max-w-sm rounded-2xl border border-outline-variant bg-surface-container-low text-highlighted overflow-hidden"
       >
         <div class="flex flex-col items-center gap-4 py-8 px-6">
-          <div
-            class="text-xs font-semibold uppercase tracking-widest px-3 py-1 rounded-full bg-gold-container text-gold"
-          >
+          <div class="text-xs font-semibold px-3 py-1 rounded-full bg-gold-container text-gold">
             {{ t('badgeRevealAnimation.newBadge') }}
           </div>
 
           <Transition name="badge-pop" appear>
             <div v-if="show" class="flex flex-col items-center gap-3">
-              <div class="relative flex items-center justify-center">
-                <i :class="badge.icon || 'fa fa-medal'" class="text-7xl text-gold" />
+              <div
+                class="flex size-20 items-center justify-center rounded-2xl bg-gold-container text-gold"
+              >
+                <i :class="badge.icon || 'fa fa-medal'" class="text-3xl" aria-hidden="true" />
               </div>
-              <div class="text-2xl font-extrabold text-gold">{{ badge.label }}</div>
+              <div class="text-center font-headline text-2xl font-bold">{{ badge.label }}</div>
               <div class="text-center text-sm text-muted px-4">{{ badge.description }}</div>
             </div>
           </Transition>
         </div>
 
-        <div class="px-6 pb-6">
+        <div class="px-6 pb-6 min-h-17">
           <Transition name="fade-up">
             <button
               v-if="show"
-              class="w-full py-3 rounded-xl font-semibold text-sm bg-surface-container-high hover:bg-surface-container-highest transition-colors"
+              class="min-h-11 w-full rounded-full bg-primary-container text-sm font-semibold text-on-primary-container transition hover:bg-primary-container/75"
               @click="$emit('close')"
             >
               {{ t('badgeRevealAnimation.continue') }}
@@ -62,22 +62,12 @@ onMounted(() => {
 
 <style scoped>
 .badge-pop-enter-active {
-  animation: badge-bounce 0.6s ease-out;
+  animation: badge-in 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
-@keyframes badge-bounce {
-  0% {
-    transform: scale(0) rotate(-20deg);
+@keyframes badge-in {
+  from {
     opacity: 0;
-  }
-  55% {
-    transform: scale(1.25) rotate(6deg);
-  }
-  80% {
-    transform: scale(0.92) rotate(-2deg);
-  }
-  100% {
-    transform: scale(1) rotate(0);
-    opacity: 1;
+    transform: translateY(10px) scale(0.9);
   }
 }
 
