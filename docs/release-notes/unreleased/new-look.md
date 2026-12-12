@@ -10,3 +10,5 @@ On a phone, the tournament menu floats at the bottom of the screen with the "+ M
 beside it, and the top bar stays in view while you scroll. League
 standings now show every tiebreaker on each row, so you can see at a glance why one player is
 ahead of another.
+
+Buttons now give way when you press them, so you can tell your tap or click was taken.

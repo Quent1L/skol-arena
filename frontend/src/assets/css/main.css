@@ -97,6 +97,14 @@
   :focus-visible {
     outline: 2px solid var(--ui-color-primary-500);
   }
+
+  /* A press gives way under the finger or the mouse. Tabs, switches and select triggers
+     (they carry a role) keep still: a menu is measured on its trigger. A component's own
+     `active:scale-*` wins. UButton has the same in its theme (vite.config.ts). */
+  button:not([role], :disabled):active {
+    scale: 0.97;
+    filter: brightness(0.85);
+  }
 }
 
 /* ── Scroll ── */

@@ -26,6 +26,8 @@ const notesVersion = existsSync(notesVersionPath)
 
 const ON_PRIMARY = 'text-on-primary-container'
 const FLOATING = 'bg-surface-container shadow-none rounded-lg'
+// Nuxt UI highlights an option with `bg-elevated`, which is the colour of our menus.
+const OPTION = 'data-highlighted:not-data-disabled:before:bg-surface-container-highest'
 
 const adminScope = adminPrecacheScope()
 
@@ -83,8 +85,23 @@ export default defineConfig({
         // Solid primary fills are the saturated violet (`--background-color-primary`), too
         // dark for Nuxt UI's inverted text.
         button: {
-          slots: { base: 'rounded-full font-semibold' },
-          compoundVariants: [{ color: 'primary', variant: 'solid', class: ON_PRIMARY }],
+          slots: {
+            // Gives way under the press, like the native buttons in main.css.
+            base: 'rounded-full font-semibold transition duration-100 active:not-disabled:not-aria-disabled:scale-97 active:not-disabled:not-aria-disabled:brightness-85',
+          },
+          // Icon only: too small for 3% to show.
+          variants: {
+            square: { true: 'active:not-disabled:not-aria-disabled:scale-90' },
+          },
+          compoundVariants: [
+            { color: 'primary', variant: 'solid', class: ON_PRIMARY },
+            // The default hover is the colour of the menus and dialogs it sits on.
+            {
+              color: 'neutral',
+              variant: 'ghost',
+              class: 'hover:bg-surface-container-highest active:bg-surface-container-highest',
+            },
+          ],
         },
         badge: {
           compoundVariants: [
@@ -118,10 +135,20 @@ export default defineConfig({
         drawer: { slots: { content: 'bg-surface-container' } },
         slideover: { slots: { content: 'bg-surface-container' } },
         popover: { slots: { content: FLOATING } },
-        dropdownMenu: { slots: { content: FLOATING } },
-        select: { slots: { content: FLOATING } },
-        selectMenu: { slots: { content: FLOATING } },
-        inputMenu: { slots: { content: FLOATING } },
+        dropdownMenu: {
+          slots: { content: FLOATING },
+          variants: {
+            active: {
+              true: { item: 'before:bg-surface-container-highest' },
+              false: {
+                item: 'data-highlighted:before:bg-surface-container-highest data-[state=open]:before:bg-surface-container-highest',
+              },
+            },
+          },
+        },
+        select: { slots: { content: FLOATING, item: OPTION } },
+        selectMenu: { slots: { content: FLOATING, item: OPTION } },
+        inputMenu: { slots: { content: FLOATING, item: OPTION } },
         card: { slots: { root: 'rounded-2xl' } },
         toast: { slots: { root: 'bg-surface-container shadow-none' } },
         // Skeletons mostly sit inside slate-800 cards, close to the default bg-elevated:
