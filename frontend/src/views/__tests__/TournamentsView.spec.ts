@@ -172,15 +172,29 @@ describe('TournamentsView', () => {
 
   it('only offers chips for events the filters can actually reach', async () => {
     tournaments.value = [
-      makeEvent({ id: 'mine', name: 'Mon bracket', mode: 'bracket', isParticipant: true }),
-      makeEvent({ id: 'cup', name: 'Open Cup', mode: 'championship' }),
+      makeEvent({ id: 't1', mode: 'bracket', isParticipant: true }),
+      makeEvent({ id: 't2', mode: 'championship' }),
     ]
+    seasons.value = [makeEvent({ id: 's1', mode: 'ranked' })]
 
     const wrapper = await mountView()
 
     // `bracket` only exists among the joined events, which the chips never filter.
     expect(chip(wrapper, 'tournamentsView.tags.bracket')).toBeUndefined()
     expect(chip(wrapper, 'tournamentsView.tags.championship')).toBeDefined()
+    expect(chip(wrapper, 'tournamentsView.tags.ranked')).toBeDefined()
+  })
+
+  it('offers no mode chip when every event to discover has the same mode', async () => {
+    tournaments.value = [makeEvent({ id: 't1', mode: 'championship', isParticipant: true })]
+    seasons.value = [
+      makeEvent({ id: 's1', mode: 'ranked' }),
+      makeEvent({ id: 's2', mode: 'ranked' }),
+    ]
+
+    const wrapper = await mountView()
+
+    expect(chip(wrapper, 'tournamentsView.tags.ranked')).toBeUndefined()
   })
 
   it('hides the my-events section entirely when nothing is joined', async () => {

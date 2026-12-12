@@ -318,7 +318,7 @@ const discoverableEvents = computed(() =>
 
 const modeFilters = computed(() => {
   const modes = new Set(discoverableEvents.value.map((event) => event.mode))
-  return [
+  const tags = [
     { key: 'ranked', label: t('tournamentsView.tags.ranked'), icon: MODE_STYLE.ranked.icon },
     {
       key: 'championship',
@@ -327,6 +327,8 @@ const modeFilters = computed(() => {
     },
     { key: 'bracket', label: t('tournamentsView.tags.bracket'), icon: MODE_STYLE.bracket.icon },
   ].filter((tag) => modes.has(tag.key as ClientTournamentSummary['mode']))
+  // A single mode is not a choice, it is noise.
+  return tags.length > 1 ? tags : []
 })
 
 const disciplineFilters = computed(() => {
@@ -339,7 +341,7 @@ const disciplineFilters = computed(() => {
       icon: event.discipline.icon || 'fa fa-gamepad',
     })
   }
-  // A single discipline is not a choice, it is noise.
+  // Same rule as the modes.
   return byId.size > 1 ? [...byId.values()] : []
 })
 
