@@ -10,6 +10,7 @@ import {
   getCurrentWeekStart,
   splitByPlacement,
 } from '@/composables/ranked/ranked.service'
+import { useBracketService } from '@/composables/bracket/bracket.service'
 import { useTournamentStatsService } from '@/composables/tournament/tournament-stats.service'
 import { useBackgroundRefresh } from '@/composables/ui/useBackgroundRefresh'
 import { playerApi } from '@/composables/player/player.api'
@@ -44,6 +45,7 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
   const participantSvc = useParticipantService()
   const rankedSvc = useRankedService()
   const statsSvc = useTournamentStatsService()
+  const bracketSvc = useBracketService()
   // Refreshes that happen under the reader — a tab return, a finalization landing
   // over the socket — swap the data with no warning. This makes them legible
   // without ever taking the current data off screen.
@@ -171,6 +173,14 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
   /** The organizer's announcements dialog, opened from the overflow menu. */
   const announcementsOpen = ref(false)
 
+  /** The bracket dialog on screen. BracketView renders it, the overflow menu opens it too. */
+  const bracketDialog = ref<'generate' | 'delete' | null>(null)
+
+  function openBracketDialog(dialog: 'generate' | 'delete') {
+    bracketDialog.value = dialog
+    router.push({ name: 'tournament-tab', params: { id: tournamentId.value, tab: 'bracket' } })
+  }
+
   const menuItems = computed(() => {
     const items: { label: string; icon: string; command: () => void }[] = []
     if (canManageTournament.value) {
@@ -209,6 +219,25 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
           command: () => recalculatePoints(),
         })
       }
+      if (tournament.value?.mode === 'bracket' && bracketSvc.hasBracket.value) {
+        items.push(
+          {
+            label: i18n.global.t('tournamentDetailMenu.refreshBracket'),
+            icon: 'i-fa7-solid:arrows-rotate',
+            command: () => reloadBracket(),
+          },
+          {
+            label: i18n.global.t('tournamentDetailMenu.regenerateBracket'),
+            icon: 'i-fa7-solid:sitemap',
+            command: () => openBracketDialog('generate'),
+          },
+          {
+            label: i18n.global.t('tournamentDetailMenu.deleteBracket'),
+            icon: 'i-fa7-solid:trash',
+            command: () => openBracketDialog('delete'),
+          },
+        )
+      }
       items.push({
         label: i18n.global.t('tournamentDetailMenu.clearCache'),
         icon: 'i-fa7-solid:trash-can',
@@ -244,6 +273,8 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
     rankedProvisionalLeaderboard.value = []
     rankedSeasonMmrLeaderboard.value = []
     isLeaderboardRecalculating.value = false
+    bracketSvc.clearBracket()
+    bracketDialog.value = null
   }
 
   // Pinia keeps `pinia.state.value[$id]` when a store is disposed, so a remount rehydrates
@@ -270,6 +301,8 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
       await tournamentSvc.loadTournamentWithErrorHandling(id)
       // The mode decides what else to fetch; past that, nothing depends on anything.
       if (tournament.value) {
+        // Not awaited: only its own tab shows it, with its own spinner.
+        if (tournament.value.mode === 'bracket') void reloadBracket()
         await Promise.all([
           participantSvc.getTournamentParticipants(id),
           tournament.value.mode === 'ranked' ? rankedSvc.loadLeaderboard(id) : null,
@@ -297,6 +330,11 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
     } finally {
       leaving.value = false
     }
+  }
+
+  async function reloadBracket() {
+    // The service has already told the user about a failure.
+    await bracketSvc.loadBracket(tournamentId.value).catch(() => undefined)
   }
 
   async function reloadParticipants() {
@@ -437,6 +475,7 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
       if (tournament.value?.mode === 'ranked' && rankedLeaderboard.value.length) {
         promises.push(reloadLeaderboard())
       }
+      if (tournament.value?.mode === 'bracket') promises.push(reloadBracket())
       if (playerStats.value !== null) {
         promises.push(reloadPlayerProfile())
       }
@@ -560,6 +599,10 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
     canCreateMatch,
     menuItems,
     announcementsOpen,
+    // Bracket
+    bracketData: bracketSvc.bracketData,
+    bracketLoading: bracketSvc.loading,
+    bracketDialog,
     // Auth pass-through
     isAuthenticated,
     appUser,
@@ -568,6 +611,11 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
     joinTournament,
     leaveTournament,
     reloadParticipants,
+    reloadBracket,
+    checkCanGenerateBracket: bracketSvc.checkCanGenerate,
+    generateBracket: bracketSvc.generateBracket,
+    regenerateBracket: bracketSvc.regenerateBracket,
+    deleteBracket: bracketSvc.deleteBracket,
     recalculatePoints,
     clearCache,
     ensureLeaderboard,

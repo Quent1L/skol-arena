@@ -47,6 +47,8 @@ const store = useTournamentDetailStore()
 const { t } = useI18n()
 
 const rows = computed(() =>
-  store.tournament ? summarizeTournamentSettings(store.tournament, t) : [],
+  store.tournament
+    ? summarizeTournamentSettings(store.tournament, t, store.bracketData?.config)
+    : [],
 )
 </script>

@@ -114,11 +114,7 @@
         v-show="activeTab === 'bracket'"
         class="p-2"
       >
-        <BracketView
-          :tournament-id="store.tournamentId"
-          :tournament="store.tournament!"
-          style="--bracket-sticky-top: var(--app-header-h)"
-        />
+        <BracketView style="--bracket-sticky-top: var(--app-header-h)" />
       </div>
 
       <!-- Tab: Matches -->

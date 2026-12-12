@@ -38,6 +38,8 @@ declare module 'vue' {
     BadgesCard: typeof import('./src/components/rewind/cards/BadgesCard.vue')['default']
     BestRankCard: typeof import('./src/components/rewind/cards/BestRankCard.vue')['default']
     BracketCanvas: typeof import('./src/components/bracket/BracketCanvas.vue')['default']
+    BracketColumns: typeof import('./src/components/bracket/BracketColumns.vue')['default']
+    BracketFullscreen: typeof import('./src/components/bracket/BracketFullscreen.vue')['default']
     BracketMatchCard: typeof import('./src/components/bracket/BracketMatchCard.vue')['default']
     BracketView: typeof import('./src/components/bracket/BracketView.vue')['default']
     BrandBackdrop: typeof import('./src/components/brand/BrandBackdrop.vue')['default']

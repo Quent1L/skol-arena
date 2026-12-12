@@ -31,6 +31,16 @@ vi.mock('@/composables/tournament/tournament.service', () => ({
   }),
 }))
 
+const loadBracket = vi.fn(async (_id: string) => null)
+vi.mock('@/composables/bracket/bracket.service', () => ({
+  useBracketService: () => ({
+    bracketData: ref(null),
+    hasBracket: ref(false),
+    loading: ref(false),
+    clearBracket: vi.fn(),
+    loadBracket,
+  }),
+}))
 vi.mock('@/composables/participant.service', () => ({
   useParticipantService: () => ({
     participants: ref([]),
@@ -301,6 +311,18 @@ describe('useTournamentDetailStore — background refresh indicator', () => {
     await store.refreshAfterLeaderboardUpdate()
 
     expect(store.matchesRefreshKey).toBe(before + 2)
+  })
+
+  it('reloads the bracket on a silent refresh, in a bracket tournament only', async () => {
+    const store = useTournamentDetailStore()
+    await store.initialize('tournament-a')
+    await store.refreshSilently()
+    expect(loadBracket).not.toHaveBeenCalled()
+
+    tournamentRef.value = { mode: 'bracket' }
+    await store.refreshSilently()
+    expect(loadBracket).toHaveBeenCalledWith('tournament-a')
+    tournamentRef.value = { mode: 'ranked' }
   })
 
   it('reloads a kept-alive standings table on a silent refresh', async () => {

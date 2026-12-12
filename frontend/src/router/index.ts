@@ -286,6 +286,16 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/DragDropDebugView.vue'),
     meta: { title: 'Debug DnD', hideBreadcrumb: true },
   },
+  ...(import.meta.env.DEV
+    ? [
+        {
+          path: '/debug/bracket',
+          name: 'debug-bracket',
+          component: () => import('@/views/BracketDebugView.vue'),
+          meta: { title: 'Debug bracket', hideBreadcrumb: true },
+        },
+      ]
+    : []),
   /** all ERROR */
   {
     path: '/:pathMatch(.*)*',

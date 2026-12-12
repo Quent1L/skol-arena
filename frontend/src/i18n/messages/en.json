@@ -325,9 +325,12 @@
       "GRAND_FINAL": "Grand Final"
     }
   },
+  "bracketCanvas": {
+    "showAll": "Show the whole bracket"
+  },
   "bracketMatchCard": {
-    "unknown": "Unknown",
-    "vs": "VS"
+    "toBeDecided": "To be decided",
+    "unknown": "Unknown"
   },
   "bracketService": {
     "errors": {
@@ -351,24 +354,17 @@
     }
   },
   "bracketView": {
-    "deleteBracket": "Delete bracket",
     "deleteConfirmText": "Are you sure you want to delete the bracket? This will delete all matches and cannot be undone.",
     "deleteDialogHeader": "Delete bracket",
     "deleteHint": "You can regenerate the bracket afterwards if needed.",
     "generateBracket": "Generate bracket",
-    "infoParticipants": "Participants",
-    "infoRounds": "Rounds",
-    "infoSeeding": "Seeding",
-    "infoType": "Type",
     "noBracketDesc": "The tournament bracket has not been created yet.",
     "noBracketDescAdmin": "Click the button below to generate the bracket.",
     "noBracketDescUser": "An administrator must generate the bracket.",
     "noBracketTitle": "No bracket generated",
     "notBracketDesc": "This tournament is not configured in bracket mode.",
     "notBracketTitle": "Tournament not bracket compatible",
-    "optimalCountWarning": "For an optimal bracket, you need",
-    "refresh": "Refresh",
-    "regenerate": "Regenerate"
+    "optimalCountWarning": "A balanced bracket needs {lower} or {upper} participants ({count} right now)."
   },
   "breadcrumbMenu": {
     "home": "Home"
@@ -3185,6 +3181,9 @@
     "addReasonTitle": "Add an outcome reason"
   },
   "tournamentDetailMenu": {
+    "regenerateBracket": "Regenerate bracket",
+    "deleteBracket": "Delete bracket",
+    "refreshBracket": "Refresh bracket",
     "recalculatePoints": "Recalculate points",
     "clearCache": "Clear cache",
     "leave": "Leave",
@@ -3365,8 +3364,16 @@
     "mode": {
       "title": "Competition type",
       "championship": "League: play your matches whenever you like, every result earns points in the standings.",
-      "bracket": "Knockout bracket: the winner moves on to the next round, the loser is out.",
+      "bracket": "Knockout bracket: the winner moves on to the next round.",
       "ranked": "Ranked: every win raises your rating, every loss lowers it. The leaderboard follows the rating."
+    },
+    "bracket": {
+      "title": "Bracket",
+      "single_elimination": "Single elimination: one loss and you are out.",
+      "double_elimination": "Double elimination: it takes two losses to be out.",
+      "random": "Random seeding.",
+      "championship_based": "Seeding based on a championship's standings.",
+      "size": "Participants: {participants}, rounds: {rounds}."
     },
     "format": {
       "title": "Match format",

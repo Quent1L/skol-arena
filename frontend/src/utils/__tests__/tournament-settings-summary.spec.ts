@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { createI18n } from 'vue-i18n'
+import type { ClientBracketConfig } from '@skol-arena/shared'
 import fr from '@/i18n/messages/fr.json'
 import { summarizeTournamentSettings } from '../tournament-settings-summary'
 
@@ -89,5 +90,22 @@ describe('summarizeTournamentSettings', () => {
     })
     expect(textOf(rows, 'format')).toContain('Équipes fixes de 2 joueurs')
     expect(rows.map((r) => r.id)).not.toContain('votes')
+  })
+
+  it('describes the bracket once it exists', () => {
+    const config = {
+      bracketType: 'double_elimination',
+      seedingType: 'random',
+      totalParticipants: 8,
+      roundsCount: 8,
+    } as ClientBracketConfig
+    const tournament = { ...championship, mode: 'bracket' } as unknown as Parameters<
+      typeof summarizeTournamentSettings
+    >[0]
+
+    expect(textOf(summarizeTournamentSettings(tournament, t, config), 'bracket')).toBe(
+      'Double élimination : il faut perdre deux fois pour être éliminé. Placement au hasard. Participants : 8, tours : 8.',
+    )
+    expect(textOf(summarizeTournamentSettings(tournament, t), 'bracket')).toBeUndefined()
   })
 })

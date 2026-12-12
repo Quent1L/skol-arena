@@ -53,6 +53,17 @@ vi.mock('@/composables/tournament/tournament.service', () => ({
   }),
 }))
 
+const hasBracketRef = ref(false)
+vi.mock('@/composables/bracket/bracket.service', () => ({
+  useBracketService: () => ({
+    bracketData: ref(null),
+    hasBracket: hasBracketRef,
+    loading: ref(false),
+    clearBracket: vi.fn(),
+    loadBracket: vi.fn(async () => null),
+  }),
+}))
+
 vi.mock('@/composables/participant.service', () => ({
   useParticipantService: () => ({
     participants: ref([]),
@@ -219,6 +230,26 @@ describe('menu', () => {
 
     tournamentRef.value = { mode: undefined }
     expect(store.menuItems).toHaveLength(3)
+  })
+
+  it('offers a manager the bracket actions once there is a bracket', async () => {
+    h.flags.canManage = true
+    tournamentRef.value = { mode: 'bracket' }
+    const store = await ready()
+    const find = (key: string) =>
+      store.menuItems.find((item) => item.label === `tournamentDetailMenu.${key}`)
+    expect(find('regenerateBracket')).toBeUndefined()
+
+    hasBracketRef.value = true
+    expect(find('refreshBracket')).toBeDefined()
+    expect(find('deleteBracket')).toBeDefined()
+    find('regenerateBracket')!.command()
+    expect(store.bracketDialog).toBe('generate')
+    expect(h.push).toHaveBeenCalledWith({
+      name: 'tournament-tab',
+      params: { id: 't1', tab: 'bracket' },
+    })
+    hasBracketRef.value = false
   })
 
   it('offers a participant who may leave the way out', async () => {

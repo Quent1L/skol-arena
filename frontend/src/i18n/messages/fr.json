@@ -325,9 +325,12 @@
       "GRAND_FINAL": "Grande Finale"
     }
   },
+  "bracketCanvas": {
+    "showAll": "Voir tout le tableau"
+  },
   "bracketMatchCard": {
-    "unknown": "Inconnu",
-    "vs": "VS"
+    "toBeDecided": "À déterminer",
+    "unknown": "Inconnu"
   },
   "bracketService": {
     "errors": {
@@ -351,24 +354,17 @@
     }
   },
   "bracketView": {
-    "deleteBracket": "Supprimer le bracket",
     "deleteConfirmText": "Êtes-vous sûr de vouloir supprimer le bracket ? Cela supprimera tous les matchs et ne peut pas être annulé.",
     "deleteDialogHeader": "Supprimer le bracket",
     "deleteHint": "Vous pouvez regénérer le bracket ensuite si nécessaire.",
     "generateBracket": "Générer le bracket",
-    "infoParticipants": "Participants",
-    "infoRounds": "Tours",
-    "infoSeeding": "Classement",
-    "infoType": "Type",
     "noBracketDesc": "Le bracket du tournoi n'a pas encore été créé.",
     "noBracketDescAdmin": "Cliquez sur le bouton ci-dessous pour générer le bracket.",
     "noBracketDescUser": "Un administrateur doit générer le bracket.",
     "noBracketTitle": "Aucun bracket généré",
     "notBracketDesc": "Ce tournoi n'est pas configuré en mode bracket.",
     "notBracketTitle": "Tournoi non compatible bracket",
-    "optimalCountWarning": "Pour un bracket optimal, il faut",
-    "refresh": "Actualiser",
-    "regenerate": "Regénérer"
+    "optimalCountWarning": "Il faut {lower} ou {upper} participants pour un bracket équilibré ({count} actuellement)."
   },
   "breadcrumbMenu": {
     "home": "Accueil"
@@ -3185,6 +3181,9 @@
     "addReasonTitle": "Ajouter une raison de résultat"
   },
   "tournamentDetailMenu": {
+    "regenerateBracket": "Regénérer le bracket",
+    "deleteBracket": "Supprimer le bracket",
+    "refreshBracket": "Actualiser le bracket",
     "recalculatePoints": "Recalculer les points",
     "clearCache": "Vider le cache",
     "leave": "Quitter",
@@ -3365,8 +3364,16 @@
     "mode": {
       "title": "Type de compétition",
       "championship": "Championnat : jouez vos matchs quand vous voulez, chaque résultat rapporte des points au classement.",
-      "bracket": "Tableau à élimination : le vainqueur passe au tour suivant, le perdant est éliminé.",
+      "bracket": "Tableau à élimination : le vainqueur passe au tour suivant.",
       "ranked": "Classé : chaque victoire fait monter votre cote, chaque défaite la fait baisser. Le classement suit la cote."
+    },
+    "bracket": {
+      "title": "Tableau",
+      "single_elimination": "Élimination simple : une défaite et c'est fini.",
+      "double_elimination": "Double élimination : il faut perdre deux fois pour être éliminé.",
+      "random": "Placement au hasard.",
+      "championship_based": "Placement selon le classement d'un championnat.",
+      "size": "Participants : {participants}, tours : {rounds}."
     },
     "format": {
       "title": "Format des matchs",

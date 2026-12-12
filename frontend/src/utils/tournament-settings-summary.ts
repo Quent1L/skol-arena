@@ -1,4 +1,4 @@
-import type { ClientBaseTournament } from '@skol-arena/shared'
+import type { ClientBaseTournament, ClientBracketConfig } from '@skol-arena/shared'
 import {
   resolveChampionshipConfig,
   resolveScoringConfig,
@@ -63,6 +63,22 @@ function formatRow(tn: Tournament, t: Translate): SettingsRow {
   return { id: 'format', icon: 'fa-users', title: t(`${K}.format.title`), text }
 }
 
+function bracketRow(config: ClientBracketConfig, t: Translate): SettingsRow {
+  return {
+    id: 'bracket',
+    icon: 'fa-sitemap',
+    title: t(`${K}.bracket.title`),
+    text: [
+      t(`${K}.bracket.${config.bracketType}`),
+      t(`${K}.bracket.${config.seedingType}`),
+      t(`${K}.bracket.size`, {
+        participants: config.totalParticipants,
+        rounds: config.roundsCount,
+      }),
+    ].join(' '),
+  }
+}
+
 function resultRow(tn: Tournament, t: Translate): SettingsRow {
   const parts = [t(tn.allowDraw ? `${K}.result.drawAllowed` : `${K}.result.noDraw`)]
   if (!tn.scoreEnabled) parts.push(t(`${K}.result.winnerOnly`))
@@ -121,7 +137,11 @@ function votesRow(tn: Tournament, t: Translate): SettingsRow | null {
 }
 
 /** What a player needs to know about a tournament's settings, in plain words. */
-export function summarizeTournamentSettings(tn: Tournament, t: Translate): SettingsRow[] {
+export function summarizeTournamentSettings(
+  tn: Tournament,
+  t: Translate,
+  bracket?: ClientBracketConfig,
+): SettingsRow[] {
   const mode: SettingsRow = {
     id: 'mode',
     icon: 'fa-trophy',
@@ -130,6 +150,7 @@ export function summarizeTournamentSettings(tn: Tournament, t: Translate): Setti
   }
   return [
     mode,
+    bracket ? bracketRow(bracket, t) : null,
     formatRow(tn, t),
     resultRow(tn, t),
     limitsRow(tn, t),
