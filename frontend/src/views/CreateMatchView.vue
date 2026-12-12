@@ -54,6 +54,7 @@ import {
   type MatchFormState,
   type TournamentPlayer,
 } from '@/composables/match/match-form.context'
+import { playedAtForResult, useMatchDateBounds } from '@/composables/match/useMatchDateBounds'
 import { useMatchService } from '@/composables/match/match.service'
 import { useTournamentService } from '@/composables/tournament/tournament.service'
 import { useTeamService } from '@/composables/team/team.service'
@@ -92,6 +93,7 @@ const { appUser } = useAuth()
 
 const tournament = ref<ClientBaseTournament | null>(null)
 const isBracketMatch = computed(() => tournament.value?.mode === 'bracket')
+const { minDate, maxDate } = useMatchDateBounds(tournament)
 // A finalized match can only have its result corrected: date and line-up stay as played.
 const isCorrection = ref(false)
 const participants = ref<TournamentPlayer[]>([])
@@ -171,7 +173,16 @@ watch(
 
 /** Hydrates the form from the match being completed. */
 function applyExistingMatch(match: ClientMatchDetail) {
-  if (match.playedAt) formState.value.playedAt = match.playedAt
+  if (match.playedAt) {
+    formState.value.playedAt =
+      match.status === 'scheduled'
+        ? playedAtForResult(match.playedAt, {
+            min: minDate.value,
+            max: maxDate.value,
+            generated: isBracketMatch.value,
+          })
+        : match.playedAt
+  }
 
   const sides: MatchSideInput[] = match.sides.map((s) => ({
     position: s.position,

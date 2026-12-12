@@ -325,6 +325,22 @@ describe('CreateMatchView', () => {
     expect(wrapper.findComponent(DesktopProbe).exists()).toBe(true)
   })
 
+  it('opens a bracket match on now, so its result can be entered at once', async () => {
+    const day = 24 * 60 * 60 * 1000
+    loadTournamentMock.mockResolvedValue(
+      makeClientTournament({
+        mode: 'bracket',
+        startDate: new Date(Date.now() - day),
+        endDate: new Date(Date.now() + day),
+      }),
+    )
+    getMatchMock.mockResolvedValue(
+      makeMatchDetail({ status: 'scheduled', playedAt: new Date(Date.now() + 9 * day) }),
+    )
+    const { playedAt } = getProbe(await mountView({ matchId: 'm1' })).vm.formState
+    expect(Math.abs(playedAt!.getTime() - Date.now())).toBeLessThan(5000)
+  })
+
   it('participant user: auto-added to allPlayerIds', async () => {
     const wrapper = await mountView({}, { role: 'player' })
     expect(getProbe(wrapper).vm.formState.allPlayerIds).toEqual(['u1'])

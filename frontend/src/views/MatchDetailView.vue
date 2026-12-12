@@ -184,6 +184,18 @@
         </div>
       </SurfacePanel>
 
+      <!-- What a scheduled match is opened for: entering its result. -->
+      <UButton
+        v-if="awaitsResult"
+        class="reveal w-full justify-center sm:mx-auto sm:flex sm:w-72"
+        :style="revealDelay(1)"
+        size="xl"
+        icon="i-fa7-solid:pen"
+        :label="t('matchDetailView.completeMatch')"
+        data-test="complete-match"
+        @click="completeMatch"
+      />
+
       <!-- Pre-match balance (ranked only) -->
       <SurfacePanel v-if="balance" class="reveal" :style="revealDelay(1)">
         <template #header>
@@ -576,7 +588,10 @@ const confirmationStatuses = computed(() => {
   return buildConfirmationStatusMap(m)
 })
 
-const showScore = computed(() => match.value?.tournament?.scoreEnabled !== false)
+/** A scheduled match is stored at 0-0, which would read as a result. */
+const showScore = computed(
+  () => match.value?.tournament?.scoreEnabled !== false && match.value?.status !== 'scheduled',
+)
 
 const modeLabel = computed(() => {
   const mode = match.value?.tournament?.mode
@@ -724,6 +739,11 @@ const canEditMatch = computed(() => {
   return canManageMatch.value || (isParticipant.value && isResultAuthor.value)
 })
 
+/** A bracket match still waiting for an opponent has no result to enter yet. */
+const awaitsResult = computed(
+  () => canEditMatch.value && match.value?.status === 'scheduled' && match.value.sides.length >= 2,
+)
+
 /**
  * The thread is private to the people involved: participants and organizers.
  */
@@ -763,7 +783,7 @@ const canRematchMatch = computed(() => {
  */
 const actionItems = computed<OverflowMenuItem[]>(() => {
   const items: OverflowMenuItem[] = []
-  if (canEditMatch.value) {
+  if (canEditMatch.value && !awaitsResult.value) {
     items.push({
       label: t(
         match.value?.status === 'finalized'

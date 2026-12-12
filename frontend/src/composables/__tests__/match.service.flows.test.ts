@@ -142,7 +142,7 @@ describe('create and update with navigation', () => {
   it.each([
     ['championship', 'standings'],
     ['ranked', 'standings'],
-    ['bracket', 'matches'],
+    ['bracket', 'bracket'],
     [undefined, 'matches'],
   ] as const)('goes to the %s tab after saving', async (mode, tab) => {
     vi.mocked(matchApi.create).mockResolvedValue({ id: 'm1' } as never)

@@ -177,8 +177,12 @@ const hasWinner = computed(
   () => props.entry.status !== 'cancelled' && duelSides.value.some((side) => side.isWinner),
 )
 const placedSides = computed(() => sortByPlacement(props.entry.sides))
+/** A scheduled match is stored at 0-0, which would read as a result. */
+const hasScore = computed(
+  () => props.entry.tournament.scoreEnabled && props.entry.status !== 'scheduled',
+)
 const showNwayScore = computed(
-  () => props.entry.tournament.scoreEnabled && props.entry.sides.every((s) => s.score != null),
+  () => hasScore.value && props.entry.sides.every((s) => s.score != null),
 )
 
 function isMySide(side: ClientMatchCard['sides'][number]): boolean {
@@ -222,11 +226,7 @@ const accentBarClass = computed(() => {
 })
 
 const showScore = computed(() => {
-  return (
-    props.entry.tournament.scoreEnabled &&
-    leftSide.value?.score != null &&
-    rightSide.value?.score != null
-  )
+  return hasScore.value && leftSide.value?.score != null && rightSide.value?.score != null
 })
 
 const formatBadge = computed(() => {

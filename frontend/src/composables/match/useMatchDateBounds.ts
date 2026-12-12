@@ -43,6 +43,23 @@ export function dateRangeIssue(
 }
 
 /**
+ * The date to open the form on when entering the result of a scheduled match. A past date
+ * someone chose is kept; a date to come would hide the result step, and one outside the
+ * tournament would block the form. Bracket dates are generated, so they say nothing of
+ * when the match was really played.
+ */
+export function playedAtForResult(
+  scheduledAt: Date,
+  { min, max, generated }: { min?: Date; max?: Date; generated: boolean },
+): Date {
+  const now = new Date()
+  const usable = scheduledAt <= now && dateRangeIssue(scheduledAt, min, max) === null
+  if (usable && !generated) return scheduledAt
+  if (dateRangeIssue(now, min, max) === null) return now
+  return max && scheduledAt > max ? max : scheduledAt
+}
+
+/**
  * Date range the match form's picker accepts.
  *
  * A ranked match can only be reported for a limited time after it was played, so the

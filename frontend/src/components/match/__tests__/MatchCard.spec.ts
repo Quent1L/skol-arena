@@ -45,6 +45,14 @@ describe('MatchCard', () => {
     expect(wrapper.text()).toContain('1v1')
   })
 
+  it('shows no score before the match is played', () => {
+    const entry = card([side(1, null, ['a']), side(2, null, ['b'])], { status: 'scheduled' })
+    const wrapper = mountWithUi(MatchCard, { props: { entry } })
+
+    const rows = wrapper.findAll('[data-testid="match-card-duel"] li')
+    expect(rows.map((row) => row.text()).join()).not.toContain('0')
+  })
+
   it('reads a duel as two scoreboard rows, my side first and the loser dimmed', () => {
     const wrapper = mountWithUi(MatchCard, {
       props: {

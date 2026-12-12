@@ -37,9 +37,10 @@ interface ValidationResult {
   warnings: string[]
 }
 
-// After saving a match, land on the standings (classement) tab when the
-// tournament has one (ranked/championship); otherwise the matches list.
-function tabAfterMatchSave(mode?: TournamentMode): 'standings' | 'matches' {
+// After saving a match, land on the tab that shows what it changed: the bracket, the
+// standings (ranked/championship), or the matches list when the mode is unknown.
+function tabAfterMatchSave(mode?: TournamentMode): 'bracket' | 'standings' | 'matches' {
+  if (mode === 'bracket') return 'bracket'
   return mode === 'ranked' || mode === 'championship' ? 'standings' : 'matches'
 }
 

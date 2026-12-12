@@ -8,6 +8,7 @@ import type { ClientMatchDetail, MatchStatus } from '@skol-arena/shared/types/in
 // Static import: vi.mock calls are hoisted above it, and importing inside each test made
 // the first one pay the module-resolution cost and blow the default timeout.
 import MatchDetailView from '../MatchDetailView.vue'
+import OverflowMenuButton from '@/components/OverflowMenuButton.vue'
 
 const match = ref<ClientMatchDetail | null>(null)
 const viewer = vi.hoisted(() => ({ role: 'player' }))
@@ -269,11 +270,30 @@ describe('MatchDetailView (render smoke)', () => {
     expect(wrapper.text()).toContain('+3')
   })
 
-  it('shows no winner on a scheduled match', async () => {
+  it('shows no winner and no score on a scheduled match', async () => {
     const wrapper = await mountView(makeMatch('scheduled'))
+    expect(wrapper.find('.col-span-2').text()).toBe(fr.matchCard.vs)
 
     expect(wrapper.text()).not.toContain(fr.matchDetailView.declaredWinner)
     expect(wrapper.findAll('.crown')).toHaveLength(0)
+  })
+
+  it('puts entering the result of a scheduled match in plain sight', async () => {
+    const button = '[data-test="complete-match"]'
+    const menuLabels = (w: Awaited<ReturnType<typeof mountView>>) =>
+      w
+        .findAllComponents(OverflowMenuButton)
+        .flatMap((menu) => menu.props('items').map((item) => item.label))
+
+    const scheduled = await mountView(makeMatch('scheduled'))
+    expect(scheduled.find(button).text()).toContain(fr.matchDetailView.completeMatch)
+    expect(menuLabels(scheduled)).not.toContain(fr.matchDetailView.completeMatch)
+
+    const base = makeMatch('scheduled')
+    const noOpponent = await mountView({ ...base, sides: base.sides.slice(0, 1) })
+    expect(noOpponent.find(button).exists()).toBe(false)
+
+    expect((await mountView(makeMatch('finalized'))).find(button).exists()).toBe(false)
   })
 
   it('shows the confirmation panel on a reported match a participant can answer', async () => {
