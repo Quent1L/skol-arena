@@ -48,7 +48,7 @@ const { t } = useI18n()
   /* Far under the brand overlays (9999+). */
   z-index: 900;
   overflow: hidden;
-  background: rgba(167, 139, 250, 0.15);
+  background: rgba(172, 142, 255, 0.15);
 }
 
 /* Same sweep as UpdateOverlay's indeterminate bar: the two waits in this app should

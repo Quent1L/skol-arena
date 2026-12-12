@@ -1,7 +1,7 @@
 <template>
   <div class="player-mmr-profile space-y-3">
     <!-- Main rank card -->
-    <div class="rounded-2xl overflow-hidden border border-outline-variant bg-surface-container-low">
+    <div class="rounded-2xl overflow-hidden border" :class="rankCardClass" data-test="rank-card">
       <!-- Top: icon + rank -->
       <div class="flex flex-col items-center pt-8 pb-4 px-6">
         <div
@@ -10,7 +10,7 @@
         >
           <i :class="tierIcon" class="text-3xl" />
         </div>
-        <div class="text-xs font-bold tracking-widest uppercase text-muted mb-1">
+        <div class="text-xs font-bold tracking-widest uppercase text-white/70 mb-1">
           {{ t('playerMmrProfile.currentRank') }}
         </div>
         <div class="text-2xl font-extrabold tracking-wide uppercase" :class="tierTextClass">
@@ -23,7 +23,7 @@
         <div class="text-5xl font-extrabold text-white tabular-nums">
           {{ mmr.currentMmr.toLocaleString('fr-FR') }}
         </div>
-        <div class="text-xs uppercase tracking-widest text-muted mt-1">
+        <div class="text-xs uppercase tracking-widest text-white/70 mt-1">
           {{ t('playerMmrProfile.mmrLabel') }}
         </div>
         <div class="flex items-center justify-center gap-3 mt-3">
@@ -31,7 +31,7 @@
                leaving the missing position unexplained. -->
           <div
             v-if="placementRemaining > 0"
-            class="inline-flex items-center gap-1.5 bg-surface-container-highest rounded-full px-3 py-1 text-sm font-bold text-default"
+            class="inline-flex items-center gap-1.5 bg-white/10 rounded-full px-3 py-1 text-sm font-bold text-default"
           >
             <i class="fa fa-hourglass-half text-xs" />
             {{
@@ -43,7 +43,7 @@
           </div>
           <div
             v-else-if="leaderboardRank"
-            class="inline-flex items-center gap-1.5 bg-surface-container-highest rounded-full px-3 py-1 text-sm font-bold text-white"
+            class="inline-flex items-center gap-1.5 bg-white/10 rounded-full px-3 py-1 text-sm font-bold text-white"
           >
             <i class="fa fa-trophy text-gold text-xs" />
             #{{ leaderboardRank }}
@@ -64,12 +64,12 @@
 
       <!-- LP progress bar toward next tier -->
       <div v-if="lpProgress" class="px-6 pb-6">
-        <div class="flex justify-between text-xs text-muted mb-1.5">
+        <div class="flex justify-between text-xs text-white/70 mb-1.5">
           <span class="font-semibold" :class="tierTextClass">{{ tierName(rank) }}</span>
           <span>{{ lpProgress.lp }} / {{ lpProgress.tierRange }} LP</span>
           <span class="font-semibold" :class="nextTierTextClass">{{ lpProgress.nextLabel }}</span>
         </div>
-        <div class="h-2 bg-surface-container-highest rounded-full overflow-hidden">
+        <div class="h-2 bg-white/10 rounded-full overflow-hidden">
           <div
             class="h-full rounded-full transition duration-500"
             :class="progressBarClass"
@@ -205,7 +205,11 @@
           <div class="text-xs text-muted mb-1">{{ t('playerMmrProfile.vsStronger') }}</div>
           <div
             class="text-sm font-extrabold"
-            :class="opponentQuality.vsStronger.matchesPlayed > 0 ? 'text-white' : 'text-muted'"
+            :class="
+              opponentQuality.vsStronger.matchesPlayed > 0
+                ? winRateClass(opponentQuality.vsStronger.winRate)
+                : 'text-muted'
+            "
           >
             {{
               opponentQuality.vsStronger.matchesPlayed > 0
@@ -221,7 +225,11 @@
           <div class="text-xs text-muted mb-1">{{ t('playerMmrProfile.vsEqual') }}</div>
           <div
             class="text-sm font-extrabold"
-            :class="opponentQuality.vsEqual.matchesPlayed > 0 ? 'text-white' : 'text-muted'"
+            :class="
+              opponentQuality.vsEqual.matchesPlayed > 0
+                ? winRateClass(opponentQuality.vsEqual.winRate)
+                : 'text-muted'
+            "
           >
             {{
               opponentQuality.vsEqual.matchesPlayed > 0
@@ -237,7 +245,11 @@
           <div class="text-xs text-muted mb-1">{{ t('playerMmrProfile.vsWeaker') }}</div>
           <div
             class="text-sm font-extrabold"
-            :class="opponentQuality.vsWeaker.matchesPlayed > 0 ? 'text-white' : 'text-muted'"
+            :class="
+              opponentQuality.vsWeaker.matchesPlayed > 0
+                ? winRateClass(opponentQuality.vsWeaker.winRate)
+                : 'text-muted'
+            "
           >
             {{
               opponentQuality.vsWeaker.matchesPlayed > 0
@@ -278,6 +290,7 @@ import type {
   PlayerFormatStat,
 } from '@skol-arena/shared/types/index'
 import { useServerLabels } from '@/i18n/serverLabels'
+import { winRateClass } from '@/utils/win-rate-style'
 import InfoTooltip from '@/components/InfoTooltip.vue'
 import WinRateTile from '@/components/player/WinRateTile.vue'
 import PlayerProfileSections from '@/components/player/PlayerProfileSections.vue'
@@ -295,6 +308,7 @@ import {
 import type { CareerPeak } from '@/composables/ranked/career'
 import {
   getTierIconClass,
+  TIER_CARD_CLASS,
   TIER_TEXT_CLASS as TIER_TEXT,
   TIER_ICON_TILE_CLASS as ICON_TILE,
   TIER_PROGRESS_BAR_CLASS as PROGRESS_BAR,
@@ -343,7 +357,7 @@ const placementRemaining = computed(() =>
 )
 
 const WIN_STREAK = { icon: 'fa-fire', color: 'text-gold' }
-const LOSS_STREAK = { icon: 'fa-skull', color: 'text-default' }
+const LOSS_STREAK = { icon: 'fa-skull', color: 'text-match-loss' }
 
 // A single match is not a streak yet, so the running one starts at two.
 const currentStreak = computed(() => {
@@ -412,8 +426,11 @@ const lpProgress = computed(() => {
 })
 
 const iconBgClass = computed(() => ICON_TILE[styleIdx(rank.value)])
+const rankCardClass = computed(() => TIER_CARD_CLASS[styleIdx(rank.value)])
 const tierTextClass = computed(() => TIER_TEXT[styleIdx(rank.value)])
-const nextTierTextClass = computed(() => (lpProgress.value ? TIER_TEXT[styleIdx(rank.value)] : ''))
+const nextTierTextClass = computed(() =>
+  lpProgress.value ? TIER_TEXT[styleIdx(lpProgress.value.nextTierForStyle)] : '',
+)
 const progressBarClass = computed(() =>
   lpProgress.value ? PROGRESS_BAR[styleIdx(rank.value)] : '',
 )
@@ -446,13 +463,13 @@ const chartData = computed(() => ({
     {
       label: t('playerMmrProfile.mmrLabel'),
       data: chartPoints.value.map((e) => e.mmrAfter),
-      pointBackgroundColor: chartPoints.value.map((e) => (e.mmrDelta >= 0 ? '#34d399' : '#fca5a5')),
-      pointBorderColor: chartPoints.value.map((e) => (e.mmrDelta >= 0 ? '#34d399' : '#fca5a5')),
+      pointBackgroundColor: chartPoints.value.map((e) => (e.mmrDelta >= 0 ? '#1fe39a' : '#ff7b8a')),
+      pointBorderColor: chartPoints.value.map((e) => (e.mmrDelta >= 0 ? '#1fe39a' : '#ff7b8a')),
       pointRadius: 5,
-      borderColor: '#a78bfa',
+      borderColor: '#ac8eff',
       borderWidth: 2,
       fill: true,
-      backgroundColor: 'rgba(167, 139, 250, 0.1)',
+      backgroundColor: 'rgba(172, 142, 255, 0.2)',
       tension: 0.3,
     },
   ],
@@ -483,11 +500,11 @@ const chartOptions = computed(() => ({
   },
   scales: {
     x: {
-      grid: { color: '#283044' },
+      grid: { color: '#2a3453' },
       ticks: { color: '#94a3b8', font: { size: 10 } },
     },
     y: {
-      grid: { color: '#283044' },
+      grid: { color: '#2a3453' },
       ticks: { color: '#94a3b8', font: { size: 10 } },
     },
   },

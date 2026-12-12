@@ -24,16 +24,16 @@
   --font-label: var(--font-sans);
 
   /* Tonal surfaces: depth comes from these steps and a 1px outline, never from a shadow. */
-  --color-background: #0d1017;
-  --color-surface: #121621;
-  --color-surface-dim: #0b0e14;
-  --color-surface-container-low: #161b28;
-  --color-surface-container: #1c2232;
-  --color-surface-container-high: #232a3d;
-  --color-surface-container-highest: #2c344b;
+  --color-background: #0b0e1a;
+  --color-surface: #10142a;
+  --color-surface-dim: #090c17;
+  --color-surface-container-low: #151a2e;
+  --color-surface-container: #1b2239;
+  --color-surface-container-high: #232c49;
+  --color-surface-container-highest: #2b3554;
   --color-on-surface: #f1f5f9;
   --color-on-surface-variant: #94a3b8;
-  --color-outline-variant: #283044;
+  --color-outline-variant: #2a3453;
 
   --color-primary-container: #7c3aed;
   --color-on-primary-container: #f5eeff;
@@ -41,24 +41,24 @@
   --background-color-primary: var(--color-primary-container);
 
   /* One colour per tournament mode (utils/mode-style.ts). */
-  --color-mode-championship: #60a5fa;
-  --color-mode-championship-container: #172554;
+  --color-mode-championship: #5aa2ff;
+  --color-mode-championship-container: #17306f;
   --color-on-mode-championship-container: #bfdbfe;
-  --color-mode-bracket: #34d399;
-  --color-mode-bracket-container: #064e3b;
+  --color-mode-bracket: #1fe39a;
+  --color-mode-bracket-container: #05573f;
   --color-on-mode-bracket-container: #a7f3d0;
-  --color-mode-ranked: #a78bfa;
-  --color-mode-ranked-container: #2e1065;
+  --color-mode-ranked: #ac8eff;
+  --color-mode-ranked-container: #3b1487;
   --color-on-mode-ranked-container: #ede9fe;
 
-  --color-tertiary: #f59e0b;
-  --color-tertiary-container: #452700;
-  --color-gold: #fbbf24;
-  --color-gold-container: #422006;
+  --color-tertiary: #ff9420;
+  --color-tertiary-container: #5c2c00;
+  --color-gold: #ffc42e;
+  --color-gold-container: #573600;
   --color-on-gold-container: #fef3c7;
-  --color-success-container: #064e3b;
+  --color-success-container: #05573f;
   --color-on-success-container: #a7f3d0;
-  --color-error-container: #7f1d1d;
+  --color-error-container: #6f0f20;
   --color-on-error-container: #fee2e2;
 
   /* The same steps under Tailwind's names: Nuxt UI's neutral is slate, and both ramps are
@@ -70,10 +70,10 @@
   --color-slate-400: #94a3b8;
   --color-slate-500: #64748b;
   --color-slate-600: #475569;
-  --color-slate-700: #232a3d;
-  --color-slate-800: #161b28;
-  --color-slate-900: #0d1017;
-  --color-slate-950: #0b0e14;
+  --color-slate-700: #232c49;
+  --color-slate-800: #151a2e;
+  --color-slate-900: #0b0e1a;
+  --color-slate-950: #090c17;
   --color-gray-50: var(--color-slate-50);
   --color-gray-100: var(--color-slate-100);
   --color-gray-200: var(--color-slate-200);
@@ -87,8 +87,8 @@
   --color-gray-950: var(--color-slate-950);
 
   /* Match outcome semantic tokens */
-  --color-match-win: #34d399;
-  --color-match-loss: #fca5a5;
+  --color-match-win: #1fe39a;
+  --color-match-loss: #ff7b8a;
   --color-match-neutral: var(--color-slate-400);
 }
 
@@ -106,10 +106,10 @@
    4.5:1 small text needs. The app is dark-only, so one step lighter is the fix. */
 .dark {
   --ui-text-dimmed: var(--ui-color-neutral-400);
-  --ui-primary: #d2bbff;
+  --ui-primary: #bda0ff;
   --ui-bg-elevated: var(--color-surface-container);
   --ui-bg-accented: var(--color-surface-container-high);
   --ui-border: var(--color-outline-variant);
   --ui-border-muted: var(--color-outline-variant);
-  --ui-border-accented: #3a445e;
+  --ui-border-accented: #3c4a73;
 }

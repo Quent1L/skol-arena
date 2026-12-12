@@ -317,8 +317,8 @@ const momentumChartData = computed(() => {
       {
         label: t('tournamentStatsTab.chartLabel'),
         data: stats.momentum.map((d) => d.matchCount),
-        borderColor: '#a78bfa',
-        backgroundColor: 'rgba(167, 139, 250, 0.15)',
+        borderColor: '#ac8eff',
+        backgroundColor: 'rgba(172, 142, 255, 0.15)',
         fill: true,
       },
     ],

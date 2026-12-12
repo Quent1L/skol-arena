@@ -48,7 +48,7 @@
             >{{ t('rankedLeaderboard.you') }}</span
           >
         </div>
-        <span class="text-[11px] text-muted tabular-nums">{{ playedLabel(player) }}</span>
+        <span class="text-[11px] text-toned tabular-nums">{{ playedLabel(player) }}</span>
       </div>
 
       <div class="font-mono text-base font-semibold tabular-nums text-highlighted shrink-0">

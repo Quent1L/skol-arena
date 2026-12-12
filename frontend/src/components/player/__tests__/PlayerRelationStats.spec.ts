@@ -81,4 +81,17 @@ describe('PlayerRelationStats', () => {
 
     expect(wrapper.find('div').exists()).toBe(false)
   })
+
+  it('colours a win rate by its value, not by the card it is in', () => {
+    const wrapper = mountWithPlugins(PlayerRelationStats, {
+      props: {
+        bestPartners: [relation({ winRate: 36 })],
+        nemeses: [relation({ playerId: 'p2', winRate: 70 })],
+      },
+    })
+
+    const rates = wrapper.findAll('.font-semibold.text-xs')
+    expect(rates[0].classes()).toContain('text-match-loss')
+    expect(rates[1].classes()).toContain('text-match-win')
+  })
 })

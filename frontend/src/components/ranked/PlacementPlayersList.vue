@@ -47,7 +47,7 @@
           >
         </div>
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] text-muted tabular-nums">{{ progressLabel(player) }}</span>
+          <span class="text-[11px] text-toned tabular-nums">{{ progressLabel(player) }}</span>
           <RecentFormBadges
             v-if="player.recentResults?.length"
             :results="

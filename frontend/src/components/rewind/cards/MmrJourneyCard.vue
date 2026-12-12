@@ -102,9 +102,9 @@ const chartData = computed(() => ({
   datasets: [
     {
       data: series.value,
-      borderColor: '#a78bfa',
+      borderColor: '#ac8eff',
       borderWidth: 2,
-      backgroundColor: 'rgba(167, 139, 250, 0.15)',
+      backgroundColor: 'rgba(172, 142, 255, 0.15)',
       fill: true,
       tension: 0.3,
       pointRadius: 0,
@@ -137,7 +137,7 @@ const chartOptions = computed(() => ({
   scales: {
     x: { display: false },
     y: {
-      grid: { color: '#283044' },
+      grid: { color: '#2a3453' },
       ticks: { color: '#94a3b8', font: { size: 11 } },
     },
   },

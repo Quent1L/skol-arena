@@ -7,9 +7,9 @@
         class="w-4 h-4 rounded text-[9px] font-bold flex items-center justify-center shrink-0"
         :class="
           r === 'V'
-            ? 'bg-success-container text-on-success-container'
+            ? 'bg-emerald-700 text-white'
             : r === 'D'
-              ? 'bg-error-container text-on-error-container'
+              ? 'bg-red-700 text-white'
               : 'bg-surface-container-highest text-default'
         "
       >

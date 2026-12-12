@@ -105,7 +105,7 @@
                     >
                   </div>
                   <div class="flex items-center justify-between">
-                    <div class="flex text-[11px] text-muted w-full">
+                    <div class="flex text-[11px] text-toned w-full">
                       {{ getPlayedMatchLabel(player) }}
                     </div>
                     <div class="flex items-center justify-end w-full mt-1">

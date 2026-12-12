@@ -50,7 +50,9 @@
           </template>
           <span class="text-match-loss">{{ format.losses }}</span>
         </span>
-        <span class="tabular-nums font-extrabold text-white text-right">{{ format.winRate }}%</span>
+        <span class="tabular-nums font-extrabold text-right" :class="winRateClass(format.winRate)"
+          >{{ format.winRate }}%</span
+        >
         <span class="tabular-nums text-muted text-right">{{ format.matchesPlayed }} m</span>
       </div>
     </div>
@@ -82,6 +84,7 @@ import InfoTooltip from '@/components/InfoTooltip.vue'
 import PlayerRelationStats from '@/components/player/PlayerRelationStats.vue'
 import PlayerBadges from '@/components/player/PlayerBadges.vue'
 import MatchOutcomeDistribution from '@/components/stats/MatchOutcomeDistribution.vue'
+import { winRateClass } from '@/utils/win-rate-style'
 
 /** The profile sections that hold in any mode: none of them reads the MMR. */
 defineProps<{

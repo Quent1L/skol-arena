@@ -45,8 +45,8 @@ import { useServerLabels } from '@/i18n/serverLabels'
  */
 const EASING = 'cubic-bezier(0.33, 1, 0.68, 1)'
 
-const GAIN = '#34d399'
-const LOSS = '#fca5a5'
+const GAIN = '#1fe39a'
+const LOSS = '#ff7b8a'
 const PROVISIONAL_STRIPES = 'repeating-linear-gradient(45deg, #64748b 0px 4px, #475569 4px 8px)'
 
 const props = withDefaults(

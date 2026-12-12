@@ -29,6 +29,7 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { winRateClass } from '@/utils/win-rate-style'
 import type { CompetitionRank } from '@skol-arena/shared/types/index'
 import InfoTooltip from '@/components/InfoTooltip.vue'
 import LowSampleBadge from '@/components/stats/LowSampleBadge.vue'
@@ -74,11 +75,5 @@ function startsTiedGroup(index: number): boolean {
   const item = props.items[index]
   if (!item || item.tiedCount < 2) return false
   return props.items[index - 1]?.rank !== item.rank
-}
-
-function winRateClass(rate: number) {
-  if (rate >= 60) return 'text-match-win'
-  if (rate >= 40) return 'text-gold'
-  return 'text-match-loss'
 }
 </script>

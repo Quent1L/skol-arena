@@ -7,7 +7,7 @@ export const TIER_ICON = [
   'fa fa-gem',
   'fa fa-crown',
 ]
-export const TIER_TEXT_HEX = ['#94a3b8', '#60a5fa', '#fbbf24', '#f59e0b', '#a78bfa']
+export const TIER_TEXT_HEX = ['#94a3b8', '#5aa2ff', '#ffc42e', '#ff9420', '#ac8eff']
 export const TIER_TEXT_CLASS = [
   'text-muted',
   'text-mode-championship',
@@ -33,6 +33,14 @@ export const TIER_ICON_BG_CLASS = [
 export const TIER_ICON_TILE_CLASS = TIER_ICON_BG_CLASS.map(
   (bg, i) => `${bg} ${i === 0 ? 'text-highlighted' : TIER_TEXT_CLASS[i]}`,
 )
+/** Card that belongs to a tier: a tint of its container under an outline of its colour. */
+export const TIER_CARD_CLASS = [
+  'bg-surface-container-low border-outline-variant',
+  'bg-mode-championship-container/45 border-mode-championship/40',
+  'bg-gold-container/45 border-gold/40',
+  'bg-tertiary-container/45 border-tertiary/40',
+  'bg-mode-ranked-container/45 border-mode-ranked/40',
+]
 export const TIER_PROGRESS_BAR_CLASS = TIER_BAR_CLASS
 /** Hex twins of TIER_PROGRESS_BAR_CLASS, for bars painted inline. */
 export const TIER_BAR_HEX = TIER_TEXT_HEX

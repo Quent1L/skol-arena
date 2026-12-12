@@ -14,9 +14,17 @@
 
       <div class="h-2 bg-white/10 rounded-full overflow-hidden">
         <div
-          class="h-full rounded-full bg-primary-container transition duration-500"
+          class="flex h-full gap-px overflow-hidden rounded-full"
           :style="{ width: `${pct(item.count)}%` }"
-        />
+        >
+          <div
+            v-for="segment in segments(item)"
+            :key="segment.color"
+            :class="segment.color"
+            :style="{ flexGrow: segment.count }"
+            data-test="outcome-segment"
+          />
+        </div>
       </div>
 
       <template v-if="item.wins !== undefined">
@@ -65,6 +73,16 @@ const total = computed(() => props.items.reduce((s, i) => s + i.count, 0))
 function pct(count: number): number {
   if (total.value === 0) return 0
   return Math.round((count / total.value) * 100)
+}
+
+/** The record inside the bar when it is known, one plain fill otherwise. */
+function segments(item: Item): { color: string; count: number }[] {
+  if (item.wins === undefined) return [{ color: 'bg-primary-container', count: item.count }]
+  return [
+    { color: 'bg-match-win', count: item.wins },
+    { color: 'bg-slate-400', count: item.draws ?? 0 },
+    { color: 'bg-match-loss', count: item.losses ?? 0 },
+  ].filter((segment) => segment.count > 0)
 }
 
 function segPct(val: number, count: number): number {

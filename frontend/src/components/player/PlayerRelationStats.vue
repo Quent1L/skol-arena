@@ -66,7 +66,7 @@
         </RouterLink>
         <div class="text-right shrink-0">
           <div class="flex items-center justify-end gap-1.5">
-            <span class="text-xs text-match-win"
+            <span class="text-xs font-semibold" :class="winRateClass(p.winRate)"
               >{{ p.winRate }}{{ t('playerRelationStats.winRateSuffix') }}</span
             >
             <span
@@ -118,7 +118,7 @@
           <span class="truncate">{{ p.displayName }}</span>
         </RouterLink>
         <div class="text-right shrink-0">
-          <div class="text-xs text-match-loss">
+          <div class="text-xs font-semibold" :class="winRateClass(p.winRate)">
             {{ p.winRate }}{{ t('playerRelationStats.winRateSuffix') }}
           </div>
           <div class="text-[10px] text-muted">
@@ -136,6 +136,7 @@ import type { PlayerRelationStat } from '@skol-arena/shared/types/index'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import InfoTooltip from '@/components/InfoTooltip.vue'
 import { playerLink } from '@/utils/player-link'
+import { winRateClass } from '@/utils/win-rate-style'
 
 /** Mirrors MIN_WEIGHTED_RATE_MATCHES in backend/src/services/stats-ranking.ts */
 const MIN_RELATION_MATCHES = 3
