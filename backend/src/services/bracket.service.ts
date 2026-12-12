@@ -84,7 +84,7 @@ export class BracketService {
    * Generate or regenerate a bracket for a tournament
    */
   async generateBracket(tournamentId: string, input: GenerateBracketInput, userId: string) {
-    return await db.transaction(async (tx) => {
+    await db.transaction(async (tx) => {
       // 1. Validate generation is allowed
       await this.validateBracketGeneration(tournamentId, userId, input);
 
@@ -134,10 +134,11 @@ export class BracketService {
 
       // 8. Create rounds and matches
       await this.createRoundsAndMatches(config.id, tournamentId, rounds, tx);
-
-      // 9. Return complete bracket data
-      return await bracketRepository.getBracketDataByTournamentId(tournamentId);
     });
+
+    // Read after the commit: this query runs on another connection, which cannot see
+    // the new bracket before that.
+    return await this.getBracketData(tournamentId);
   }
 
   /**
@@ -721,6 +722,7 @@ export class BracketService {
 
     const tournament = await tournamentRepository.getById(tournamentId);
     const startDate = new Date(tournament!.startDate);
+    const endDate = new Date(tournament!.endDate);
 
     // Map "roundNumber:matchNumber" → matchId for the linking pass
     const matchIdMap = new Map<string, string>();
@@ -734,6 +736,7 @@ export class BracketService {
         createdRoundId: createdRounds[i].id,
         tournamentId,
         startDate,
+        endDate,
         matchIdMap,
         pendingLinks,
         pendingLoserLinks,
@@ -751,15 +754,17 @@ export class BracketService {
     createdRoundId: string;
     tournamentId: string;
     startDate: Date;
+    endDate: Date;
     matchIdMap: Map<string, string>;
     pendingLinks: WinnerLink[];
     pendingLoserLinks: LoserLink[];
     tx: DbTransaction;
   }): Promise<void> {
-    const { round, createdRoundId, tournamentId, startDate, matchIdMap, pendingLinks, pendingLoserLinks, tx } = params;
+    const { round, createdRoundId, tournamentId, startDate, endDate, matchIdMap, pendingLinks, pendingLoserLinks, tx } =
+      params;
 
     for (const matchData of round.matches) {
-      const matchId = await this.insertScheduledMatch(tournamentId, startDate, round.roundNumber, tx);
+      const matchId = await this.insertScheduledMatch(tournamentId, startDate, endDate, round.roundNumber, tx);
       matchIdMap.set(`${round.roundNumber}:${matchData.matchNumber}`, matchId);
 
       if (matchData.entryAId) {
@@ -813,6 +818,7 @@ export class BracketService {
   private async insertScheduledMatch(
     tournamentId: string,
     startDate: Date,
+    endDate: Date,
     roundNumber: number,
     tx: DbTransaction,
   ): Promise<string> {
@@ -821,7 +827,7 @@ export class BracketService {
 
     const [matchRecord] = await tx
       .insert(matches)
-      .values({ tournamentId, status: "scheduled", playedAt: matchDate })
+      .values({ tournamentId, status: "scheduled", playedAt: matchDate > endDate ? endDate : matchDate })
       .returning();
 
     return matchRecord.id;
