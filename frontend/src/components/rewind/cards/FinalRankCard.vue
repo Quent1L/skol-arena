@@ -5,12 +5,12 @@
 
       <div class="relative flex h-24 w-24 items-center justify-center">
         <div class="relative flex flex-col items-center">
-          <span class="text-xs uppercase tracking-widest text-gray-400">#</span>
-          <span class="text-5xl font-black tabular-nums text-amber-300">{{ rank }}</span>
+          <span class="text-xs uppercase tracking-widest text-muted">#</span>
+          <span class="text-5xl font-extrabold tabular-nums text-gold">{{ rank }}</span>
         </div>
       </div>
 
-      <p class="text-center text-sm text-gray-400">
+      <p class="text-center text-sm text-muted">
         {{ t('rewind.finalRank.outOf', { total: player.finalRank.totalPlayers }) }}
       </p>
 

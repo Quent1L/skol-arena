@@ -1,14 +1,14 @@
 <template>
   <RouterLink
     :to="{ path: `/players/${playerId}`, query, hash: `#${CAREER_ANCHOR}` }"
-    class="w-full flex items-center gap-2 rounded-xl p-3 bg-gray-800 hover:bg-gray-700 transition-colors text-sm font-bold text-gray-300"
+    class="w-full flex items-center gap-2 rounded-xl p-3 bg-surface-container-low border border-outline-variant hover:bg-surface-container transition-colors text-sm font-bold text-default"
     data-test="career-link"
   >
-    <i class="fa fa-clock-rotate-left text-gray-400" />
+    <i class="fa fa-clock-rotate-left text-muted" />
     <span>{{
       t(own ? 'playerRankedCareer.viewHistoryOwn' : 'playerRankedCareer.viewHistory')
     }}</span>
-    <i class="fa fa-chevron-right text-xs text-gray-400 ml-auto" />
+    <i class="fa fa-chevron-right text-xs text-muted ml-auto" />
   </RouterLink>
 </template>
 

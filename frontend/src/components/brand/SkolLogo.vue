@@ -218,11 +218,6 @@ onUnmounted(() => cancelAnimationFrame(raf))
 
 .skol-svg {
   overflow: visible;
-  transition: filter 0.3s ease;
-}
-
-.skol-logo:hover .skol-svg {
-  filter: drop-shadow(0 0 22px rgba(147, 68, 245, 0.4));
 }
 
 /* Every animated piece scales and rotates about its own centre. */

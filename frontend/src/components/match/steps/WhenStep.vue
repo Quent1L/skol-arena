@@ -10,8 +10,8 @@
         class="flex flex-col items-center justify-center gap-1 rounded-lg border-2 p-4 transition-colors enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
         :class="
           selectedQuick === card.key
-            ? 'border-primary bg-primary/10 text-primary'
-            : 'border-slate-200 dark:border-slate-700 enabled:hover:border-primary/50'
+            ? 'bg-primary/10 text-primary'
+            : 'border-outline-variant enabled:hover:border-primary/50'
         "
         :disabled="card.unavailable"
         @click="selectQuick(card.key)"

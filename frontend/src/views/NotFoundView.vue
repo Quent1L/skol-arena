@@ -46,9 +46,9 @@
                admin area earns an extra link. -->
           <div
             v-if="isAuthenticated && canManageTournaments"
-            class="pt-4 border-t border-gray-200 dark:border-gray-700"
+            class="pt-4 border-t border-outline-variant"
           >
-            <p class="text-sm text-gray-500 dark:text-gray-400 mb-3">
+            <p class="text-sm text-muted mb-3">
               {{ t('notFoundView.quickLinks') }}
             </p>
             <div class="flex flex-wrap gap-2 justify-center">
@@ -63,8 +63,8 @@
         </div>
 
         <!-- Message for logged-out users -->
-        <div v-if="!isAuthenticated" class="pt-6 border-t border-gray-200 dark:border-gray-700">
-          <p class="text-sm text-gray-500 dark:text-gray-400 mb-3">
+        <div v-if="!isAuthenticated" class="pt-6 border-t border-outline-variant">
+          <p class="text-sm text-muted mb-3">
             {{ t('notFoundView.notLoggedIn') }}
           </p>
           <div class="flex gap-2 justify-center">

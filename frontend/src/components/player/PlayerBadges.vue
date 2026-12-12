@@ -19,38 +19,33 @@
       <UPopover v-for="group in grouped" :key="group.ruleId">
         <button
           type="button"
-          class="relative flex flex-col items-center text-center p-3 rounded-xl bg-slate-100 dark:bg-slate-800 gap-2 cursor-pointer transition"
+          class="relative flex flex-col items-center text-center p-3 rounded-xl bg-surface-container-low border border-outline-variant gap-2 cursor-pointer transition"
         >
           <span
             v-if="group.awards.length > 1"
-            class="absolute top-1.5 right-1.5 min-w-5 px-1.5 py-0.5 rounded-full bg-purple-600 text-white text-[10px] font-bold leading-none flex items-center justify-center"
+            class="absolute top-1.5 right-1.5 min-w-5 px-1.5 py-0.5 rounded-full bg-primary-container text-white text-[10px] font-bold leading-none flex items-center justify-center"
           >
             ×{{ group.awards.length }}
           </span>
-          <i :class="group.icon || 'fa fa-medal'" class="text-3xl text-purple-600" />
+          <i :class="group.icon || 'fa fa-medal'" class="text-3xl text-primary" />
           <div class="font-semibold text-sm leading-tight">{{ group.label }}</div>
         </button>
 
         <template #content>
           <div class="flex flex-col gap-2 max-w-60 p-3">
             <div class="flex items-center gap-2">
-              <i :class="group.icon || 'fa fa-medal'" class="text-xl text-purple-600" />
+              <i :class="group.icon || 'fa fa-medal'" class="text-xl text-primary" />
               <div class="font-semibold text-sm">{{ group.label }}</div>
-              <span
-                v-if="group.awards.length > 1"
-                class="text-xs font-bold text-purple-600 dark:text-purple-400"
-              >
+              <span v-if="group.awards.length > 1" class="text-xs font-bold text-primary">
                 ×{{ group.awards.length }}
               </span>
             </div>
-            <div class="text-xs text-slate-500">{{ group.description }}</div>
-            <div
-              class="flex flex-col gap-1 text-xs text-purple-500 dark:text-purple-400 font-medium"
-            >
+            <div class="text-xs text-muted">{{ group.description }}</div>
+            <div class="flex flex-col gap-1 text-xs text-primary font-medium">
               <div v-for="award in group.awards" :key="award.id" class="flex items-center gap-1">
                 <i class="fa fa-calendar" />
                 <span>{{ award.seasonName ?? t('playerBadges.unknownSeason') }}</span>
-                <span class="text-slate-500">— {{ formatDate(award.awardedAt) }}</span>
+                <span class="text-muted">— {{ formatDate(award.awardedAt) }}</span>
               </div>
             </div>
           </div>

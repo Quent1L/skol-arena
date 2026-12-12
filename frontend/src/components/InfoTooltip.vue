@@ -4,7 +4,7 @@
   <UPopover mode="hover" enable-touch :content="{ side: 'top', sideOffset: 6 }">
     <button
       type="button"
-      class="text-gray-400 hover:text-gray-300 text-xs focus:outline-none cursor-help leading-none"
+      class="text-muted hover:text-default text-xs focus:outline-none cursor-help leading-none"
       :aria-label="html ? undefined : text"
     >
       <i class="fa fa-circle-question" />

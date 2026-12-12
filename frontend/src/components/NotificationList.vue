@@ -68,7 +68,7 @@ function enterDelay(index: number): string {
       <div
         v-for="i in 3"
         :key="`sk-${i}`"
-        class="notif-skeleton sk-shimmer bg-slate-200 dark:bg-slate-700"
+        class="notif-skeleton sk-shimmer bg-surface-container-high"
       ></div>
     </div>
 
@@ -76,7 +76,7 @@ function enterDelay(index: number): string {
       <div
         v-for="i in 2"
         :key="`sk-more-${i}`"
-        class="notif-skeleton sk-shimmer bg-slate-200 dark:bg-slate-700"
+        class="notif-skeleton sk-shimmer bg-surface-container-high"
       ></div>
     </div>
 

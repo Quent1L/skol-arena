@@ -60,7 +60,7 @@
         </div>
 
         <div v-else class="text-center py-4">
-          <i class="fa fa-check-circle text-green-500 text-5xl mb-4"></i>
+          <i class="fa fa-check-circle text-match-win text-5xl mb-4"></i>
           <h3 class="text-xl font-semibold mb-2">{{ t('resetPasswordView.successTitle') }}</h3>
           <p class="mb-6">
             {{ t('resetPasswordView.successMessage') }}

@@ -12,7 +12,7 @@
     <!-- Recalculation job in progress -->
     <div
       v-if="isRecalculating"
-      class="flex items-center justify-center gap-2 mb-3 text-sm text-orange-400"
+      class="flex items-center justify-center gap-2 mb-3 text-sm text-tertiary"
     >
       <i class="fa fa-sync fa-spin" />
       {{ t('rankedLeaderboard.recalculating') }}
@@ -21,14 +21,14 @@
     <!-- Plain refresh in progress (data already shown) -->
     <div
       v-else-if="isRefreshing"
-      class="flex items-center justify-center gap-2 mb-3 text-sm text-gray-400"
+      class="flex items-center justify-center gap-2 mb-3 text-sm text-muted"
     >
       <i class="fa fa-sync fa-spin" />
       {{ t('rankedLeaderboard.refreshing') }}
     </div>
 
     <!-- No tiers configured -->
-    <div v-if="!props.tiers.length" class="text-center py-12 text-gray-400">
+    <div v-if="!props.tiers.length" class="text-center py-12 text-muted">
       <i class="fa fa-trophy text-4xl mb-4 block opacity-30"></i>
       {{ t('rankedLeaderboard.noTiers') }}
     </div>
@@ -42,20 +42,19 @@
           :key="group.tier.id"
           layout="position"
           :transition="REORDER"
-          class="rounded-2xl overflow-hidden bg-gray-800/60"
+          class="rounded-2xl overflow-hidden bg-surface-container-low border border-outline-variant"
         >
           <!-- Tier header -->
-          <div class="flex items-center gap-3 px-4 py-3">
-            <div class="w-1 h-5 rounded-full shrink-0" :class="tierBarClass(group.tier)" />
+          <div class="flex items-center gap-2.5 bg-surface-container px-4 py-3">
             <i
               :class="tierIconClass(group.tier)"
               class="text-sm w-4 text-center shrink-0"
               :style="{ color: tierTextColor(group.tier) }"
             />
-            <span class="font-bold text-sm" :style="{ color: tierTextColor(group.tier) }">{{
+            <span class="font-headline font-bold text-base text-highlighted">{{
               tierName(group.tier)
             }}</span>
-            <span class="text-xs text-gray-400 ml-auto shrink-0">{{
+            <span class="font-mono text-xs text-muted ml-auto shrink-0">{{
               tierThreshold(group.tier)
             }}</span>
           </div>
@@ -72,15 +71,15 @@
             >
               <RouterLink
                 :to="player.player ? playerLink(player.player.id, props.tournamentId) : '#'"
-                class="flex items-center gap-3 px-4 py-2.5 border-t border-white/5 transition-colors"
+                class="flex items-center gap-3 px-4 py-2.5 border-t border-outline-variant transition-colors duration-[120ms]"
                 :class="
                   player.player?.id === props.currentUserId
-                    ? 'bg-primary-900/30 hover:bg-primary-800/40'
-                    : 'hover:bg-white/5'
+                    ? 'bg-mode-ranked-container'
+                    : 'hover:bg-surface-container'
                 "
               >
                 <!-- Global rank -->
-                <div class="w-5 text-center text-xs font-bold text-gray-400 shrink-0">
+                <div class="font-mono w-6 text-center text-sm font-semibold text-muted shrink-0">
                   {{ rankOf(player) }}
                 </div>
 
@@ -96,17 +95,19 @@
                 <!-- Name + recent matches + progress bar -->
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center gap-1.5 min-w-0">
-                    <span class="font-semibold text-sm truncate">{{
+                    <span class="font-semibold text-sm truncate text-highlighted">{{
                       player.player?.displayName ?? t('rankedLeaderboard.unknownPlayer')
                     }}</span>
                     <span
                       v-if="player.player?.id === props.currentUserId"
-                      class="text-[9px] font-bold text-primary-400 uppercase tracking-wide shrink-0"
+                      class="shrink-0 rounded-full bg-primary-container px-1.5 py-px text-[11px] font-semibold text-on-primary-container"
                       >{{ t('rankedLeaderboard.you') }}</span
                     >
                   </div>
                   <div class="flex items-center justify-between">
-                    <div class="flex text-[10px] w-full">{{ getPlayedMatchLabel(player) }}</div>
+                    <div class="flex text-[11px] text-muted w-full">
+                      {{ getPlayedMatchLabel(player) }}
+                    </div>
                     <div class="flex items-center justify-end w-full mt-1">
                       <RecentFormBadges
                         v-if="!isSeasonMode && player.recentResults?.length"
@@ -120,7 +121,7 @@
                   </div>
                   <div
                     v-if="!isTopTier(group.tier, props.tiers)"
-                    class="mt-1.5 h-1 rounded-full bg-gray-700/50 overflow-hidden"
+                    class="mt-1.5 h-1 rounded-full bg-surface-container-highest overflow-hidden"
                   >
                     <div
                       class="h-full rounded-full"
@@ -143,13 +144,18 @@
                 <!-- LP / MMR + streak. Streaks describe the player's state right now, so
                  they are meaningless next to a season-wide aggregate. -->
                 <div class="text-right shrink-0">
-                  <div class="font-black text-sm tabular-nums">{{ displayMmr(player) }}</div>
+                  <div class="font-mono text-base font-semibold tabular-nums text-highlighted">
+                    {{ displayMmr(player) }}
+                  </div>
                   <template v-if="!isSeasonMode">
-                    <div v-if="player.winStreak > 1" class="text-[10px] text-orange-400">
-                      🔥 {{ player.winStreak }}
+                    <div v-if="player.winStreak > 1" class="text-[11px] font-semibold text-gold">
+                      <i class="fa fa-fire" aria-hidden="true" /> {{ player.winStreak }}
                     </div>
-                    <div v-else-if="player.lossStreak > 1" class="text-[10px] text-blue-400">
-                      💀 {{ player.lossStreak }}
+                    <div
+                      v-else-if="player.lossStreak > 1"
+                      class="text-[11px] font-semibold text-muted"
+                    >
+                      <i class="fa fa-skull" aria-hidden="true" /> {{ player.lossStreak }}
                     </div>
                   </template>
                 </div>
@@ -293,7 +299,7 @@ function tierIconClass(tier: ClientRankTier): string {
 }
 
 function tierBarClass(tier: ClientRankTier): string {
-  return TIER_BAR[tierStyleIdx(tier)] ?? 'bg-gray-400'
+  return TIER_BAR[tierStyleIdx(tier)] ?? 'bg-slate-400'
 }
 
 function tierThreshold(tier: ClientRankTier): string {

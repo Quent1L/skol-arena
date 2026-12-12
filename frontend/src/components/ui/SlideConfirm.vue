@@ -66,7 +66,7 @@ const props = withDefaults(defineProps<SlideConfirmProps>(), {
   errorLabel: undefined,
   onConfirm: undefined,
   color: 'primary',
-  height: 48,
+  height: 44,
   holdMs: 1500,
   disabled: false,
 })
@@ -344,7 +344,8 @@ const rootStyle = computed(
   () =>
     ({
       height: `${props.height}px`,
-      '--sc-ink': `var(--ui-${props.color})`,
+      '--sc-ink':
+        props.color === 'primary' ? 'var(--color-primary-container)' : `var(--ui-${props.color})`,
       '--sc-on-ink': ON_COLOR[props.color],
       '--sc-radius': `${corner.value}px`,
       '--sc-pad': `${PAD}px`,
@@ -365,7 +366,7 @@ const rootStyle = computed(
   >
     <div
       ref="trackRef"
-      class="relative h-full w-full cursor-grab touch-none select-none rounded-[var(--sc-radius)] bg-slate-950/50 ring-1 ring-slate-700/60 ring-inset [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] group-data-[held]:cursor-grabbing group-data-[phase=done]:cursor-default group-data-[phase=pending]:cursor-default"
+      class="relative h-full w-full cursor-grab touch-none select-none rounded-[var(--sc-radius)] bg-background ring-1 ring-outline-variant ring-inset [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] group-data-[held]:cursor-grabbing group-data-[phase=done]:cursor-default group-data-[phase=pending]:cursor-default"
       @pointerdown="down"
     >
       <span

@@ -8,7 +8,7 @@
     <template #body>
       <div class="flex flex-col items-center gap-4">
         <div
-          class="relative max-w-full overflow-hidden rounded-lg bg-slate-900 touch-none select-none cursor-grab active:cursor-grabbing"
+          class="relative max-w-full overflow-hidden rounded-lg bg-background touch-none select-none cursor-grab active:cursor-grabbing"
           :style="{ width: `${VIEW}px`, height: `${VIEW}px` }"
           data-testid="avatar-crop-viewport"
           @pointerdown="onPointerDown"
@@ -26,7 +26,7 @@
         </div>
 
         <div class="flex w-full items-center gap-3">
-          <i class="fa fa-image text-xs text-gray-400" />
+          <i class="fa fa-image text-xs text-muted" />
           <USlider
             :model-value="zoom"
             :min="1"
@@ -36,7 +36,7 @@
             :aria-label="t('avatarCropDialog.zoom')"
             @update:model-value="setZoom($event ?? 1)"
           />
-          <i class="fa fa-image text-gray-400" />
+          <i class="fa fa-image text-muted" />
         </div>
         <small class="text-muted text-center">{{ t('avatarCropDialog.hint') }}</small>
       </div>

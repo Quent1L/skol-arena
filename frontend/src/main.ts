@@ -11,12 +11,15 @@ import '@/assets/css/iconify-icons.css'
 // unicode-range. A glyph outside Latin falls back to the system font.
 // Backs the --font-headline / --font-body tokens declared in tailwind-related.css.
 // Without these the `font-headline` utility silently falls back to system sans.
-import '@fontsource/space-grotesk/latin-500.css'
-import '@fontsource/space-grotesk/latin-700.css'
-import '@fontsource/manrope/latin-400.css'
-import '@fontsource/manrope/latin-500.css'
-import '@fontsource/manrope/latin-600.css'
-import '@fontsource/manrope/latin-700.css'
+import '@fontsource/mulish/latin-600.css'
+import '@fontsource/mulish/latin-700.css'
+import '@fontsource/mulish/latin-800.css'
+import '@fontsource/instrument-sans/latin-400.css'
+import '@fontsource/instrument-sans/latin-500.css'
+import '@fontsource/instrument-sans/latin-600.css'
+import '@fontsource/instrument-sans/latin-700.css'
+import '@fontsource/source-code-pro/latin-500.css'
+import '@fontsource/source-code-pro/latin-600.css'
 
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'

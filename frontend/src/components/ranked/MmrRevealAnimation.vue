@@ -4,11 +4,8 @@
       class="reveal-backdrop fixed inset-0 z-[500] flex items-center justify-center px-4"
       :class="{ 'is-counting': phase !== 'entry' }"
     >
-      <!-- Tier-tinted halo, so the card sits in the colour of the rank at stake -->
-      <div class="halo" :style="{ '--halo-color': haloHex }" />
-
       <div
-        class="reveal-card relative w-full max-w-sm rounded-3xl bg-gray-900 text-white shadow-2xl overflow-hidden"
+        class="reveal-card relative w-full max-w-sm rounded-2xl border border-outline-variant bg-surface text-white overflow-hidden"
         :class="{ 'is-demoted': rankRevealed && rankDirection === 'down' }"
         role="dialog"
         aria-modal="true"
@@ -17,7 +14,7 @@
         <div class="relative flex flex-col items-center gap-2 py-6 px-6 min-h-32">
           <div
             v-if="reasonLabel"
-            class="text-xs font-semibold uppercase tracking-widest px-3 py-1 rounded-full bg-gray-800 text-gray-400"
+            class="text-xs font-semibold uppercase tracking-widest px-3 py-1 rounded-full bg-surface-container-low text-muted"
           >
             {{ reasonLabel }}
           </div>
@@ -31,26 +28,22 @@
                 '--sx': `${spark.x}px`,
                 '--sy': `${spark.y}px`,
                 '--sd': `${spark.delay}ms`,
-                background: haloHex,
+                background: tierHex,
               }"
             />
           </div>
 
           <Transition name="badge-swap" mode="out-in">
             <div :key="badgeIndex" class="relative flex flex-col items-center gap-2">
-              <i
-                :class="[badgeIconClass, rankRevealed ? 'tier-icon-glow' : '']"
-                class="text-6xl"
-                :style="{ color: haloHex, '--glow-color': haloHex }"
-              />
-              <div class="text-3xl font-black" :class="tierNameClass">{{ badgeTierName }}</div>
+              <i :class="badgeIconClass" class="text-6xl" :style="{ color: tierHex }" />
+              <div class="text-3xl font-extrabold" :class="tierNameClass">{{ badgeTierName }}</div>
             </div>
           </Transition>
 
           <Transition name="rank-up-text">
             <div
               v-if="rankRevealed"
-              class="font-black text-base uppercase tracking-widest"
+              class="font-extrabold text-base uppercase tracking-widest"
               :class="rankChangeTextClass"
             >
               {{ rankChangeText }}
@@ -60,18 +53,18 @@
 
         <!-- MMR counter -->
         <div class="flex items-center justify-center gap-3 px-6 pb-3">
-          <span class="text-gray-400 text-xl font-mono">{{ event.mmrBefore }}</span>
-          <span class="text-gray-400">→</span>
+          <span class="text-muted text-xl font-mono">{{ event.mmrBefore }}</span>
+          <span class="text-muted">→</span>
           <span
             data-testid="mmr-counter"
-            class="text-3xl font-black font-mono transition-colors duration-500"
+            class="text-3xl font-extrabold font-mono transition-colors duration-500"
             :class="mmrCounterClass"
             >{{ displayMmr }}</span
           >
           <span
             v-if="pending"
             data-testid="mmr-delta-pending"
-            class="delta-wait text-2xl font-black text-gray-600"
+            class="delta-wait text-2xl font-extrabold text-muted"
             aria-hidden="true"
             >±</span
           >
@@ -79,8 +72,8 @@
             <span
               v-if="phase !== 'entry' && !isProvisional"
               data-testid="mmr-delta"
-              class="text-2xl font-black tabular-nums"
-              :class="event.mmrDelta >= 0 ? 'text-emerald-400' : 'text-red-400'"
+              class="text-2xl font-extrabold tabular-nums"
+              :class="event.mmrDelta >= 0 ? 'text-match-win' : 'text-match-loss'"
             >
               {{ displayDelta >= 0 ? '+' : '' }}{{ displayDelta }}
             </span>
@@ -137,7 +130,7 @@
               v-if="phase === 'done'"
               ref="continueButton"
               type="button"
-              class="w-full py-3 rounded-xl font-semibold text-sm bg-gray-700 hover:bg-gray-600 transition-colors"
+              class="w-full py-3 rounded-xl font-semibold text-sm bg-surface-container-high hover:bg-surface-container-highest transition-colors"
               @click="emit('close')"
             >
               {{ t('mmrRevealAnimation.continue') }}
@@ -244,7 +237,7 @@ const reasonLabel = computed(() => {
 
 const badgeTier = computed(() => segments.value[badgeIndex.value]?.tier ?? null)
 const badgeIconClass = computed(() => getTierIconClass(badgeTier.value))
-const haloHex = computed(() => getTierTextHex(badgeTier.value))
+const tierHex = computed(() => getTierTextHex(badgeTier.value))
 
 const badgeTierName = computed(() => {
   // The event's own tier names are a snapshot in the language of the match: they
@@ -262,27 +255,27 @@ const rankChangeText = computed(() =>
 )
 
 const rankChangeTextClass = computed(() =>
-  rankDirection.value === 'up' ? 'text-amber-400' : 'text-red-400',
+  rankDirection.value === 'up' ? 'text-gold' : 'text-match-loss',
 )
 
 const mmrCounterClass = computed(() => {
-  if (isProvisional.value) return 'text-gray-300'
+  if (isProvisional.value) return 'text-default'
   if (phase.value === 'counting')
-    return props.event.mmrDelta >= 0 ? 'text-emerald-400' : 'text-red-400'
+    return props.event.mmrDelta >= 0 ? 'text-match-win' : 'text-match-loss'
   return 'text-white'
 })
 
 const tierNameClass = computed(() => {
-  if (isProvisional.value) return 'text-gray-400'
-  if (rankRevealed.value) return rankDirection.value === 'up' ? 'text-amber-400' : 'text-red-300'
+  if (isProvisional.value) return 'text-muted'
+  if (rankRevealed.value) return rankDirection.value === 'up' ? 'text-gold' : 'text-match-loss'
   return 'text-white'
 })
 
 const encouragementClass = computed(() => {
-  if (isProvisional.value) return 'text-gray-400'
-  if (props.event.mmrDelta > 0) return 'text-emerald-400'
-  if (props.event.mmrDelta < 0) return 'text-red-400'
-  return 'text-gray-400'
+  if (isProvisional.value) return 'text-muted'
+  if (props.event.mmrDelta > 0) return 'text-match-win'
+  if (props.event.mmrDelta < 0) return 'text-match-loss'
+  return 'text-muted'
 })
 
 // The counter is re-targeted per segment so the number and the bar always agree,
@@ -333,23 +326,11 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
 <style scoped>
 .reveal-backdrop {
-  background: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0.94));
+  background: rgb(0 0 0 / 0.86);
   transition: background 1.2s ease-out;
 }
 .reveal-backdrop.is-counting {
-  background: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.86), rgba(0, 0, 0, 0.985));
-}
-
-.halo {
-  position: absolute;
-  width: min(30rem, 90vw);
-  aspect-ratio: 1;
-  border-radius: 9999px;
-  background: radial-gradient(circle, var(--halo-color, #fff) 0%, transparent 62%);
-  opacity: 0.16;
-  filter: blur(28px);
-  pointer-events: none;
-  animation: halo-breathe 4.5s ease-in-out infinite;
+  background: rgb(0 0 0 / 0.94);
 }
 
 .reveal-card {
@@ -432,10 +413,6 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   }
 }
 
-.tier-icon-glow {
-  animation: icon-glow 1.4s ease-in-out infinite;
-}
-
 @keyframes card-in {
   0% {
     opacity: 0;
@@ -466,18 +443,6 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   }
 }
 
-@keyframes halo-breathe {
-  0%,
-  100% {
-    opacity: 0.13;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.26;
-    transform: scale(1.08);
-  }
-}
-
 @keyframes spark-out {
   0% {
     opacity: 1;
@@ -493,11 +458,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   0% {
     transform: scale(0);
     opacity: 0;
-    filter: brightness(3);
   }
   55% {
     transform: scale(1.32);
-    filter: brightness(1.6);
   }
   80% {
     transform: scale(0.92);
@@ -505,7 +468,6 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   100% {
     transform: scale(1);
     opacity: 1;
-    filter: brightness(1);
   }
 }
 
@@ -516,21 +478,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   }
 }
 
-@keyframes icon-glow {
-  0%,
-  100% {
-    filter: drop-shadow(0 0 6px var(--glow-color, #fff));
-    transform: scale(1);
-  }
-  50% {
-    filter: drop-shadow(0 0 22px var(--glow-color, #fff));
-    transform: scale(1.12);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .sparks,
-  .halo {
+  .sparks {
     display: none;
   }
 }

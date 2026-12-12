@@ -3,11 +3,11 @@
     v-if="config?.challengeEnabled"
     id="challenge-rules"
     ref="cardRef"
-    class="scroll-mt-20 rounded-xl border border-gray-200 bg-white p-4 sm:p-6 dark:border-gray-800 dark:bg-gray-800"
+    class="scroll-mt-20 rounded-xl border p-4 sm:p-6 border-outline-variant bg-surface-container-low"
     data-test="challenge-rules"
   >
-    <div class="mb-4 flex items-center gap-2 font-semibold text-gray-900 dark:text-white">
-      <i class="fa-solid fa-khanda text-orange-400" aria-hidden="true" />
+    <div class="mb-4 flex items-center gap-2 font-semibold text-white">
+      <i class="fa-solid fa-khanda text-tertiary" aria-hidden="true" />
       {{ t('challengeRulesCard.title') }}
     </div>
 

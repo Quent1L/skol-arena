@@ -191,6 +191,32 @@ describe('StandingsTable', () => {
     )
   })
 
+  it('phone rows: every tiebreaker is readable without opening anything', async () => {
+    standings.value = [
+      makeStandingRow({
+        id: 'p1',
+        matchesPlayed: 5,
+        winLossRatio: 4,
+        buchholzScore: 33,
+        victoryQuality: 9,
+        winRate: 0.8,
+      }),
+      makeStandingRow({ id: 'p2', matchesPlayed: 0 }),
+    ]
+    const lines = (await mountTable({ allowDraw: true })).findAll(
+      '[data-testid="standings-tiebreakers"]',
+    )
+    expect(lines).toHaveLength(1)
+    expect(lines[0].text().replace(/\s+/g, ' ')).toBe(
+      'standingsTable.columnWinLossRatio 4.00 · standingsTable.columnBuchholz 33 · standingsTable.columnVictoryQuality +9 · 80%',
+    )
+
+    const noDraw = await mountTable({ allowDraw: false })
+    expect(noDraw.find('[data-testid="standings-tiebreakers"]').text()).not.toContain(
+      'standingsTable.columnWinLossRatio',
+    )
+  })
+
   it('empty standings: dedicated message', async () => {
     standings.value = []
     const wrapper = await mountTable()

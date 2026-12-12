@@ -39,7 +39,7 @@
       <UIcon name="i-lucide-loader-circle" class="size-10 animate-spin text-muted" />
     </div>
 
-    <div v-else-if="!teams.length" class="text-center py-8 text-gray-500 dark:text-gray-400">
+    <div v-else-if="!teams.length" class="text-center py-8 text-muted">
       {{ t('teamManagementPanel.noTeams') }}
     </div>
 
@@ -48,11 +48,11 @@
         <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2 mb-2">
-              <span class="font-semibold text-gray-900 dark:text-gray-100">{{ team.name }}</span>
-              <UBadge :label="team.members.length" color="info" size="sm" />
+              <span class="font-semibold text-highlighted">{{ team.name }}</span>
+              <UBadge :label="team.members.length" color="neutral" variant="soft" size="md" />
               <i
                 v-if="team.hasMatch"
-                class="fa fa-lock text-xs text-gray-400"
+                class="fa fa-lock text-xs text-muted"
                 :title="t('teamManagementPanel.teamLockedTitle')"
               />
             </div>
@@ -64,7 +64,7 @@
                 color="neutral"
                 variant="soft"
               />
-              <span v-if="!team.members.length" class="text-xs text-gray-400 italic">{{
+              <span v-if="!team.members.length" class="text-xs text-muted italic">{{
                 t('teamManagementPanel.noMembers')
               }}</span>
             </div>
@@ -120,7 +120,7 @@
     >
       <template #body>
         <div class="flex flex-col gap-4">
-          <span class="text-sm text-gray-500 dark:text-gray-400">
+          <span class="text-sm text-muted">
             {{ t('teamManagementPanel.addPlayerDescription') }}
             <strong>{{ targetTeam?.name }}</strong>.
           </span>

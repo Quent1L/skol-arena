@@ -1,21 +1,21 @@
 <template>
   <RewindCardShell
     :eyebrow="t('rewind.peak.eyebrow')"
-    eyebrow-class="bg-purple-500/20 text-purple-300"
+    eyebrow-class="bg-mode-ranked-container text-primary"
     :title="t('rewind.peak.title')"
   >
     <div class="flex flex-col items-center gap-2">
       <div class="relative flex h-20 w-20 items-center justify-center">
-        <i class="fa fa-mountain relative text-4xl text-purple-300" />
+        <i class="fa fa-mountain relative text-4xl text-primary" />
       </div>
 
-      <span class="text-4xl font-black tabular-nums text-purple-300">{{ peak }}</span>
-      <span class="text-xs uppercase tracking-widest text-gray-400">MMR</span>
+      <span class="text-4xl font-extrabold tabular-nums text-primary">{{ peak }}</span>
+      <span class="text-xs uppercase tracking-widest text-muted">MMR</span>
 
       <!-- The tier the peak sat in — not always the one the season ended on. -->
       <RewindTierBadge v-if="player.peak?.tier" :tier="player.peak.tier" />
 
-      <p v-if="player.peak?.playedAt" class="text-sm text-gray-400">
+      <p v-if="player.peak?.playedAt" class="text-sm text-muted">
         {{ t('rewind.peak.reachedOn', { date: formattedDate }) }}
       </p>
     </div>

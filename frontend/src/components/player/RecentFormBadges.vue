@@ -7,10 +7,10 @@
         class="w-4 h-4 rounded text-[9px] font-bold flex items-center justify-center shrink-0"
         :class="
           r === 'V'
-            ? 'bg-match-win/20 text-match-win'
+            ? 'bg-success-container text-on-success-container'
             : r === 'D'
-              ? 'bg-match-loss/20 text-match-loss'
-              : 'bg-gray-500/20 text-gray-300'
+              ? 'bg-error-container text-on-error-container'
+              : 'bg-surface-container-highest text-default'
         "
       >
         {{ letter(r) }}

@@ -3,35 +3,37 @@
        award pushed the rest of the card below the fold on a phone. -->
   <div
     class="relative flex items-center gap-3 overflow-hidden rounded-3xl px-4 py-3"
-    :class="isMine ? 'bg-amber-500/15 ring-1 ring-amber-400/50' : 'bg-white/5'"
+    :class="
+      isMine
+        ? 'bg-mode-ranked-container ring-1 ring-mode-ranked/60 ring-inset'
+        : 'bg-surface-container-low ring-1 ring-outline-variant ring-inset'
+    "
   >
-    <div v-if="isMine" class="absolute inset-0 animate-pulse bg-amber-400/5" />
-
     <i :class="icon" class="relative shrink-0 text-3xl" :style="{ color: accent }" />
 
     <div class="relative min-w-0 flex-1">
       <div class="flex items-center gap-2">
-        <span class="truncate text-xs font-semibold uppercase tracking-widest text-gray-300">
+        <span class="truncate text-xs font-semibold uppercase tracking-widest text-default">
           {{ label }}
         </span>
         <span
           v-if="isMine"
-          class="shrink-0 rounded-full bg-amber-400/20 px-2 py-0.5 text-xs font-bold text-amber-300"
+          class="shrink-0 rounded-full bg-gold-container px-2 py-0.5 text-xs font-bold text-gold"
         >
           {{ t('rewind.awards.yours') }}
         </span>
       </div>
       <div class="truncate text-lg font-bold leading-tight">{{ playerName }}</div>
-      <div v-if="detail" class="truncate text-xs text-gray-400">{{ detail }}</div>
+      <div v-if="detail" class="truncate text-xs text-muted">{{ detail }}</div>
     </div>
 
     <!-- The unit sits under the figure instead of extending it: "+342 MMR" on a
          single line ate the width the player's name needed. -->
     <div class="relative shrink-0 text-right">
-      <div class="text-3xl font-black leading-none tabular-nums" :style="{ color: accent }">
+      <div class="text-3xl font-extrabold leading-none tabular-nums" :style="{ color: accent }">
         {{ prefix }}{{ counted }}
       </div>
-      <div v-if="unit" class="text-xs uppercase tracking-widest text-gray-400">{{ unit }}</div>
+      <div v-if="unit" class="text-xs uppercase tracking-widest text-muted">{{ unit }}</div>
     </div>
   </div>
 </template>

@@ -1,9 +1,9 @@
 <template>
   <UModal v-model:open="visible" fullscreen :title="title" :ui="{ content: 'divide-y-0' }">
     <template #content>
-      <div class="flex flex-col h-full bg-white dark:bg-gray-900">
+      <div class="flex flex-col h-full bg-background">
         <!-- Header -->
-        <div class="flex items-center justify-between p-4 border-b dark:border-gray-700">
+        <div class="flex items-center justify-between p-4 border-b border-outline-variant">
           <h3 class="text-lg font-semibold">{{ title }}</h3>
           <UButton
             icon="i-fa7-solid:xmark"
@@ -16,7 +16,7 @@
         </div>
 
         <!-- Search -->
-        <div class="p-4 border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
+        <div class="p-4 border-b border-outline-variant bg-surface-container-low">
           <UInput
             v-model="searchQuery"
             :placeholder="searchPlaceholder ?? t('playerPickerDialog.searchPlaceholder')"
@@ -42,7 +42,7 @@
           <div v-if="searching" class="flex justify-center p-8">
             <UIcon name="i-lucide-loader-circle" class="size-8 animate-spin text-muted" />
           </div>
-          <div v-else-if="displayedPlayers.length === 0" class="text-center p-8 text-gray-400">
+          <div v-else-if="displayedPlayers.length === 0" class="text-center p-8 text-muted">
             {{ emptyText ?? t('playerPickerDialog.noResults') }}
           </div>
           <div
@@ -50,10 +50,11 @@
             :key="player.id"
             class="flex items-center p-3 mb-2 rounded-lg transition-colors"
             :class="{
-              'bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800':
+              ' bg-mode-championship-container border border-mode-championship/40 border-mode-championship/40':
                 !single && isSelected(player.id),
               'opacity-50 cursor-not-allowed': reasonOf(player),
-              'cursor-pointer active:bg-gray-100 dark:active:bg-gray-800': !reasonOf(player),
+              'cursor-pointer active:bg-surface-container-high active:bg-surface-container-low':
+                !reasonOf(player),
             }"
             :aria-disabled="!!reasonOf(player)"
             :data-test="reasonOf(player) ? 'picker-player-disabled' : 'picker-player'"
@@ -64,7 +65,7 @@
               :player-id="player.id"
               shape="square"
               class="mr-3"
-              :class="{ 'ring-2 ring-blue-500': !single && isSelected(player.id) }"
+              :class="{ 'ring-2 ring-mode-championship': !single && isSelected(player.id) }"
             />
             <div class="flex-1 min-w-0">
               <div class="font-medium">{{ player.displayName }}</div>
@@ -75,17 +76,17 @@
                 {{ player.subtitle }}
               </div>
             </div>
-            <div v-if="!single && isSelected(player.id)" class="text-blue-600 dark:text-blue-400">
+            <div v-if="!single && isSelected(player.id)" class="text-mode-championship">
               <i class="fas fa-check-circle text-xl" />
             </div>
-            <div v-else-if="!single && !reasonOf(player)" class="text-gray-300 dark:text-gray-600">
+            <div v-else-if="!single && !reasonOf(player)" class="text-muted">
               <i class="far fa-circle text-xl" />
             </div>
           </div>
         </div>
 
         <!-- Footer (multi-select only) -->
-        <div v-if="!single" class="p-4 border-t dark:border-gray-700 bg-white dark:bg-gray-900">
+        <div v-if="!single" class="p-4 border-t border-outline-variant bg-background">
           <UButton :label="t('playerPickerDialog.done')" size="xl" block @click="close" />
         </div>
       </div>

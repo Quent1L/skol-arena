@@ -1,11 +1,13 @@
 <template>
-  <div class="flex flex-col items-center gap-0.5 rounded-2xl bg-white/5 px-3 py-3">
+  <div
+    class="flex flex-col items-center gap-0.5 rounded-2xl bg-surface-container-low ring-1 ring-outline-variant ring-inset px-3 py-3"
+  >
     <i v-if="icon" :class="[icon, valueClass]" class="text-base" />
-    <span class="text-3xl font-black tabular-nums leading-tight" :class="valueClass">
+    <span class="text-3xl font-extrabold tabular-nums leading-tight" :class="valueClass">
       {{ prefix }}{{ display }}{{ suffix }}
     </span>
     <span
-      class="text-balance text-center text-xs uppercase leading-tight tracking-wide text-gray-300"
+      class="text-balance text-center text-xs uppercase leading-tight tracking-wide text-default"
     >
       {{ label }}
     </span>

@@ -2,7 +2,7 @@
   <div class="w-full space-y-2">
     <div v-for="(counter, index) in counters" :key="index" data-test="counter">
       <UProgress :model-value="percent(counter)" size="sm" />
-      <div class="mt-1 text-xs tabular-nums text-slate-500">
+      <div class="mt-1 text-xs tabular-nums text-muted">
         {{ t('badgeProgress.count', { current: counter.current, target: counter.target }) }}
         <template v-if="counter.window === 'discipline'">
           · {{ t('badgeProgress.allSeasons') }}</template

@@ -1,8 +1,6 @@
 <template>
-  <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800 p-6">
-    <h2
-      class="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-white mb-4 min-w-0"
-    >
+  <div class="bg-surface-container-low rounded-xl border border-outline-variant p-6">
+    <h2 class="flex items-center gap-2 text-base font-semibold text-white mb-4 min-w-0">
       <i :class="[icon, iconClass]" />
       <span class="truncate">{{ title }}</span>
       <LowSampleBadge v-if="isLowSample" />
@@ -79,8 +77,8 @@ function startsTiedGroup(index: number): boolean {
 }
 
 function winRateClass(rate: number) {
-  if (rate >= 60) return 'text-green-600 dark:text-green-400'
-  if (rate >= 40) return 'text-amber-600 dark:text-amber-400'
-  return 'text-red-500 dark:text-red-400'
+  if (rate >= 60) return 'text-match-win'
+  if (rate >= 40) return 'text-gold'
+  return 'text-match-loss'
 }
 </script>

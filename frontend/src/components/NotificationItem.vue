@@ -49,7 +49,7 @@
                 color="neutral"
                 variant="ghost"
                 size="xs"
-                class="notif-close rounded-full text-gray-400 hover:text-red-500 dark:hover:text-red-400 transition-colors"
+                class="notif-close rounded-full text-muted hover:text-match-loss transition-colors"
                 :title="t('notificationItem.deleteTitle')"
                 :aria-label="t('notificationItem.deleteTitle')"
                 @click="handleDelete"
@@ -62,7 +62,7 @@
             style="font-family: inherit"
             >{{ message }}</pre>
 
-          <span v-if="blocking" class="notif-action-chip text-amber-700 dark:text-amber-300">
+          <span v-if="blocking" class="notif-action-chip text-gold">
             <i class="fas fa-hourglass-half text-[10px]" aria-hidden="true"></i>
             {{ t('notificationItem.actionLabel') }}
           </span>
@@ -117,22 +117,22 @@ const canSwipe = computed(() => !blocking.value && !reducedMotion)
 
 /** Type families: what the notification is about decides its icon and accent. */
 const TYPE_STYLES: Record<string, { icon: string; accent: string }> = {
-  MATCH_CREATED: { icon: 'fa-user-plus', accent: 'var(--ui-color-primary-400)' },
-  MATCH_SCHEDULED: { icon: 'fa-calendar-day', accent: 'var(--ui-color-primary-400)' },
-  MATCH_VALIDATION: { icon: 'fa-clipboard-check', accent: 'var(--color-amber-400)' },
-  MATCH_SCORE_PROPOSAL: { icon: 'fa-pen-to-square', accent: 'var(--color-amber-400)' },
-  MATCH_POST_DISPUTE: { icon: 'fa-flag', accent: 'var(--color-red-400)' },
-  MATCH_DISPUTE_ESCALATED: { icon: 'fa-gavel', accent: 'var(--color-red-400)' },
-  MATCH_MESSAGE: { icon: 'fa-comment-dots', accent: 'var(--color-sky-400)' },
-  MATCH_RESULT_CORRECTED: { icon: 'fa-pen-to-square', accent: 'var(--color-sky-400)' },
-  BADGE_AWARDED: { icon: 'fa-medal', accent: 'var(--color-yellow-400)' },
+  MATCH_CREATED: { icon: 'fa-user-plus', accent: 'var(--ui-primary)' },
+  MATCH_SCHEDULED: { icon: 'fa-calendar-day', accent: 'var(--ui-primary)' },
+  MATCH_VALIDATION: { icon: 'fa-clipboard-check', accent: 'var(--color-gold)' },
+  MATCH_SCORE_PROPOSAL: { icon: 'fa-pen-to-square', accent: 'var(--color-gold)' },
+  MATCH_POST_DISPUTE: { icon: 'fa-flag', accent: 'var(--color-match-loss)' },
+  MATCH_DISPUTE_ESCALATED: { icon: 'fa-gavel', accent: 'var(--color-match-loss)' },
+  MATCH_MESSAGE: { icon: 'fa-comment-dots', accent: 'var(--color-mode-championship)' },
+  MATCH_RESULT_CORRECTED: { icon: 'fa-pen-to-square', accent: 'var(--color-mode-championship)' },
+  BADGE_AWARDED: { icon: 'fa-medal', accent: 'var(--color-gold)' },
   BADGE_REVOKED: { icon: 'fa-medal', accent: 'var(--ui-color-neutral-400)' },
-  ANNOUNCEMENT: { icon: 'fa-bullhorn', accent: 'var(--color-fuchsia-400)' },
-  FAIR_PLAY_ALERT: { icon: 'fa-handshake-slash', accent: 'var(--color-amber-400)' },
-  CHALLENGE_RECEIVED: { icon: 'fa-khanda', accent: 'var(--color-orange-400)' },
-  CHALLENGE_UPDATED: { icon: 'fa-khanda', accent: 'var(--color-sky-400)' },
+  ANNOUNCEMENT: { icon: 'fa-bullhorn', accent: 'var(--ui-primary)' },
+  FAIR_PLAY_ALERT: { icon: 'fa-handshake-slash', accent: 'var(--color-gold)' },
+  CHALLENGE_RECEIVED: { icon: 'fa-khanda', accent: 'var(--color-tertiary)' },
+  CHALLENGE_UPDATED: { icon: 'fa-khanda', accent: 'var(--color-mode-championship)' },
 }
-const FALLBACK_STYLE = { icon: 'fa-bell', accent: 'var(--ui-color-primary-400)' }
+const FALLBACK_STYLE = { icon: 'fa-bell', accent: 'var(--ui-primary)' }
 
 const typeStyle = computed(() => TYPE_STYLES[props.notif.type] ?? FALLBACK_STYLE)
 const icon = computed(() => typeStyle.value.icon)
@@ -260,31 +260,25 @@ async function handleDelete(event: Event) {
 
 const cardClasses = computed(() => [
   // Same surface as the app's cards: the border matches the background until hovered.
-  'notif-card relative p-3 rounded-xl border border-gray-800 hover:border-gray-700 cursor-pointer select-none',
-  props.notif.isRead ? 'bg-gray-800/80' : 'bg-gray-800',
+  'notif-card relative p-3 rounded-xl border border-outline-variant hover:bg-surface-container cursor-pointer select-none',
+  'bg-surface-container-low',
   blocking.value ? 'notif-card--blocking' : '',
 ])
 </script>
 
 <style scoped>
 .notif-card {
-  transition:
-    box-shadow 0.2s ease,
-    border-color 0.2s ease;
+  transition: background-color 0.12s ease-out;
   will-change: transform;
-}
-
-.notif-card:hover {
-  box-shadow: 0 10px 24px -14px rgb(0 0 0 / 0.6);
 }
 
 /* A notification waiting on the player keeps its accent around the whole card. */
 .notif-card--blocking {
-  border-color: color-mix(in srgb, var(--color-amber-400) 45%, transparent);
+  border-color: color-mix(in srgb, var(--color-gold) 45%, transparent);
 }
 
 .notif-card--blocking:hover {
-  border-color: color-mix(in srgb, var(--color-amber-400) 70%, transparent);
+  border-color: color-mix(in srgb, var(--color-gold) 70%, transparent);
 }
 
 .notif-card:focus-visible {
@@ -321,7 +315,7 @@ const cardClasses = computed(() => [
   border-radius: 999px;
   font-size: 0.6875rem;
   font-weight: 600;
-  background: color-mix(in srgb, var(--color-amber-400) 18%, transparent);
+  background: color-mix(in srgb, var(--color-gold) 18%, transparent);
 }
 
 .notif-close {

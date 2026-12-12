@@ -34,18 +34,18 @@ const STATUS_TONE: Record<string, MatchStatusTone> = {
 const DOT_CLASS: Record<MatchStatusTone, string> = {
   win: 'bg-match-win/80',
   loss: 'bg-match-loss animate-pulse',
-  pending: 'bg-yellow-400 animate-pulse',
-  reported: 'bg-orange-400',
-  scheduled: 'bg-blue-200',
+  pending: 'bg-gold animate-pulse',
+  reported: 'bg-tertiary',
+  scheduled: 'bg-mode-championship',
   neutral: 'bg-slate-500',
 }
 
 const TEXT_CLASS: Record<MatchStatusTone, string> = {
   win: 'text-match-win/80',
   loss: 'text-match-loss',
-  pending: 'text-yellow-400',
-  reported: 'text-orange-400',
-  scheduled: 'text-blue-200',
+  pending: 'text-gold',
+  reported: 'text-tertiary',
+  scheduled: 'text-mode-championship',
   neutral: 'text-muted',
 }
 
@@ -53,10 +53,10 @@ const TEXT_CLASS: Record<MatchStatusTone, string> = {
 const SURFACE_CLASS: Record<MatchStatusTone, string> = {
   win: 'border-match-win/20',
   loss: 'border-match-loss/30',
-  pending: 'border-yellow-400/25',
-  reported: 'border-orange-400/25',
-  scheduled: 'border-blue-300/20',
-  neutral: 'border-slate-700/40',
+  pending: 'border-gold/40',
+  reported: 'border-tertiary/40',
+  scheduled: 'border-mode-championship/40',
+  neutral: 'border-outline-variant',
 }
 
 /** i18n keys of the shared status vocabulary, keyed by canonical status. */

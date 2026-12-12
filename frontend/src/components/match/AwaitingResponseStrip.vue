@@ -11,12 +11,13 @@
         icon="fa fa-hourglass-half"
         :title="t('awaitingResponse.title')"
         :count="total"
+        count-class="bg-gold-container text-on-gold-container"
       />
 
       <AnimatePresence
         :initial="false"
         as="ul"
-        class="divide-y divide-slate-700/30 overflow-hidden rounded-xl border border-slate-700/30 bg-slate-800"
+        class="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3"
       >
         <!-- Challenges first: they lapse, a reported match only waits. -->
         <motion.li
@@ -26,7 +27,7 @@
           :animate="{ opacity: 1 }"
           :exit="ROW_EXIT"
           :transition="SETTLE"
-          class="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap"
+          class="flex flex-col gap-3 rounded-xl border border-outline-variant bg-surface-container p-3 md:col-span-2 md:flex-row md:items-center"
           data-test="awaiting-challenge"
         >
           <RouterLink
@@ -34,29 +35,41 @@
               name: 'challenge-detail',
               params: { id: challenge.tournamentId, challengeId: challenge.id },
             }"
-            class="flex min-w-0 flex-1 basis-full items-center gap-3 rounded-md sm:basis-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            class="flex min-w-0 flex-1 items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <span
-              class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 text-orange-400"
-              aria-hidden="true"
-            >
-              <i class="fa-solid fa-khanda"></i>
-            </span>
-            <span class="min-w-0">
-              <span class="block truncate text-base font-semibold text-white">
+            <PlayerAvatar
+              v-if="challengerOf(challenge)"
+              :name="challengerOf(challenge)!.displayName"
+              :player-id="challengerOf(challenge)!.id"
+              size="md"
+            />
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-base font-semibold text-highlighted">
                 {{ challengerLine(challenge) }}
               </span>
-              <span class="mt-0.5 block truncate text-sm text-muted">
-                {{ challengeMeta(challenge) }}
+              <span class="mt-0.5 block truncate text-[13px] text-muted">
+                {{ formatLabel(challenge.format) }} ·
+                <span class="font-mono font-semibold text-match-win"
+                  >+{{ myStakes(challenge).win }}</span
+                >
+                /
+                <span class="font-mono font-semibold text-match-loss"
+                  >−{{ myStakes(challenge).lose }} pts</span
+                >
               </span>
+            </span>
+            <span
+              class="inline-flex shrink-0 items-center gap-1 self-start rounded-full bg-gold-container px-2 py-0.5 text-[11px] font-semibold text-on-gold-container tabular-nums md:self-center"
+            >
+              <i class="fa fa-clock" aria-hidden="true"></i>
+              {{ expiry(challenge) }}
             </span>
           </RouterLink>
 
           <SlideConfirm
             :label="t('awaitingResponse.slideToAcceptChallenge')"
-            color="warning"
             :on-confirm="() => acceptChallenge(challenge)"
-            class="sm:w-60 sm:shrink-0"
+            class="md:w-72 md:shrink-0"
           />
         </motion.li>
 
@@ -67,28 +80,28 @@
           :animate="{ opacity: 1 }"
           :exit="ROW_EXIT"
           :transition="SETTLE"
-          class="flex items-center gap-3 px-4 py-3"
+          class="flex items-center gap-3 rounded-xl border border-outline-variant bg-surface-container-low px-3 py-3 transition-colors duration-[120ms] hover:bg-surface-container"
         >
           <RouterLink
             :to="`/matches/${match.id}`"
             class="flex min-w-0 flex-1 items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <span
-              class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-500/15 text-primary-300"
+              class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-container-highest text-muted"
               aria-hidden="true"
             >
               <i class="fa-solid fa-flag-checkered"></i>
             </span>
             <span class="min-w-0">
-              <span class="block truncate text-base font-semibold text-white">
+              <span class="block truncate text-base font-semibold text-highlighted">
                 <template v-for="(side, index) in match.sides" :key="side.position">
                   <span v-if="index > 0" class="px-1.5 text-muted">–</span>
-                  <span :class="side.isWinner ? 'text-white' : 'text-slate-300'">{{
+                  <span :class="side.isWinner ? 'text-highlighted' : 'text-default'">{{
                     sideNames(side)
                   }}</span>
                   <span
                     v-if="match.tournament.scoreEnabled && side.score !== null"
-                    class="ml-1.5 tabular-nums"
+                    class="font-mono ml-1.5 tabular-nums"
                     >{{ side.score }}</span
                   >
                 </template>
@@ -122,6 +135,7 @@ import { useI18n } from 'vue-i18n'
 import { formatDistanceToNowStrict } from 'date-fns'
 import type { ClientChallenge, ClientMatchCard, MatchCardSide } from '@skol-arena/shared'
 import SectionHeader from '@/components/ui/SectionHeader.vue'
+import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import SlideConfirm from '@/components/ui/SlideConfirm.vue'
 import { onReturn } from '@/composables/ui/onReturn'
 import { SETTLE } from '@/components/ui/motion-presets'
@@ -167,9 +181,11 @@ const sideNames = (side: MatchCardSide) =>
 const playedAgo = (date: Date) =>
   formatDistanceToNowStrict(date, { addSuffix: true, locale: dateFnsLocaleFor(locale.value) })
 
+const challengerOf = (challenge: ClientChallenge) =>
+  challenge.participants.find((p) => p.id === challenge.challengerId)
+
 function challengerLine(challenge: ClientChallenge) {
-  const side = challenge.participants.find((p) => p.id === challenge.challengerId)?.side ?? 'A'
-  const players = playersOf(challenge, side)
+  const players = playersOf(challenge, challengerOf(challenge)?.side ?? 'A')
   const names = players.map((p) => firstName(p.displayName)).join(' & ')
   return t('awaitingResponse.challengeFrom', { names }, players.length)
 }
@@ -179,13 +195,9 @@ function myStakes(challenge: ClientChallenge) {
   return sideStakes(challenge, viewerSide(challenge, appUser.value?.id) ?? 'B')
 }
 
-function challengeMeta(challenge: ClientChallenge) {
-  const { win, lose } = myStakes(challenge)
+function expiry(challenge: ClientChallenge) {
   const left = timeLeft(challenge.respondBy)
-  return t('awaitingResponse.challengeMeta', {
-    format: formatLabel(challenge.format),
-    win: `+${win}`,
-    lose: `−${lose}`,
+  return t('awaitingResponse.expiresIn', {
     left: t(`challengeCard.left.${left.unit}`, { n: left.count }),
   })
 }

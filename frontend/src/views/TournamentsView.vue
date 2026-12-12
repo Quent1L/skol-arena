@@ -1,25 +1,41 @@
 <template>
-  <div class="mx-auto w-full max-w-6xl space-y-6 px-4 py-4 sm:px-6 sm:py-6">
+  <div class="mx-auto w-full max-w-7xl space-y-8 px-4 py-5 md:px-6 md:py-8">
     <!-- Greeting -->
-    <div class="flex items-center gap-3">
-      <span class="flex h-10 w-10 shrink-0 items-center justify-center" aria-hidden="true">
-        <span class="wave-hand text-3xl leading-none">👋</span>
-      </span>
-      <h1
-        class="font-headline min-w-0 flex-1 truncate text-xl font-black tracking-tight text-white sm:text-2xl"
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <h1
+          class="font-headline flex items-center gap-2.5 text-2xl font-bold text-highlighted sm:text-[28px] sm:leading-[34px]"
+        >
+          <!-- Only the solid Font Awesome set ships with the app: the outlined hand is drawn. -->
+          <svg
+            class="wave-hand size-7 shrink-0 text-gold"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="M18.5 11.5V6.5a1.5 1.5 0 0 0-3 0v4V4.5a1.5 1.5 0 0 0-3 0v6v-5a1.5 1.5 0 0 0-3 0v7l-1.9-1.9a1.5 1.5 0 0 0-2.2 2.1l3.8 4.5A5 5 0 0 0 13 19h1.5a4.5 4.5 0 0 0 4.5-4.5v-3a1.5 1.5 0 0 0-1.5-1.5"
+            />
+          </svg>
+          <span class="min-w-0 wrap-break-word">{{ greeting }}</span>
+        </h1>
+        <p class="mt-1 text-sm text-muted">{{ t(`tournamentsView.taglines.${taglineKey}`) }}</p>
+      </div>
+      <UButton
+        v-if="canManageTournaments"
+        icon="i-fa7-solid:gear"
+        variant="ghost"
+        size="lg"
+        class="min-h-11 min-w-11 shrink-0 justify-center"
+        :aria-label="t('tournamentsView.adminTooltip')"
+        to="/admin"
       >
-        {{ greeting }}
-      </h1>
-      <UTooltip v-if="canManageTournaments" :text="t('tournamentsView.adminTooltip')">
-        <UButton
-          icon="i-fa7-solid:gears"
-          variant="ghost"
-          size="lg"
-          class="rounded-full"
-          :aria-label="t('tournamentsView.adminTooltip')"
-          to="/admin"
-        />
-      </UTooltip>
+        <span class="hidden sm:inline">{{ t('tournamentsView.adminTooltip') }}</span>
+      </UButton>
     </div>
 
     <RewindPromoCard />
@@ -49,8 +65,8 @@
     <template v-if="isLoading">
       <div class="space-y-3">
         <USkeleton class="h-[1.25rem] w-[12rem]" />
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-          <USkeleton v-for="i in 3" :key="i" class="h-[10.5rem] w-full rounded-xl!" />
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3">
+          <USkeleton v-for="i in 3" :key="i" class="h-[10.5rem] w-full rounded-2xl!" />
         </div>
       </div>
     </template>
@@ -71,7 +87,7 @@
 
         <!-- Same container as the discover grid: a carousel here would size its
              cards off a different width and the two sections would not match. -->
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3">
           <TournamentCard
             v-for="event in myEvents"
             :key="event.id"
@@ -102,7 +118,7 @@
 
         <span
           v-if="modeFilters.length > 0 && disciplineFilters.length > 0"
-          class="h-5 w-px shrink-0 bg-slate-700/40"
+          class="h-5 w-px shrink-0 bg-surface-container-high"
           aria-hidden="true"
         />
 
@@ -122,7 +138,7 @@
         <button
           v-if="hasActiveFilters"
           type="button"
-          class="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap min-h-11 rounded-full border border-slate-700/20 bg-slate-800 px-4 text-muted transition duration-150 active:scale-95"
+          class="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap min-h-11 rounded-full border border-outline-variant bg-surface-container-low px-4 text-muted transition duration-150 active:scale-95"
           @click="clearFilters"
         >
           <i class="fa fa-filter-circle-xmark text-xs" aria-hidden="true"></i>
@@ -145,7 +161,7 @@
 
         <div
           v-if="discoverEvents.length > 0"
-          class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
+          class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3"
         >
           <TournamentCard v-for="event in discoverEvents" :key="event.id" :tournament="event" />
         </div>
@@ -169,7 +185,7 @@
       <section v-if="archivedEvents.length > 0">
         <button
           type="button"
-          class="flex w-full cursor-pointer items-center gap-2 rounded-xl border border-slate-700/20 bg-slate-800 px-4 py-3 transition-colors hover:bg-slate-700"
+          class="flex w-full cursor-pointer items-center gap-2 rounded-2xl border border-outline-variant bg-surface-container-low px-4 py-3 transition-colors hover:bg-surface-container"
           :aria-expanded="archivesOpen"
           @click="archivesOpen = !archivesOpen"
         >
@@ -186,7 +202,7 @@
 
         <div
           v-if="archivesOpen"
-          class="mt-2 overflow-hidden rounded-xl border border-slate-700/20 bg-slate-800"
+          class="mt-2 overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low"
         >
           <TournamentRow v-for="event in archivedEvents" :key="event.id" :tournament="event" />
         </div>
@@ -209,6 +225,7 @@ import SectionHeader from '@/components/ui/SectionHeader.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import RewindPromoCard from '@/components/rewind/RewindPromoCard.vue'
 import AwaitingResponseStrip from '@/components/match/AwaitingResponseStrip.vue'
+import { MODE_STYLE } from '@/utils/mode-style'
 import type { ClientTournamentSummary } from '@skol-arena/shared'
 
 /**
@@ -220,6 +237,7 @@ const RECENTLY_FINISHED_DAYS = 7
 const GRACE_PERIOD_MS = RECENTLY_FINISHED_DAYS * 86_400_000
 
 const GREETING_KEYS = ['salut', 'hey', 're', 'welcomeBack', 'goodToSeeYou'] as const
+const TAGLINE_KEYS = ['rematch', 'climb', 'challenge', 'quickGame', 'goodSession'] as const
 
 const { t } = useI18n()
 const { tournaments, loading, error, listTournaments } = useTournamentService()
@@ -247,8 +265,10 @@ const firstName = computed(() => {
 
 // Drawn once when the view is created rather than inside the computed, so the
 // greeting does not reshuffle on every unrelated re-render.
-const greetingKey =
-  GREETING_KEYS[crypto.getRandomValues(new Uint32Array(1))[0] % GREETING_KEYS.length]
+const pick = <T,>(keys: readonly T[]) =>
+  keys[crypto.getRandomValues(new Uint32Array(1))[0]! % keys.length]!
+const greetingKey = pick(GREETING_KEYS)
+const taglineKey = pick(TAGLINE_KEYS)
 const greeting = computed(() =>
   t(`tournamentsView.greetings.${greetingKey}`, { name: firstName.value }),
 )
@@ -299,9 +319,13 @@ const discoverableEvents = computed(() =>
 const modeFilters = computed(() => {
   const modes = new Set(discoverableEvents.value.map((event) => event.mode))
   return [
-    { key: 'ranked', label: t('tournamentsView.tags.ranked'), icon: 'fa fa-ranking-star' },
-    { key: 'championship', label: t('tournamentsView.tags.championship'), icon: 'fa fa-trophy' },
-    { key: 'bracket', label: t('tournamentsView.tags.bracket'), icon: 'fa fa-sitemap' },
+    { key: 'ranked', label: t('tournamentsView.tags.ranked'), icon: MODE_STYLE.ranked.icon },
+    {
+      key: 'championship',
+      label: t('tournamentsView.tags.championship'),
+      icon: MODE_STYLE.championship.icon,
+    },
+    { key: 'bracket', label: t('tournamentsView.tags.bracket'), icon: MODE_STYLE.bracket.icon },
   ].filter((tag) => modes.has(tag.key as ClientTournamentSummary['mode']))
 })
 
@@ -347,8 +371,8 @@ const showDiscover = computed(
 
 function chipClass(active: boolean): string {
   return active
-    ? 'bg-primary border-primary text-inverted'
-    : 'bg-slate-800 border-slate-700/20 text-muted'
+    ? 'bg-primary-container border-primary text-on-primary-container'
+    : 'bg-surface-container-low border-outline-variant text-muted hover:bg-surface-container-high'
 }
 
 function toggle(list: Ref<string[]>, key: string) {

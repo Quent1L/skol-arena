@@ -1,7 +1,7 @@
 <template>
   <RewindCardShell
     :eyebrow="t('rewind.streaks.eyebrow')"
-    eyebrow-class="bg-rose-500/20 text-rose-300"
+    eyebrow-class="bg-gold-container text-on-gold-container"
     :title="t('rewind.streaks.title')"
     :subtitle="t('rewind.streaks.subtitle')"
   >
@@ -12,24 +12,24 @@
       <div
         v-for="run in runs"
         :key="run.key"
-        class="flex items-center gap-4 rounded-3xl bg-white/5 px-5 py-3"
+        class="flex items-center gap-4 rounded-3xl bg-surface-container-low ring-1 ring-outline-variant ring-inset px-5 py-3"
       >
         <i :class="[run.icon, run.accent]" class="text-3xl" />
 
         <div class="flex min-w-0 flex-1 flex-col">
-          <span class="text-3xl font-black leading-none tabular-nums" :class="run.accent">
+          <span class="text-3xl font-extrabold leading-none tabular-nums" :class="run.accent">
             {{ run.count }}
           </span>
-          <span class="text-xs uppercase tracking-wide text-gray-300">{{ run.label }}</span>
+          <span class="text-xs uppercase tracking-wide text-default">{{ run.label }}</span>
         </div>
 
         <!-- What the run was actually worth: six wins against even opposition and
              six against the top of the ladder are not the same season. -->
         <div v-if="run.mmr !== 0" class="shrink-0 text-right">
-          <div class="text-lg font-black leading-none tabular-nums" :class="run.accent">
+          <div class="text-lg font-extrabold leading-none tabular-nums" :class="run.accent">
             {{ run.mmr > 0 ? '+' : '' }}{{ run.mmr }}
           </div>
-          <div class="text-xs uppercase tracking-widest text-gray-400">
+          <div class="text-xs uppercase tracking-widest text-muted">
             {{ t('rewind.streaks.onTheRun') }}
           </div>
         </div>
@@ -42,7 +42,7 @@
         :value="player.streaks.bestUnbeatenStreak"
         :label="t('rewind.streaks.unbeaten')"
         icon="fa fa-shield"
-        value-class="text-emerald-400"
+        value-class="text-match-win"
       />
     </div>
   </RewindCardShell>
@@ -70,7 +70,7 @@ const runs = computed(() => [
   {
     key: 'wins',
     icon: 'fa fa-fire',
-    accent: 'text-rose-400',
+    accent: 'text-gold',
     count: winStreak.value,
     label: t('rewind.streaks.wins'),
     mmr: streaks.value.bestWinStreakMmr,
@@ -78,7 +78,7 @@ const runs = computed(() => [
   {
     key: 'losses',
     icon: 'fa fa-skull',
-    accent: 'text-gray-400',
+    accent: 'text-muted',
     count: lossStreak.value,
     label: t('rewind.streaks.losses'),
     mmr: streaks.value.worstLossStreakMmr,

@@ -217,7 +217,7 @@ describe('PlayerRankedCareer detailed view', () => {
     const record = cards.find((c) => c.find('[data-test="career-record"]').exists())!
     const plain = cards.find((c) => !c.find('[data-test="career-record"]').exists())!
 
-    expect(record.classes()).toContain('border-amber-400/40')
+    expect(record.classes()).toContain('border-gold/40')
     expect(record.classes()).not.toContain('ring-1')
     expect(plain.classes()).toContain('border-transparent')
   })

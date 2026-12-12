@@ -1,6 +1,9 @@
 <template>
   <!-- Outcome type distribution -->
-  <div v-if="outcomeTypeStats?.length" class="rounded-xl p-4 bg-gray-800">
+  <div
+    v-if="outcomeTypeStats?.length"
+    class="rounded-xl p-4 bg-surface-container-low border border-outline-variant"
+  >
     <div class="font-label text-sm font-semibold text-white/85 mb-3">
       {{ t('playerMmrProfile.outcomeDistribution') }}
     </div>
@@ -20,7 +23,7 @@
   <!-- Win rate by format: compact rows, like the head-to-head split of the comparison -->
   <div
     v-if="!fixedTeam && formatStats?.length"
-    class="rounded-xl p-4 bg-gray-800"
+    class="rounded-xl p-4 bg-surface-container-low border border-outline-variant"
     data-test="format-stats"
   >
     <div class="font-label text-sm font-semibold text-white/85 mb-3 flex items-center gap-1.5">
@@ -31,24 +34,24 @@
       <div
         v-for="format in formatStats"
         :key="[format.teamSize, ...format.opponentSizes].join('v')"
-        class="grid grid-cols-[4rem_1fr_3rem_3rem] items-center text-xs px-3 py-1.5 rounded-lg bg-gray-700/50"
+        class="grid grid-cols-[4rem_1fr_3rem_3rem] items-center text-xs px-3 py-1.5 rounded-lg bg-surface-container-high"
         data-test="format-row"
       >
-        <span class="text-gray-400">
+        <span class="text-muted">
           <i class="fa mr-1" :class="format.teamSize === 1 ? 'fa-user' : 'fa-users'" />
           {{ formatLabel(format) }}
         </span>
         <span class="tabular-nums font-bold text-center">
-          <span class="text-green-400">{{ format.wins }}</span>
-          <span class="text-gray-600 mx-1">-</span>
+          <span class="text-match-win">{{ format.wins }}</span>
+          <span class="text-muted mx-1">-</span>
           <template v-if="format.draws > 0">
-            <span class="text-gray-400">{{ format.draws }}</span>
-            <span class="text-gray-600 mx-1">-</span>
+            <span class="text-muted">{{ format.draws }}</span>
+            <span class="text-muted mx-1">-</span>
           </template>
-          <span class="text-red-400">{{ format.losses }}</span>
+          <span class="text-match-loss">{{ format.losses }}</span>
         </span>
-        <span class="tabular-nums font-black text-white text-right">{{ format.winRate }}%</span>
-        <span class="tabular-nums text-gray-400 text-right">{{ format.matchesPlayed }} m</span>
+        <span class="tabular-nums font-extrabold text-white text-right">{{ format.winRate }}%</span>
+        <span class="tabular-nums text-muted text-right">{{ format.matchesPlayed }} m</span>
       </div>
     </div>
   </div>

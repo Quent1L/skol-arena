@@ -80,6 +80,20 @@ The frontend uses Nuxt UI v4 in Vue/Vite mode (`@nuxt/ui/vite`).
   overrides (primary violet, neutral slate, `USkeleton` one step lighter). Composable
   auto-import is off: import from `@nuxt/ui/composables`. Color mode is off — the app is
   dark-only (`dark` class on `<html>`)
+- Design tokens live in `@theme` in `src/assets/css/tailwind-related.css`: tonal surfaces
+  (`bg-surface-container-low` for a card, `bg-surface-container` for its header),
+  `border-outline-variant`, `text-highlighted`/`text-default`/`text-muted`, and `gold`,
+  `match-win`, `match-loss`, `tertiary` for meaning. Depth is a tonal step plus a 1px border:
+  no shadow, gradient, glow or emoji used as an icon (the one exception is
+  `ui/LiquidGlass.vue`, the glass of the floating bottom nav). Never redefine `--radius-*`: avatars
+  depend on it
+- `text-primary` is a light lilac, `bg-primary` the saturated violet: text on a primary fill
+  is `text-on-primary-container`, not `text-inverted`
+- Fonts: Mulish for headings (`font-headline`), Instrument Sans for text, Source Code Pro
+  (`font-mono`) for scores and ranks
+- A tournament mode's icon and colour come from `utils/mode-style.ts`, a tier's from
+  `composables/ranked/tier-style.ts`
+- `AppHeader` is sticky: anything sticking below it uses `top-(--app-header-h)`
 - `<UApp>` wraps the app in `App.vue`, its `locale` follows vue-i18n
 - Toasts: `useAppToast()` (Nuxt UI under the hood). Confirmations: `useConfirmDialog()`,
   which returns a `Promise<boolean>`

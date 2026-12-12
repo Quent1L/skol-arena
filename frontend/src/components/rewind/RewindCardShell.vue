@@ -14,8 +14,8 @@
         >
           {{ eyebrow }}
         </span>
-        <h2 class="text-balance text-xl font-black leading-tight">{{ title }}</h2>
-        <p v-if="subtitle" class="text-sm text-gray-300">{{ subtitle }}</p>
+        <h2 class="text-balance text-xl font-extrabold leading-tight">{{ title }}</h2>
+        <p v-if="subtitle" class="text-sm text-default">{{ subtitle }}</p>
       </div>
     </Transition>
 
@@ -43,7 +43,7 @@ withDefaults(
     subtitle?: string
     eyebrowClass?: string
   }>(),
-  { eyebrowClass: 'bg-indigo-500/20 text-indigo-300' },
+  { eyebrowClass: 'bg-mode-ranked-container text-primary' },
 )
 </script>
 

@@ -90,8 +90,7 @@ onUnmounted(() => root.removeProperty('--install-banner-h'))
 <style scoped>
 /* Flush with the bottom edge, padded past the home indicator. When a bottom nav
    is on screen the banner rests on top of it instead (same height contract as
-   MobileBottomNav), and the nav already absorbs the safe area. It also slips one
-   layer under the nav, so the nav's raised "create" button stays on top of it. */
+   MobileBottomNav), and the nav already absorbs the safe area. */
 .install-banner {
   position: fixed;
   left: 0;
@@ -99,13 +98,17 @@ onUnmounted(() => root.removeProperty('--install-banner-h'))
   bottom: 0;
   z-index: 50;
   padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
-  background: var(--ui-color-neutral-700);
-  box-shadow: 0 -4px 12px rgb(0 0 0 / 0.25);
+  background: var(--color-surface-container);
+  border-top: 1px solid var(--color-outline-variant);
 }
 
 .install-banner.above-nav {
-  bottom: calc(4rem + env(safe-area-inset-bottom));
-  padding-bottom: 0.75rem;
+  left: 1rem;
+  right: 1rem;
+  bottom: calc(5rem + env(safe-area-inset-bottom));
+  padding: 0.75rem;
+  border: 1px solid var(--color-outline-variant);
+  border-radius: 1rem;
   z-index: 40;
 }
 </style>

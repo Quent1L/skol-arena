@@ -16,7 +16,7 @@ const props = defineProps<{ challengeDelta?: number; shieldDelta?: number }>()
 
 const { t } = useI18n()
 
-const tone = (value: number) => (value >= 0 ? 'text-emerald-400' : 'text-red-400')
+const tone = (value: number) => (value >= 0 ? 'text-match-win' : 'text-match-loss')
 
 const lines = computed(() => {
   const out = []

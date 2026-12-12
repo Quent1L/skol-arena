@@ -2,7 +2,7 @@
   <!-- On a match card (itself a link) the medal alone is enough; title + aria-label name it. -->
   <span
     v-if="iconOnly"
-    class="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-amber-400/15 text-amber-300 ring-1 ring-amber-400/40"
+    class="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-gold-container text-gold ring-1 ring-gold/40"
     :title="t('matchVotes.mvp.badgeTitle')"
     :aria-label="t('matchVotes.mvp.badgeTitle')"
     role="img"
@@ -14,7 +14,7 @@
   <UPopover v-else mode="hover" enable-touch :content="{ side: 'top', sideOffset: 6 }">
     <button
       type="button"
-      class="font-headline inline-flex shrink-0 cursor-help items-center gap-0.5 rounded-full border border-amber-400/40 bg-amber-400/15 px-1.5 py-0.5 text-xs font-black sm:text-[10px] uppercase tracking-wide text-amber-300 focus:outline-none"
+      class="font-headline inline-flex shrink-0 cursor-help items-center gap-0.5 rounded-full border border-gold/40 bg-gold-container px-1.5 py-0.5 text-xs font-extrabold sm:text-[10px] uppercase tracking-wide text-gold focus:outline-none"
       :aria-label="t('matchVotes.mvp.badgeTitle')"
       data-testid="mvp-badge"
     >

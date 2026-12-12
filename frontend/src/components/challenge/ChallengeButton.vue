@@ -1,7 +1,7 @@
 <template>
   <ActionTile
     icon="fa-solid fa-khanda"
-    icon-class="bg-orange-400/15 text-orange-300"
+    icon-class="bg-tertiary-container text-tertiary"
     :title="t('challengeButton.title', { name: player.displayName })"
     :description="blockedLabel ?? t('challengeButton.description')"
     :disabled="!!blockedLabel"

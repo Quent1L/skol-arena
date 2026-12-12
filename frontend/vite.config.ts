@@ -24,6 +24,9 @@ const notesVersion = existsSync(notesVersionPath)
   ? readFileSync(notesVersionPath, 'utf-8').trim()
   : ''
 
+const ON_PRIMARY = 'text-on-primary-container'
+const FLOATING = 'bg-surface-container shadow-none rounded-lg'
+
 const adminScope = adminPrecacheScope()
 
 export default defineConfig({
@@ -64,13 +67,64 @@ export default defineConfig({
           // their icons: those were left out of the bundle and rendered blank.
           scan: {
             globInclude: ['src/**/*.{vue,ts}'],
-            globExclude: ['node_modules', 'dist', 'dist-e2e', 'dev-dist', 'coverage', '**/__tests__/**'],
+            globExclude: [
+              'node_modules',
+              'dist',
+              'dist-e2e',
+              'dev-dist',
+              'coverage',
+              '**/__tests__/**',
+            ],
           },
         },
       },
       ui: {
         colors: { primary: 'violet', neutral: 'slate' },
-        // Skeletons mostly sit inside slate-800 cards, which is the default bg-elevated:
+        // Solid primary fills are the saturated violet (`--background-color-primary`), too
+        // dark for Nuxt UI's inverted text.
+        button: {
+          slots: { base: 'rounded-full font-semibold' },
+          compoundVariants: [{ color: 'primary', variant: 'solid', class: ON_PRIMARY }],
+        },
+        badge: {
+          compoundVariants: [
+            // Every size sets its own radius, which would win over the slot.
+            { class: 'rounded-full' },
+            { color: 'primary', variant: 'solid', class: ON_PRIMARY },
+          ],
+        },
+        chip: { variants: { color: { primary: ON_PRIMARY } } },
+        checkbox: { variants: { color: { primary: { indicator: ON_PRIMARY } } } },
+        calendar: {
+          compoundVariants: [
+            {
+              color: 'primary',
+              variant: 'solid',
+              class: { cellTrigger: 'data-selected:text-on-primary-container' },
+            },
+          ],
+        },
+        tabs: {
+          compoundVariants: [
+            {
+              color: 'primary',
+              variant: 'pill',
+              class: { trigger: 'data-[state=active]:text-on-primary-container' },
+            },
+          ],
+        },
+        // Floating layers sit one tonal step up instead of casting a heavy shadow.
+        modal: { slots: { content: 'bg-surface-container sm:shadow-none' } },
+        drawer: { slots: { content: 'bg-surface-container' } },
+        slideover: { slots: { content: 'bg-surface-container' } },
+        popover: { slots: { content: FLOATING } },
+        dropdownMenu: { slots: { content: FLOATING } },
+        select: { slots: { content: FLOATING } },
+        selectMenu: { slots: { content: FLOATING } },
+        inputMenu: { slots: { content: FLOATING } },
+        card: { slots: { root: 'rounded-2xl' } },
+        toast: { slots: { root: 'bg-surface-container shadow-none' } },
+        // Skeletons mostly sit inside slate-800 cards, close to the default bg-elevated:
         // one step lighter keeps them visible there and on the page background alike.
         skeleton: { base: 'animate-pulse rounded-md bg-accented/70' },
       },

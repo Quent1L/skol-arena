@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col items-center gap-1.5" data-test="challenge-series-progress">
     <div class="flex items-center gap-3 text-xs font-semibold text-muted">
-      <i class="fa-solid fa-khanda text-orange-400" aria-hidden="true" />
+      <i class="fa-solid fa-khanda text-tertiary" aria-hidden="true" />
       {{ t('challengeSeriesProgress.title', { format: formatLabel(series.format) }) }}
     </div>
     <div class="flex items-center gap-3" :aria-label="scoreLabel" role="img">
@@ -10,10 +10,13 @@
           v-for="i in series.winsToDecide"
           :key="`me-${i}`"
           class="size-2.5 rounded-full"
-          :class="i <= series.myWins ? 'bg-emerald-400' : 'bg-slate-600'"
+          :class="i <= series.myWins ? 'bg-match-win' : 'bg-surface-container-highest'"
         />
       </span>
-      <span class="font-mono text-sm font-black tabular-nums text-highlighted" aria-hidden="true">
+      <span
+        class="font-mono text-sm font-extrabold tabular-nums text-highlighted"
+        aria-hidden="true"
+      >
         {{ series.myWins }} – {{ series.opponentWins }}
       </span>
       <span class="flex gap-1" aria-hidden="true">
@@ -21,7 +24,7 @@
           v-for="i in series.winsToDecide"
           :key="`them-${i}`"
           class="size-2.5 rounded-full"
-          :class="i <= series.opponentWins ? 'bg-red-400' : 'bg-slate-600'"
+          :class="i <= series.opponentWins ? 'bg-match-loss' : 'bg-surface-container-highest'"
         />
       </span>
     </div>
@@ -52,9 +55,9 @@ const scoreLabel = computed(() =>
 const outcome = computed(() => {
   const { myWins, opponentWins, winsToDecide } = props.series
   if (myWins >= winsToDecide)
-    return { label: t('challengeSeriesProgress.won'), class: 'text-emerald-400' }
+    return { label: t('challengeSeriesProgress.won'), class: 'text-match-win' }
   if (opponentWins >= winsToDecide)
-    return { label: t('challengeSeriesProgress.lost'), class: 'text-red-400' }
+    return { label: t('challengeSeriesProgress.lost'), class: 'text-match-loss' }
   const left = winsToDecide - myWins
   return { label: t('challengeSeriesProgress.toGo', { n: left }, left), class: 'text-muted' }
 })

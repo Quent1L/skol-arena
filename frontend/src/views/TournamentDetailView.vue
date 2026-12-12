@@ -19,7 +19,7 @@
       <!-- Mobile version -->
       <div v-if="isMobile" class="h-full">
         <!-- Sub-tabs (participants, teams, stats): accessible via cards, not in the bottom nav -->
-        <div v-if="isMobileSubTab" class="flex flex-col min-h-screen bg-gray-50 dark:bg-gray-900">
+        <div v-if="isMobileSubTab" class="flex flex-col min-h-screen bg-background">
           <PageTitleBar :title="t('tournamentDetailView.tabs.' + (activeTabName ?? ''))" />
           <div class="flex-1 overflow-y-auto p-4">
             <RouterView />
@@ -29,10 +29,10 @@
       </div>
 
       <!-- Desktop version -->
-      <div v-else class="bg-gray-50 dark:bg-gray-900">
+      <div v-else class="bg-background">
         <!-- Hero header -->
-        <div class="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800">
-          <div class="max-w-5xl mx-auto px-6 pt-5" :class="isScrolled ? 'pb-3' : 'pb-5'">
+        <div class="bg-background border-b border-outline-variant">
+          <div class="max-w-6xl mx-auto px-6 pt-5" :class="isScrolled ? 'pb-3' : 'pb-5'">
             <div class="flex items-start gap-3">
               <UTooltip :text="t('tournamentDetailView.backToHome')" :content="{ side: 'bottom' }">
                 <UButton
@@ -47,16 +47,16 @@
               <div class="flex-1 min-w-0">
                 <h1
                   data-vt-title
-                  class="w-fit max-w-full text-2xl font-bold text-gray-900 dark:text-white leading-tight truncate"
+                  class="w-fit max-w-full font-headline text-[28px] font-bold text-highlighted leading-[34px] truncate"
                 >
                   {{ store.tournament.name }}
                 </h1>
                 <div class="flex items-center gap-2 mt-1.5 flex-wrap">
                   <span
                     v-if="store.tournament.status === 'ongoing'"
-                    class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 text-xs font-semibold"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gold-container text-gold text-xs font-semibold"
                   >
-                    <span class="inline-flex h-2 w-2 rounded-full bg-amber-500"></span>
+                    <span class="inline-flex h-2 w-2 rounded-full bg-gold"></span>
                     {{ t('tournamentDetailView.status.ongoing') }}
                   </span>
                   <span
@@ -67,8 +67,10 @@
                     {{ t('tournamentDetailView.status.' + store.tournament.status) }}
                   </span>
                   <span
-                    class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 text-xs font-semibold"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                    :class="MODE_STYLE[store.tournament.mode].badge"
                   >
+                    <i :class="MODE_STYLE[store.tournament.mode].icon" aria-hidden="true" />
                     {{ t('tournamentDetailView.mode.' + store.tournament.mode) }}
                   </span>
                 </div>
@@ -84,7 +86,7 @@
                 />
                 <div
                   v-if="store.isAuthenticated && store.isParticipant && !store.canLeaveTournament"
-                  class="flex items-center gap-2 text-green-600 text-sm font-medium"
+                  class="flex items-center gap-2 text-match-win text-sm font-medium"
                 >
                   <i class="fa fa-check-circle"></i>
                   <span>{{ t('tournamentDetailView.registered') }}</span>
@@ -102,28 +104,24 @@
           </div>
         </div>
 
-        <div
-          class="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 shadow-sm"
-        >
-          <div class="max-w-5xl mx-auto px-6">
+        <div class="bg-background border-b border-outline-variant">
+          <div class="max-w-6xl mx-auto px-6">
             <div ref="tabBarRef" class="flex relative">
               <button
                 v-for="tab in visibleTabs"
                 :key="tab.value"
                 :ref="(el) => setTabRef(tab.value, el)"
                 @click="navigateToTab(tab.value)"
-                class="px-4 py-3.5 text-sm font-medium whitespace-nowrap transition-colors duration-150 flex items-center gap-1.5 cursor-pointer"
+                class="px-4 py-3.5 text-sm font-semibold whitespace-nowrap transition-colors duration-150 flex items-center gap-1.5 cursor-pointer"
                 :class="
-                  activeTabName === tab.value
-                    ? 'text-primary-600 dark:text-primary-400'
-                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+                  activeTabName === tab.value ? 'text-primary' : 'text-muted hover:text-highlighted'
                 "
               >
                 {{ tab.label }}
                 <UBadge v-if="tab.badge" color="error" size="sm" :label="String(tab.badge)" />
               </button>
               <div
-                class="absolute bottom-0 h-0.5 bg-primary-600 dark:bg-primary-400 transition duration-300 ease-out"
+                class="absolute bottom-0 h-0.5 rounded-full bg-mode-ranked transition duration-300 ease-out"
                 :style="indicatorStyle"
               />
             </div>
@@ -149,11 +147,11 @@
     <div v-else class="tournament-detail-view">
       <UCard variant="soft" class="text-center py-12">
         <div class="space-y-4">
-          <i class="fa fa-triangle-exclamation text-4xl text-orange-400"></i>
-          <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-300">
+          <i class="fa fa-triangle-exclamation text-4xl text-tertiary"></i>
+          <h3 class="text-xl font-semibold text-default">
             {{ t('tournamentDetailView.notFound.title') }}
           </h3>
-          <p class="text-gray-500 dark:text-gray-400">
+          <p class="text-muted">
             {{ t('tournamentDetailView.notFound.description') }}
           </p>
           <div>
@@ -237,6 +235,7 @@ import type {
   MmrRecapReadyPayload,
   StandingsUpdatedEvent,
 } from '@skol-arena/shared'
+import { MODE_STYLE } from '@/utils/mode-style'
 import OverflowMenuButton from '@/components/OverflowMenuButton.vue'
 import {
   onWsEvent,
@@ -381,11 +380,11 @@ const activeTabName = computed(() => route.params.tab as string | undefined)
 const isScrolled = computed(() => scrollY.value > 80)
 
 const statusClasses: Record<string, string> = {
-  draft: 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300',
-  open: 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300',
-  ongoing: 'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300',
-  finished: 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300',
-  cancelled: 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300',
+  draft: 'bg-surface-container-low text-default',
+  open: 'bg-success-container text-match-win',
+  ongoing: 'bg-gold-container text-gold',
+  finished: 'bg-surface-container-highest text-muted',
+  cancelled: 'bg-error-container text-match-loss',
 }
 
 const MOBILE_SUB_TABS = new Set(['teams', 'badges', 'settings'])

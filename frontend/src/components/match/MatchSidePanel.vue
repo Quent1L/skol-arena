@@ -4,7 +4,7 @@
     :class="[
       isWinner
         ? 'bg-match-win/[0.07] ring-1 ring-match-win/30'
-        : 'bg-slate-900/40 ring-1 ring-slate-700/40',
+        : 'bg-background ring-1 ring-outline-variant',
       dimmed ? 'opacity-70 saturate-[0.55]' : '',
     ]"
   >
@@ -32,7 +32,7 @@
     <!-- A lone player is a person, not a team: "Team A" over one name says nothing. -->
     <div
       v-if="side?.entryName || (side?.players?.length ?? 0) !== 1"
-      class="font-headline mt-2 max-w-full truncate text-sm font-black uppercase tracking-tight"
+      class="font-headline mt-2 max-w-full truncate text-sm font-extrabold uppercase tracking-tight"
       :class="isWinner ? 'text-match-win' : 'text-white/80'"
     >
       {{ side?.entryName ?? fallbackName }}
@@ -69,13 +69,13 @@
         >
           <span
             v-if="player.exceededMatchLimit"
-            class="font-label shrink-0 rounded-full border border-slate-600 bg-slate-700/50 px-1.5 py-0.5 text-xs font-bold text-muted"
+            class="font-label shrink-0 rounded-full border border-outline-variant bg-surface-container-high px-1.5 py-0.5 text-xs font-bold text-muted"
           >
             {{ t('matchDetailView.overLimit') }}
           </span>
           <span
             v-else
-            class="font-headline shrink-0 rounded-full border px-1.5 py-0.5 text-xs font-black tabular-nums"
+            class="font-headline shrink-0 rounded-full border px-1.5 py-0.5 text-xs font-extrabold tabular-nums"
             :class="deltaPillClass(player.effectivePointsAwarded)"
           >
             <i class="fa fa-star mr-0.5 text-[9px]" aria-hidden="true" />
@@ -90,7 +90,7 @@
             player.mmrDelta !== undefined &&
             player.mmrDelta !== null
           "
-          class="font-headline shrink-0 rounded-full border px-1.5 py-0.5 text-xs font-black tabular-nums"
+          class="font-headline shrink-0 rounded-full border px-1.5 py-0.5 text-xs font-extrabold tabular-nums"
           :class="deltaPillClass(player.mmrDelta)"
         >
           <i class="fa fa-bolt mr-0.5 text-[9px]" aria-hidden="true" />

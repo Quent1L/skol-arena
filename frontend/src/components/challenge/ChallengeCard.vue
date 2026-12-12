@@ -1,6 +1,6 @@
 <template>
   <div
-    class="group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border border-slate-700/10 bg-slate-800 transition duration-300 hover:bg-slate-700"
+    class="group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border border-outline-variant bg-surface-container-low transition duration-300 hover:bg-surface-container"
     data-test="challenge-card"
     @click="open"
   >
@@ -16,7 +16,7 @@
           {{ t(`challengeStatus.${challenge.status}`) }}
         </span>
         <span class="min-w-0 truncate text-muted" data-test="challenge-footer">
-          · <i class="fa-solid fa-khanda text-orange-400" aria-hidden="true"></i>
+          · <i class="fa-solid fa-khanda text-tertiary" aria-hidden="true"></i>
           {{
             t('challengeCard.header', {
               format: formatLabel(challenge.format),
@@ -44,7 +44,7 @@
           >
           <i
             v-if="side.isWinner"
-            class="fa fa-trophy shrink-0 text-xs text-yellow-500"
+            class="fa fa-trophy shrink-0 text-xs text-gold"
             :aria-label="t('matchCard.winner')"
           />
           <span
@@ -74,7 +74,7 @@
     </div>
 
     <div
-      class="absolute bottom-0 left-0 h-0.5 w-0 bg-orange-400 transition duration-500 group-hover:w-full"
+      class="absolute bottom-0 left-0 h-0.5 w-0 bg-tertiary transition duration-500 group-hover:w-full"
     ></div>
   </div>
 </template>

@@ -11,7 +11,7 @@
 
     <div
       v-else-if="store.statsError"
-      class="flex flex-col items-center py-16 text-red-500 dark:text-red-400 gap-3"
+      class="flex flex-col items-center py-16 text-match-loss gap-3"
     >
       <i class="fa fa-triangle-exclamation text-3xl" />
       <p>{{ store.statsError }}</p>
@@ -22,10 +22,10 @@
         <!-- Weekly MMR movers (ranked seasons only) -->
         <div
           v-if="hasWeeklyMmr"
-          class="lg:col-span-2 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800 p-6"
+          class="lg:col-span-2 bg-surface-container-low rounded-xl border border-outline-variant p-6"
         >
-          <h2 class="text-base font-semibold text-gray-900 dark:text-white mb-4">
-            <i class="fa fa-calendar-week mr-2 text-cyan-500" />
+          <h2 class="text-base font-semibold text-white mb-4">
+            <i class="fa fa-calendar-week mr-2 text-mode-championship" />
             {{ t('tournamentStatsTab.weeklyMmr.title') }}
           </h2>
           <WeeklyMmrLeaders
@@ -35,7 +35,7 @@
           />
           <div
             v-if="voteStats?.fairPlayOfTheWeek || voteStats?.mvpOfTheWeek"
-            class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 mt-4 pt-4 border-t border-gray-200 dark:border-gray-700"
+            class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 mt-4 pt-4 border-t border-outline-variant"
           >
             <VoteOfTheWeek
               v-if="voteStats?.fairPlayOfTheWeek"
@@ -66,10 +66,10 @@
         <!-- Match outcome breakdown -->
         <div
           v-if="hasOutcomeTypes"
-          class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800 p-6"
+          class="bg-surface-container-low rounded-xl border border-outline-variant p-6"
         >
-          <h2 class="text-base font-semibold text-gray-900 dark:text-white mb-4">
-            <i class="fa fa-chart-pie mr-2 text-indigo-500" />
+          <h2 class="text-base font-semibold text-white mb-4">
+            <i class="fa fa-chart-pie mr-2 text-primary" />
             {{ t('tournamentStatsTab.outcomeDistribution.title') }}
           </h2>
           <div v-if="isMounted" class="flex flex-col sm:flex-row items-center gap-6">
@@ -83,23 +83,21 @@
               "
             />
           </div>
-          <p v-else class="text-gray-500 dark:text-gray-400 text-sm">
+          <p v-else class="text-muted text-sm">
             {{ t('tournamentStatsTab.outcomeDistribution.empty') }}
           </p>
         </div>
 
         <!-- Momentum -->
-        <div
-          class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800 p-6"
-        >
-          <h2 class="text-base font-semibold text-gray-900 dark:text-white mb-4">
-            <i class="fa fa-chart-bar mr-2 text-blue-500" />
+        <div class="bg-surface-container-low rounded-xl border border-outline-variant p-6">
+          <h2 class="text-base font-semibold text-white mb-4">
+            <i class="fa fa-chart-bar mr-2 text-mode-championship" />
             {{ t('tournamentStatsTab.activity.title') }}
           </h2>
           <div v-if="isMounted && momentumChartData" class="h-48">
             <AppChart type="line" :data="momentumChartData" :options="lineOptions" class="h-full" />
           </div>
-          <p v-else class="text-gray-500 dark:text-gray-400 text-sm">
+          <p v-else class="text-muted text-sm">
             {{ t('tournamentStatsTab.activity.empty') }}
           </p>
         </div>
@@ -109,9 +107,9 @@
           v-if="store.tournament!.teamMode === 'flex' && bestTeamsItems.length"
           :title="t('tournamentStatsTab.bestTeams.title')"
           icon="fa fa-trophy"
-          icon-class="text-yellow-500"
+          icon-class="text-gold"
           :tooltip="weightedTooltip('bestTeams')"
-          bar-class="bg-yellow-500"
+          bar-class="bg-gold"
           :items="bestTeamsItems"
           :is-low-sample="store.tournamentStats.bestTeams.isLowSample"
           :tournament-id="store.tournament?.id"
@@ -158,9 +156,9 @@
           v-if="bestAsymmetricSoloItems.length"
           :title="t('tournamentStatsTab.bestAsymmetricSolo.title')"
           icon="fa fa-user-shield"
-          icon-class="text-indigo-500"
+          icon-class="text-primary"
           :tooltip="weightedTooltip('bestAsymmetricSolo')"
-          bar-class="bg-indigo-500"
+          bar-class="bg-primary-container"
           :items="bestAsymmetricSoloItems"
           :is-low-sample="store.tournamentStats.bestAsymmetricSoloPlayers.isLowSample"
           :tournament-id="store.tournament?.id"
@@ -177,9 +175,9 @@
             )
           "
           :icon="teamBoards ? 'fa fa-users' : 'fa fa-user'"
-          icon-class="text-green-500"
+          icon-class="text-match-win"
           :tooltip="weightedTooltip(teamBoards ? 'bestTeams' : 'bestSolo')"
-          bar-class="bg-green-500"
+          bar-class="bg-match-win"
           :items="bestSoloItems"
           :is-low-sample="store.tournamentStats.bestSoloPlayers.isLowSample"
           :tournament-id="store.tournament?.id"
@@ -190,9 +188,9 @@
           v-if="store.tournament!.teamMode === 'flex' && bestDuoItems.length"
           :title="t('tournamentStatsTab.bestDuo.title')"
           icon="fa fa-user-group"
-          icon-class="text-purple-500"
+          icon-class="text-primary"
           :tooltip="weightedTooltip('bestDuo')"
-          bar-class="bg-purple-500"
+          bar-class="bg-primary-container"
           :items="bestDuoItems"
           :is-low-sample="store.tournamentStats.bestDuoPlayers.isLowSample"
           :tournament-id="store.tournament?.id"
@@ -201,10 +199,10 @@
         <!-- Fun stats by outcome type -->
         <div
           v-if="store.tournamentStats.outcomeTypeFunStats.length"
-          class="lg:col-span-2 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800 p-3 sm:p-6"
+          class="lg:col-span-2 bg-surface-container-low rounded-xl border border-outline-variant p-3 sm:p-6"
         >
-          <h2 class="text-base font-semibold text-gray-900 dark:text-white mb-4">
-            <i class="fa fa-star mr-2 text-amber-500" />
+          <h2 class="text-base font-semibold text-white mb-4">
+            <i class="fa fa-star mr-2 text-gold" />
             {{ t('tournamentStatsTab.outcomeTypeFunStats.title') }}
           </h2>
           <OutcomeTypeFunStats
@@ -216,10 +214,10 @@
         <!-- Empty state -->
         <div
           v-if="!store.tournamentStats.totalFinalized"
-          class="lg:col-span-2 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800 p-12 text-center"
+          class="lg:col-span-2 bg-surface-container-low rounded-xl border border-outline-variant p-12 text-center"
         >
-          <i class="fa fa-chart-bar text-4xl text-gray-300 dark:text-gray-700 mb-4 block" />
-          <p class="text-gray-500 dark:text-gray-400">
+          <i class="fa fa-chart-bar text-4xl text-gray-700 mb-4 block" />
+          <p class="text-muted">
             {{ t('tournamentStatsTab.emptyStats') }}
           </p>
         </div>
@@ -319,8 +317,8 @@ const momentumChartData = computed(() => {
       {
         label: t('tournamentStatsTab.chartLabel'),
         data: stats.momentum.map((d) => d.matchCount),
-        borderColor: '#6366f1',
-        backgroundColor: 'rgba(99,102,241,0.15)',
+        borderColor: '#a78bfa',
+        backgroundColor: 'rgba(167, 139, 250, 0.15)',
         fill: true,
       },
     ],

@@ -3,7 +3,7 @@
     <BracketView
       :tournament-id="store.tournamentId"
       :tournament="store.tournament!"
-      style="--bracket-sticky-top: 0rem"
+      style="--bracket-sticky-top: var(--app-header-h)"
     />
   </div>
 </template>

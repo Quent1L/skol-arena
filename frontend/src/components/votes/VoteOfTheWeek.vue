@@ -1,19 +1,17 @@
 <template>
   <div :data-testid="`weekly-${kind}`">
-    <div
-      class="flex items-center gap-1 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2"
-    >
-      <i :class="kind === 'mvp' ? 'fa fa-medal text-amber-400' : 'fa fa-handshake text-primary'" />
+    <div class="flex items-center gap-1 text-xs font-bold text-muted uppercase tracking-wide mb-2">
+      <i :class="kind === 'mvp' ? 'fa fa-medal text-gold' : 'fa fa-handshake text-primary'" />
       {{ t(kind === 'mvp' ? 'voteStats.mvp.weekTitle' : 'voteStats.fairPlay.weekTitle') }}
     </div>
     <div
       v-for="player in players"
       :key="player.id"
-      class="flex justify-between items-center gap-2 py-1.5 border-b border-gray-200 dark:border-gray-700 last:border-0"
+      class="flex justify-between items-center gap-2 py-1.5 border-b border-outline-variant last:border-0"
     >
       <RouterLink
         :to="playerLink(player.id, tournamentId)"
-        class="flex items-center gap-2 min-w-0 text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500"
+        class="flex items-center gap-2 min-w-0 text-sm font-medium text-primary hover:text-primary"
       >
         <PlayerAvatar
           :name="player.displayName"
@@ -25,9 +23,7 @@
         />
         <span class="truncate">{{ player.displayName }}</span>
       </RouterLink>
-      <span
-        class="flex items-center gap-1 text-sm font-black tabular-nums shrink-0 text-gray-900 dark:text-white"
-      >
+      <span class="flex items-center gap-1 text-sm font-extrabold tabular-nums shrink-0 text-white">
         <template v-if="kind === 'mvp'">{{ t('voteStats.mvp.titles', { count }) }}</template>
         <template v-else>
           {{ count }}

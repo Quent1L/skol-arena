@@ -2,17 +2,93 @@
 @import '@nuxt/ui';
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Standings card wide enough for every criterion in its own column. Draws add two
+   columns, hence the second container name (see StandingsList.vue). */
+@custom-variant standings-cols {
+  @container standings (min-width: 40rem) {
+    @slot;
+  }
+  @container standings-draws (min-width: 46rem) {
+    @slot;
+  }
+}
+
 @theme {
-  /* Two families: Manrope for everything read, Space Grotesk for what is shown off
-     (scores, ranks, headings). `--font-sans` is what Nuxt UI and the body use. */
-  --font-sans: 'Manrope', ui-sans-serif, system-ui, sans-serif;
-  --font-headline: 'Space Grotesk', ui-sans-serif, sans-serif;
+  /* Mulish for what is shown off (headings, ranks, counters), Instrument Sans for what is
+     read, Source Code Pro for scores and tabular data. `--font-sans` is what Nuxt UI and
+     the body use. */
+  --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-headline: 'Mulish', ui-sans-serif, sans-serif;
+  --font-mono: 'Source Code Pro', ui-monospace, monospace;
   --font-body: var(--font-sans);
   --font-label: var(--font-sans);
 
+  /* Tonal surfaces: depth comes from these steps and a 1px outline, never from a shadow. */
+  --color-background: #0d1017;
+  --color-surface: #121621;
+  --color-surface-dim: #0b0e14;
+  --color-surface-container-low: #161b28;
+  --color-surface-container: #1c2232;
+  --color-surface-container-high: #232a3d;
+  --color-surface-container-highest: #2c344b;
+  --color-on-surface: #f1f5f9;
+  --color-on-surface-variant: #94a3b8;
+  --color-outline-variant: #283044;
+
+  --color-primary-container: #7c3aed;
+  --color-on-primary-container: #f5eeff;
+  /* `text-primary` is the light lilac, `bg-primary` the saturated violet under light text. */
+  --background-color-primary: var(--color-primary-container);
+
+  /* One colour per tournament mode (utils/mode-style.ts). */
+  --color-mode-championship: #60a5fa;
+  --color-mode-championship-container: #172554;
+  --color-on-mode-championship-container: #bfdbfe;
+  --color-mode-bracket: #34d399;
+  --color-mode-bracket-container: #064e3b;
+  --color-on-mode-bracket-container: #a7f3d0;
+  --color-mode-ranked: #a78bfa;
+  --color-mode-ranked-container: #2e1065;
+  --color-on-mode-ranked-container: #ede9fe;
+
+  --color-tertiary: #f59e0b;
+  --color-tertiary-container: #452700;
+  --color-gold: #fbbf24;
+  --color-gold-container: #422006;
+  --color-on-gold-container: #fef3c7;
+  --color-success-container: #064e3b;
+  --color-on-success-container: #a7f3d0;
+  --color-error-container: #7f1d1d;
+  --color-on-error-container: #fee2e2;
+
+  /* The same steps under Tailwind's names: Nuxt UI's neutral is slate, and both ramps are
+     used all over the app. */
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #232a3d;
+  --color-slate-800: #161b28;
+  --color-slate-900: #0d1017;
+  --color-slate-950: #0b0e14;
+  --color-gray-50: var(--color-slate-50);
+  --color-gray-100: var(--color-slate-100);
+  --color-gray-200: var(--color-slate-200);
+  --color-gray-300: var(--color-slate-300);
+  --color-gray-400: var(--color-slate-400);
+  --color-gray-500: var(--color-slate-500);
+  --color-gray-600: var(--color-slate-600);
+  --color-gray-700: var(--color-slate-700);
+  --color-gray-800: var(--color-slate-800);
+  --color-gray-900: var(--color-slate-900);
+  --color-gray-950: var(--color-slate-950);
+
   /* Match outcome semantic tokens */
-  --color-match-win: var(--color-green-400);
-  --color-match-loss: var(--color-red-400);
+  --color-match-win: #34d399;
+  --color-match-loss: #fca5a5;
   --color-match-neutral: var(--color-slate-400);
 }
 
@@ -30,4 +106,10 @@
    4.5:1 small text needs. The app is dark-only, so one step lighter is the fix. */
 .dark {
   --ui-text-dimmed: var(--ui-color-neutral-400);
+  --ui-primary: #d2bbff;
+  --ui-bg-elevated: var(--color-surface-container);
+  --ui-bg-accented: var(--color-surface-container-high);
+  --ui-border: var(--color-outline-variant);
+  --ui-border-muted: var(--color-outline-variant);
+  --ui-border-accented: #3a445e;
 }

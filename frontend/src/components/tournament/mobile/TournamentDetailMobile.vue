@@ -1,14 +1,14 @@
 <template>
   <div
-    class="flex flex-col h-full bg-gray-50 dark:bg-gray-900"
-    style="min-height: calc(100dvh - 7rem)"
+    class="flex flex-col h-full bg-background"
+    style="min-height: calc(100dvh - var(--app-header-h))"
   >
     <!-- Which tournament this is. The Info tab has its own header; every other tab
          would otherwise show a table with nothing saying which league it belongs to. -->
     <h1
       v-if="activeTab !== 'infos'"
       data-vt-title
-      class="w-fit max-w-full truncate px-4 pt-3 text-base font-semibold text-white"
+      class="mx-4 mt-3 w-fit max-w-[calc(100%-2rem)] truncate font-headline text-lg leading-[25px] font-bold text-highlighted"
       data-testid="mobile-tournament-name"
     >
       {{ store.tournament!.name }}
@@ -23,7 +23,7 @@
     <!-- Clears the nav, its safe area, and the install banner stacked on it in a browser. -->
     <div
       ref="contentAreaRef"
-      class="flex-1 flex flex-col pb-[calc(4rem+env(safe-area-inset-bottom)+var(--install-banner-h,0px))]"
+      class="flex-1 flex flex-col pb-[calc(5.5rem+env(safe-area-inset-bottom)+var(--install-banner-h,0px))]"
     >
       <!-- Tab: Detail & Navigation cards -->
       <div v-show="activeTab === 'infos'" class="space-y-4 p-4">
@@ -117,7 +117,7 @@
         <BracketView
           :tournament-id="store.tournamentId"
           :tournament="store.tournament!"
-          style="--bracket-sticky-top: 0rem"
+          style="--bracket-sticky-top: var(--app-header-h)"
         />
       </div>
 
@@ -280,7 +280,11 @@ const { active: statsSubTab, setActive: setStatsSubTab } = useSubTabs({
 // Matches | Challenges, only in a ranked season with challenges on. Same query param as desktop.
 const matchesSubTabs = computed(() => [
   { value: 'matches' as const, label: t('matchesSubTabs.matches') },
-  { value: 'challenges' as const, label: t('matchesSubTabs.challenges') },
+  {
+    value: 'challenges' as const,
+    label: t('matchesSubTabs.challenges'),
+    badge: store.challengeSummary?.toAnswerCount,
+  },
 ])
 const { active: matchesSubTab, setActive: setMatchesSubTab } = useSubTabs({
   options: matchesSubTabs,

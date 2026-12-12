@@ -1,8 +1,6 @@
 <template>
   <div>
-    <div
-      class="flex items-center gap-1 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2"
-    >
+    <div class="flex items-center gap-1 text-xs font-bold text-muted uppercase tracking-wide mb-2">
       <i :class="icon" />
       {{ title }}
 
@@ -13,10 +11,10 @@
 
     <!-- Nobody is ahead of anybody: a podium would invent a hierarchy. -->
     <div v-if="board.isFlat" data-test="honour-roll">
-      <p class="text-[11px] text-gray-400 mb-2">
+      <p class="text-[11px] text-muted mb-2">
         {{ t('tournamentStatsTab.outcomeTypeFunStats.noRanking') }}
       </p>
-      <p class="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">
+      <p class="text-xs font-semibold text-default mb-2">
         {{ honourRollTitle }}
       </p>
       <div class="flex flex-wrap gap-1.5">
@@ -25,7 +23,7 @@
           v-for="p in board.leaders"
           :key="p.playerId"
           :to="rowsArePlayers ? playerLink(p.playerId, tournamentId) : undefined"
-          class="inline-flex items-center gap-1.5 rounded-full bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 pl-1 pr-2.5 py-1 max-w-full"
+          class="inline-flex items-center gap-1.5 rounded-full bg-white/5 hover:bg-surface-container pl-1 pr-2.5 py-1 max-w-full"
         >
           <PlayerAvatar
             :name="p.displayName"
@@ -35,12 +33,10 @@
             shape="circle"
             class="shrink-0"
           />
-          <span class="text-xs text-indigo-600 dark:text-indigo-300 truncate">{{
-            p.displayName
-          }}</span>
+          <span class="text-xs text-primary truncate">{{ p.displayName }}</span>
         </component>
       </div>
-      <p v-if="board.omittedCount" class="text-[10px] text-gray-400 mt-2" data-test="more-tied">
+      <p v-if="board.omittedCount" class="text-[10px] text-muted mt-2" data-test="more-tied">
         {{ moreTiedLabel }}
       </p>
     </div>
@@ -63,12 +59,12 @@
         :bar-class="barClass"
         :tournament-id="tournamentId"
       />
-      <p v-if="board.omittedCount" class="text-[10px] text-gray-400 pt-1.5" data-test="more-tied">
+      <p v-if="board.omittedCount" class="text-[10px] text-muted pt-1.5" data-test="more-tied">
         {{ moreTiedLabel }}
       </p>
     </div>
 
-    <p v-else class="text-xs text-gray-400 py-1.5">
+    <p v-else class="text-xs text-muted py-1.5">
       {{ t('tournamentStatsTab.outcomeTypeFunStats.noRateData') }}
     </p>
   </div>
@@ -130,14 +126,13 @@ const tooltip = computed(() => {
 })
 
 const icon = computed(() => {
-  if (isVolume.value)
-    return isWinners.value ? 'fa fa-trophy text-amber-500' : 'fa fa-skull text-gray-400'
-  return isWinners.value ? 'fa fa-bullseye text-emerald-500' : 'fa fa-heart-crack text-red-400'
+  if (isVolume.value) return isWinners.value ? 'fa fa-trophy text-gold' : 'fa fa-skull text-muted'
+  return isWinners.value ? 'fa fa-bullseye text-match-win' : 'fa fa-heart-crack text-match-loss'
 })
 
 const barClass = computed(() => {
-  if (isVolume.value) return isWinners.value ? 'bg-amber-500' : 'bg-gray-500'
-  return isWinners.value ? 'bg-emerald-500' : 'bg-red-500'
+  if (isVolume.value) return isWinners.value ? 'bg-gold' : 'bg-slate-500'
+  return isWinners.value ? 'bg-match-win' : 'bg-match-loss'
 })
 
 const honourRollTitle = computed(() =>

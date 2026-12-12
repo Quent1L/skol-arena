@@ -126,7 +126,7 @@ describe('RankedLeaderboard', () => {
     const wrapper = mountBoard({ currentUserId: 'u1' })
     const rows = wrapper.findAllComponents(RouterLinkStub)
     const aliceRow = rows.find((r) => r.text().includes('Alice'))
-    expect(aliceRow!.classes()).toContain('bg-primary-900/30')
+    expect(aliceRow!.classes()).toContain('bg-mode-ranked-container')
     expect(aliceRow!.text()).toContain('rankedLeaderboard.you')
   })
 
@@ -207,9 +207,9 @@ describe('RankedLeaderboard', () => {
     it('season mode: current streak hidden', async () => {
       const onStreak = { ...seasonMmrPlayers[0], winStreak: 4 }
       const wrapper = mountFinished({ players: [onStreak], seasonMmrPlayers: [onStreak] })
-      expect(wrapper.text()).toContain('🔥')
+      expect(wrapper.find('.fa-fire').exists()).toBe(true)
       await selectMode(wrapper, 'Peak')
-      expect(wrapper.text()).not.toContain('🔥')
+      expect(wrapper.find('.fa-fire').exists()).toBe(false)
     })
   })
 
@@ -252,7 +252,7 @@ describe('RankedLeaderboard', () => {
         wrapper
           .findAllComponents(RouterLinkStub)
           .find((r) => r.text().includes(name))!
-          .find('.w-5')
+          .find('.w-6')
           .text()
       // Charlie would be 1st on their MMR: they take nobody's place.
       expect(rankOf('Alice')).toBe('1')
@@ -291,7 +291,7 @@ describe('RankedLeaderboard', () => {
       const row = wrapper.find('[data-testid="inactive-player-row"]')
       expect(row.text()).toContain('Dana')
       expect(row.text()).toContain('1600')
-      expect(row.find('.w-5').text()).toBe('—')
+      expect(row.find('.w-6').text()).toBe('—')
     })
 
     it('does not shift the ranks of active players', () => {
@@ -300,7 +300,7 @@ describe('RankedLeaderboard', () => {
         wrapper
           .findAllComponents(RouterLinkStub)
           .find((r) => r.text().includes(name))!
-          .find('.w-5')
+          .find('.w-6')
           .text()
       // Dana would be 1st on their MMR: they take nobody's place.
       expect(rankOf('Alice')).toBe('1')

@@ -1,13 +1,12 @@
 <template>
-  <div class="rounded-2xl overflow-hidden bg-gray-800/40 border border-dashed border-white/10">
+  <div class="rounded-2xl overflow-hidden bg-surface-dim border border-outline-variant">
     <!-- Section header -->
-    <div class="flex items-center gap-3 px-4 py-3">
-      <div class="w-1 h-5 rounded-full shrink-0 bg-gray-500" />
-      <i class="fa fa-hourglass-half text-sm w-4 text-center shrink-0 text-gray-400" />
-      <span class="font-bold text-sm text-gray-300">{{
+    <div class="flex items-center gap-2.5 bg-surface-container px-4 py-3">
+      <i class="fa fa-hourglass-half text-sm w-4 text-center shrink-0 text-muted" />
+      <span class="font-bold text-sm text-default">{{
         t('rankedLeaderboard.placementSection')
       }}</span>
-      <span class="text-xs text-gray-400 ml-auto shrink-0">{{
+      <span class="text-xs text-muted ml-auto shrink-0">{{
         t('rankedLeaderboard.placementUnranked')
       }}</span>
     </div>
@@ -17,14 +16,14 @@
       v-for="(player, idx) in props.players"
       :key="player.player?.id ?? idx"
       :to="player.player ? playerLink(player.player.id, props.tournamentId) : '#'"
-      class="flex items-center gap-3 px-4 py-2.5 border-t border-white/5 transition-colors"
+      class="flex items-center gap-3 px-4 py-2.5 border-t border-outline-variant transition-colors duration-[120ms]"
       :class="
         player.player?.id === props.currentUserId
-          ? 'bg-primary-900/30 hover:bg-primary-800/40'
-          : 'hover:bg-white/5'
+          ? 'bg-mode-ranked-container'
+          : 'hover:bg-surface-container'
       "
     >
-      <div class="w-5 text-center text-xs font-bold text-gray-600 shrink-0">
+      <div class="font-mono w-6 text-center text-sm font-semibold text-muted shrink-0">
         <i class="fa fa-question" />
       </div>
 
@@ -38,17 +37,17 @@
 
       <div class="flex-1 min-w-0">
         <div class="flex items-center gap-1.5 min-w-0">
-          <span class="font-semibold text-sm truncate">{{
+          <span class="font-semibold text-sm truncate text-highlighted">{{
             player.player?.displayName ?? t('rankedLeaderboard.unknownPlayer')
           }}</span>
           <span
             v-if="player.player?.id === props.currentUserId"
-            class="text-[9px] font-bold text-primary-400 uppercase tracking-wide shrink-0"
+            class="shrink-0 rounded-full bg-primary-container px-1.5 py-px text-[11px] font-semibold text-on-primary-container"
             >{{ t('rankedLeaderboard.you') }}</span
           >
         </div>
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[10px] text-gray-400 tabular-nums">{{ progressLabel(player) }}</span>
+          <span class="text-[11px] text-muted tabular-nums">{{ progressLabel(player) }}</span>
           <RecentFormBadges
             v-if="player.recentResults?.length"
             :results="
@@ -58,9 +57,9 @@
             "
           />
         </div>
-        <div class="mt-1.5 h-1 rounded-full bg-gray-700/50 overflow-hidden">
+        <div class="mt-1.5 h-1 rounded-full bg-surface-container-highest overflow-hidden">
           <div
-            class="h-full rounded-full bg-gray-400"
+            class="h-full rounded-full bg-slate-400"
             :style="{ width: `${placementProgress(player)}%` }"
           />
         </div>

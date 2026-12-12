@@ -2,7 +2,7 @@
   <div class="max-w-7xl mx-auto px-4 py-6 space-y-4">
     <!-- Error state -->
     <div v-if="error && !player" class="text-center py-8">
-      <p class="text-red-400">{{ error }}</p>
+      <p class="text-match-loss">{{ error }}</p>
       <UButton
         color="neutral"
         variant="soft"
@@ -17,7 +17,7 @@
     <template v-else>
       <!-- Header card -->
       <div
-        class="rounded-2xl bg-gray-800 px-3 py-4 md:px-6 md:py-5 flex items-center gap-2 md:gap-4"
+        class="rounded-2xl bg-surface-container-low border border-outline-variant px-3 py-4 md:px-6 md:py-5 flex items-center gap-2 md:gap-4"
       >
         <!-- On mobile the header's back button does this job. -->
         <UButton
@@ -59,10 +59,10 @@
           :name="player.displayName"
         />
         <div class="min-w-0">
-          <div class="text-xl md:text-2xl font-black text-white truncate">
+          <div class="text-xl md:text-2xl font-extrabold text-white truncate">
             {{ player?.displayName ?? '…' }}
           </div>
-          <div v-if="player?.shortName" class="text-xs md:text-sm text-gray-400">
+          <div v-if="player?.shortName" class="text-xs md:text-sm text-muted">
             {{ player.shortName }}
           </div>
         </div>
@@ -148,7 +148,7 @@
         :id="CAREER_ANCHOR"
         :seasons="career"
         :loading="careerLoading"
-        class="rounded-2xl p-4 scroll-mt-4"
+        class="rounded-2xl p-4 scroll-mt-20"
       />
 
       <!-- Loading -->
@@ -196,7 +196,7 @@
       <!-- Ranked tournament but player not found in season -->
       <div
         v-else-if="isRankedTournament && !rankedMmr && !rankedLoading"
-        class="text-center py-12 text-gray-400"
+        class="text-center py-12 text-muted"
       >
         <i class="fa fa-user-slash text-4xl mb-4 block opacity-30"></i>
         <p>{{ t('playerDetailView.notInRankedSeason') }}</p>
@@ -255,43 +255,47 @@
           v-if="groupedStats && groupedStats.length > 0"
           class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"
         >
-          <div v-for="group in groupedStats" :key="group.key" class="rounded-2xl bg-gray-800 p-4">
+          <div
+            v-for="group in groupedStats"
+            :key="group.key"
+            class="rounded-2xl bg-surface-container-low border border-outline-variant p-4"
+          >
             <!-- Group header -->
             <div class="flex items-center gap-2 mb-4">
-              <span class="text-sm font-black text-white">{{
+              <span class="text-sm font-extrabold text-white">{{
                 group.discipline ?? t('playerDetailView.allDisciplines')
               }}</span>
-              <span class="text-gray-600">·</span>
+              <span class="text-muted">·</span>
               <span
-                class="text-xs px-2 py-0.5 rounded-full bg-gray-700 text-gray-300 font-medium"
+                class="text-xs px-2 py-0.5 rounded-full bg-surface-container-high text-default font-medium"
                 >{{ modeLabel(group.mode) }}</span
               >
-              <span class="ml-auto text-xs text-gray-400">{{
+              <span class="ml-auto text-xs text-muted">{{
                 t('playerDetailView.tournamentCount', { count: group.entries.length })
               }}</span>
             </div>
 
             <!-- Stats grid -->
             <div class="grid grid-cols-3 gap-3 mb-3">
-              <div class="rounded-xl bg-gray-700/50 p-3 text-center">
-                <div class="text-xl font-black text-white">{{ group.totalMatches }}</div>
-                <div class="text-xs text-gray-400 mt-0.5">{{ t('playerDetailView.matches') }}</div>
+              <div class="rounded-xl bg-surface-container-high p-3 text-center">
+                <div class="text-xl font-extrabold text-white">{{ group.totalMatches }}</div>
+                <div class="text-xs text-muted mt-0.5">{{ t('playerDetailView.matches') }}</div>
               </div>
-              <div class="rounded-xl bg-gray-700/50 p-3 text-center">
-                <div class="text-xl font-black text-white">{{ group.winRate }}%</div>
-                <div class="text-xs text-gray-400 mt-0.5">{{ t('playerDetailView.winrate') }}</div>
+              <div class="rounded-xl bg-surface-container-high p-3 text-center">
+                <div class="text-xl font-extrabold text-white">{{ group.winRate }}%</div>
+                <div class="text-xs text-muted mt-0.5">{{ t('playerDetailView.winrate') }}</div>
               </div>
-              <div class="rounded-xl bg-gray-700/50 p-3 text-center">
-                <div class="text-lg font-black">
-                  <span class="text-green-400"
+              <div class="rounded-xl bg-surface-container-high p-3 text-center">
+                <div class="text-lg font-extrabold">
+                  <span class="text-match-win"
                     >{{ group.wins }}{{ t('playerDetailView.winsShort') }}</span
                   >
-                  <span class="text-gray-600 text-sm mx-0.5">/</span>
-                  <span class="text-red-400"
+                  <span class="text-muted text-sm mx-0.5">/</span>
+                  <span class="text-match-loss"
                     >{{ group.losses }}{{ t('playerDetailView.lossesShort') }}</span
                   >
                 </div>
-                <div class="text-xs text-gray-400 mt-0.5">{{ t('playerDetailView.wdLabel') }}</div>
+                <div class="text-xs text-muted mt-0.5">{{ t('playerDetailView.wdLabel') }}</div>
               </div>
             </div>
 
@@ -301,19 +305,19 @@
                 v-for="entry in group.entries"
                 :key="entry.tournamentId"
                 :to="`/tournaments/${entry.tournamentId}`"
-                class="flex items-center justify-between px-3 py-2 rounded-xl bg-gray-700/30 hover:bg-gray-700/60 transition-colors"
+                class="flex items-center justify-between px-3 py-2 rounded-xl bg-surface-container-high hover:bg-surface-container transition-colors"
               >
                 <span class="text-sm font-medium text-white truncate">{{
                   entry.tournamentName
                 }}</span>
-                <span class="text-xs text-gray-400 shrink-0 ml-3 tabular-nums">
+                <span class="text-xs text-muted shrink-0 ml-3 tabular-nums">
                   {{ entry.matchesPlayed }}
                   {{ t('playerDetailView.matchesPlayedAbbr') }} &nbsp;·&nbsp;
-                  <span class="text-green-400"
+                  <span class="text-match-win"
                     >{{ entry.wins }}{{ t('playerDetailView.winsShort') }}</span
                   >
-                  <span class="text-gray-600"> / </span>
-                  <span class="text-red-400"
+                  <span class="text-muted"> / </span>
+                  <span class="text-match-loss"
                     >{{ entry.losses }}{{ t('playerDetailView.lossesShort') }}</span
                   >
                 </span>
@@ -364,7 +368,7 @@
       </template>
 
       <!-- Empty state -->
-      <div v-else-if="!loading && !rankedLoading" class="text-center py-12 text-gray-400">
+      <div v-else-if="!loading && !rankedLoading" class="text-center py-12 text-muted">
         <i class="fa fa-chart-bar text-4xl mb-4 block opacity-30"></i>
         <p>{{ t('playerDetailView.noStats') }}</p>
       </div>

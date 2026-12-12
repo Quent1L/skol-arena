@@ -4,24 +4,22 @@
     <div class="bar-labels h-4 mb-1.5 text-[11px] font-semibold relative">
       <Transition name="bar-label" mode="out-in">
         <div :key="activeIndex" class="absolute inset-0 flex items-center justify-between">
-          <span class="font-mono text-gray-400">{{ segment.minMmr }}</span>
+          <span class="font-mono text-muted">{{ segment.minMmr }}</span>
           <span
             v-if="showTierName && segment.tier"
             class="uppercase tracking-widest"
             :style="{ color: tierHex }"
             >{{ tierName(segment.tier) }}</span
           >
-          <span class="font-mono text-gray-400">{{
-            segment.isOpenEnded ? '∞' : segment.maxMmr
-          }}</span>
+          <span class="font-mono text-muted">{{ segment.isOpenEnded ? '∞' : segment.maxMmr }}</span>
         </div>
       </Transition>
     </div>
 
     <div class="track-wrap" :class="{ 'is-complete': completed, 'is-instant': isSnapping }">
       <div class="track">
-        <div class="fill base" :style="baseStyle"><span class="sweep" /></div>
-        <div v-if="!provisional" class="fill delta" :style="deltaStyle"><span class="sweep" /></div>
+        <div class="fill base" :style="baseStyle"></div>
+        <div v-if="!provisional" class="fill delta" :style="deltaStyle"></div>
         <span
           v-for="tick in tickPositions"
           :key="tick"
@@ -48,11 +46,9 @@ import { useServerLabels } from '@/i18n/serverLabels'
  */
 const EASING = 'cubic-bezier(0.33, 1, 0.68, 1)'
 
-const GAIN_FROM = '#10b981'
-const GAIN_TO = '#6ee7b7'
-const LOSS_FROM = '#b91c1c'
-const LOSS_TO = '#f87171'
-const PROVISIONAL_STRIPES = 'repeating-linear-gradient(45deg, #6b7280 0px 4px, #4b5563 4px 8px)'
+const GAIN = '#34d399'
+const LOSS = '#fca5a5'
+const PROVISIONAL_STRIPES = 'repeating-linear-gradient(45deg, #64748b 0px 4px, #475569 4px 8px)'
 
 const props = withDefaults(
   defineProps<{
@@ -100,8 +96,6 @@ const currentPct = computed(() =>
 )
 const isGain = computed(() => segment.value?.direction === 'up')
 
-const deltaHex = computed(() => (isGain.value ? GAIN_TO : LOSS_TO))
-
 // Snapping, not travelling: reduced motion lands on the end state, a reset lands
 // on the next tier's starting edge. Either way the move must not animate.
 const isSnapping = computed(() => props.instant || props.resetting)
@@ -132,7 +126,7 @@ const baseStyle = computed((): CSSProperties => {
   const width = isGain.value ? (segment.value?.fromPct ?? 0) : currentPct.value
   return {
     width: `${width}%`,
-    background: `linear-gradient(90deg, ${tierHex.value}b3, ${tierHex.value})`,
+    background: tierHex.value,
     transition: transition.value,
   }
 })
@@ -141,23 +135,18 @@ const deltaStyle = computed((): CSSProperties => {
   const from = segment.value?.fromPct ?? 0
   const left = isGain.value ? from : currentPct.value
   const width = Math.max(0, isGain.value ? currentPct.value - from : from - currentPct.value)
-  const [start, end] = isGain.value ? [GAIN_FROM, GAIN_TO] : [LOSS_FROM, LOSS_TO]
   return {
     left: `${left}%`,
     width: `${width}%`,
-    background: `linear-gradient(90deg, ${start}, ${end})`,
+    background: isGain.value ? GAIN : LOSS,
     transition: transition.value,
   }
 })
 
-const headStyle = computed(
-  (): CSSProperties =>
-    ({
-      left: `${currentPct.value}%`,
-      '--head-glow': segment.value?.direction === 'flat' ? tierHex.value : deltaHex.value,
-      transition: isSnapping.value ? 'none' : `left ${props.durationMs}ms ${EASING}`,
-    }) as CSSProperties,
-)
+const headStyle = computed((): CSSProperties => ({
+  left: `${currentPct.value}%`,
+  transition: isSnapping.value ? 'none' : `left ${props.durationMs}ms ${EASING}`,
+}))
 </script>
 
 <style scoped>
@@ -170,10 +159,7 @@ const headStyle = computed(
   height: 14px;
   border-radius: 9999px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.07);
-  box-shadow:
-    inset 0 1px 3px rgba(0, 0, 0, 0.7),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+  background: var(--color-surface-container-highest);
 }
 
 .fill {
@@ -185,23 +171,6 @@ const headStyle = computed(
 
 .base {
   left: 0;
-}
-
-/* Glass highlight across the top of whatever is filled. */
-.fill::after {
-  content: '';
-  position: absolute;
-  inset: 0 0 55% 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent);
-}
-
-.sweep {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 40%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
-  animation: bar-sweep 2.4s ease-in-out infinite;
 }
 
 .tick {
@@ -220,8 +189,6 @@ const headStyle = computed(
   margin-left: -1px;
   border-radius: 2px;
   background: #fff;
-  box-shadow: 0 0 10px 2px var(--head-glow, #fff);
-  animation: head-pulse 1.3s ease-in-out infinite;
 }
 
 .flash {
@@ -260,28 +227,6 @@ const headStyle = computed(
   transform: translateY(-6px);
 }
 
-@keyframes bar-sweep {
-  0% {
-    transform: translateX(-160%);
-  }
-  60%,
-  100% {
-    transform: translateX(340%);
-  }
-}
-
-@keyframes head-pulse {
-  0%,
-  100% {
-    opacity: 0.75;
-    box-shadow: 0 0 8px 1px var(--head-glow, #fff);
-  }
-  50% {
-    opacity: 1;
-    box-shadow: 0 0 16px 4px var(--head-glow, #fff);
-  }
-}
-
 @keyframes bar-flash {
   0% {
     opacity: 0.85;
@@ -300,13 +245,6 @@ const headStyle = computed(
   }
   100% {
     transform: scaleY(1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sweep,
-  .head {
-    animation: none;
   }
 }
 </style>

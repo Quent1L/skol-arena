@@ -199,7 +199,7 @@ onUnmounted(clearTimers)
 .update-progress-bar {
   height: 100%;
   width: 0%;
-  background: linear-gradient(90deg, #7c3aed, #a78bfa);
+  background: #a78bfa;
   border-radius: 2px;
 }
 

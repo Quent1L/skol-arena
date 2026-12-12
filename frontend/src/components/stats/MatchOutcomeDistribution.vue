@@ -2,41 +2,41 @@
   <div class="space-y-4">
     <div v-for="(item, i) in items" :key="i" class="space-y-1.5">
       <div class="flex items-center justify-between text-sm">
-        <span class="text-gray-300 font-semibold">{{ item.label }}</span>
+        <span class="text-default font-semibold">{{ item.label }}</span>
         <div class="flex items-baseline gap-1.5 tabular-nums">
-          <span class="text-gray-400 text-xs">{{
+          <span class="text-muted text-xs">{{
             t('matchOutcomeDistribution.matchCount', { count: item.count })
           }}</span>
-          <span class="text-gray-400">•</span>
-          <span class="text-gray-400 text-xs">{{ pct(item.count) }} %</span>
+          <span class="text-muted">•</span>
+          <span class="text-muted text-xs">{{ pct(item.count) }} %</span>
         </div>
       </div>
 
       <div class="h-2 bg-white/10 rounded-full overflow-hidden">
         <div
-          class="h-full rounded-full bg-indigo-500 transition duration-500"
+          class="h-full rounded-full bg-primary-container transition duration-500"
           :style="{ width: `${pct(item.count)}%` }"
         />
       </div>
 
       <template v-if="item.wins !== undefined">
         <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums">
-          <span class="flex items-center gap-1.5 text-green-400">
-            <span class="inline-block w-2 h-2 rounded-full bg-green-500 shrink-0" />
+          <span class="flex items-center gap-1.5 text-match-win">
+            <span class="inline-block w-2 h-2 rounded-full bg-match-win shrink-0" />
             {{ t('matchOutcomeDistribution.winsLabel', { count: item.wins }) }} ({{
               segPct(item.wins, item.count)
             }}
             %)
           </span>
-          <span v-if="item.draws" class="flex items-center gap-1.5 text-gray-400">
-            <span class="inline-block w-2 h-2 rounded-full bg-gray-400 shrink-0" />
+          <span v-if="item.draws" class="flex items-center gap-1.5 text-muted">
+            <span class="inline-block w-2 h-2 rounded-full bg-slate-400 shrink-0" />
             {{ t('matchOutcomeDistribution.drawsLabel', { count: item.draws }) }} ({{
               segPct(item.draws, item.count)
             }}
             %)
           </span>
-          <span class="flex items-center gap-1.5 text-red-400">
-            <span class="inline-block w-2 h-2 rounded-full bg-red-500 shrink-0" />
+          <span class="flex items-center gap-1.5 text-match-loss">
+            <span class="inline-block w-2 h-2 rounded-full bg-match-loss shrink-0" />
             {{ t('matchOutcomeDistribution.lossesLabel', { count: item.losses ?? 0 }) }} ({{
               segPct(item.losses ?? 0, item.count)
             }}

@@ -44,29 +44,29 @@
       :ui="{ content: 'sm:max-w-2xl' }"
     >
       <template #body>
-        <div class="space-y-5 text-sm text-gray-700 dark:text-gray-300">
+        <div class="space-y-5 text-sm text-default">
           <section>
-            <h3 class="font-semibold text-gray-900 dark:text-white mb-2">
+            <h3 class="font-semibold text-white mb-2">
               {{ t('standingsTable.pointsAwarded') }}
             </h3>
             <ul class="space-y-1">
               <li class="flex justify-between">
                 <span>{{ t('standingsTable.win') }}</span>
-                <span class="font-medium text-green-600 dark:text-green-400"
+                <span class="font-medium text-match-win"
                   >{{ tournamentConfig?.pointPerVictory ?? SCORING_DEFAULTS.pointPerVictory }}
                   {{ t('standingsTable.ptsUnit') }}</span
                 >
               </li>
               <li v-if="allowDraw" class="flex justify-between">
                 <span>{{ t('standingsTable.draw') }}</span>
-                <span class="font-medium text-gray-600 dark:text-gray-400"
+                <span class="font-medium text-muted"
                   >{{ tournamentConfig?.pointPerDraw ?? SCORING_DEFAULTS.pointPerDraw }}
                   {{ t('standingsTable.ptsUnit') }}</span
                 >
               </li>
               <li class="flex justify-between">
                 <span>{{ t('standingsTable.loss') }}</span>
-                <span class="font-medium text-red-600 dark:text-red-400"
+                <span class="font-medium text-match-loss"
                   >{{ tournamentConfig?.pointPerLoss ?? SCORING_DEFAULTS.pointPerLoss }}
                   {{ t('standingsTable.ptsUnit') }}</span
                 >
@@ -75,10 +75,10 @@
           </section>
 
           <section>
-            <h3 class="font-semibold text-gray-900 dark:text-white mb-2">
+            <h3 class="font-semibold text-white mb-2">
               {{ t('standingsTable.rankingCriteria') }}
             </h3>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">
+            <p class="text-xs text-muted mb-2">
               {{ t('standingsTable.rankingCriteriaSubtitle') }}
             </p>
             <ol class="space-y-1.5 list-decimal list-inside">
@@ -87,7 +87,7 @@
               <li v-if="allowDraw">{{ t('standingsTable.criteriaWinLossRatio') }}</li>
               <li>
                 {{ t('standingsTable.buchholzDesc') }}
-                <div class="text-xs text-gray-500 dark:text-gray-400 ml-4">
+                <div class="text-xs text-muted ml-4">
                   {{ t('standingsTable.buchholzExplanationLine1') }}<br />
                   {{ t('standingsTable.buchholzExplanationLine2') }}
                 </div>
@@ -102,7 +102,7 @@
               <li>
                 <span>{{ t('standingsTable.victoryQualityLabel') }}</span>
                 <div class="mt-1 ml-4 space-y-0.5">
-                  <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">
+                  <p class="text-xs text-muted mb-1">
                     {{ t('standingsTable.victoryQualityDesc') }}
                   </p>
                   <template v-if="outcomeTypes.length > 0">
@@ -112,14 +112,14 @@
                         :key="ot.id"
                         class="flex justify-between gap-4"
                       >
-                        <span class="text-gray-600 dark:text-gray-400">{{ ot.name }}</span>
+                        <span class="text-muted">{{ ot.name }}</span>
                         <span class="font-medium"
                           >{{ ot.points }} {{ t('standingsTable.ptUnit') }}</span
                         >
                       </li>
                     </ul>
                   </template>
-                  <p v-else class="text-xs text-gray-500 dark:text-gray-400">
+                  <p v-else class="text-xs text-muted">
                     {{ t('standingsTable.defaultPoints') }}
                   </p>
                 </div>
@@ -129,7 +129,7 @@
           </section>
 
           <section>
-            <h3 class="font-semibold text-gray-900 dark:text-white mb-2">
+            <h3 class="font-semibold text-white mb-2">
               {{ t('standingsTable.officialVsProvisional') }}
             </h3>
             <ul class="space-y-1 text-xs">
@@ -145,7 +145,7 @@
           </section>
 
           <section>
-            <h3 class="font-semibold text-gray-900 dark:text-white mb-2">
+            <h3 class="font-semibold text-white mb-2">
               {{ t('standingsTable.inactiveSection') }}
             </h3>
             <p class="text-xs">{{ t('standingsTable.inactiveSectionHint') }}</p>
@@ -279,10 +279,10 @@ function listPropsFor(value: StandingsMode) {
   max-width: 640px;
 }
 
-/* Room for the tiebreaker columns the list adds from `md` up. */
+/* Room for the columns the list adds once it is wide enough. */
 @media (min-width: 768px) {
   .leaderboard {
-    max-width: 880px;
+    max-width: 1024px;
   }
 }
 </style>

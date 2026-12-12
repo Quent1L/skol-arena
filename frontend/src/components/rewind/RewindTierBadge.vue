@@ -1,13 +1,13 @@
 <template>
   <div class="flex items-center gap-3">
     <div
-      class="flex items-center justify-center rounded-2xl shadow-lg"
+      class="flex items-center justify-center rounded-2xl"
       :class="[iconBgClass, size === 'lg' ? 'h-14 w-14' : 'h-11 w-11']"
     >
-      <i :class="[iconClass, size === 'lg' ? 'text-2xl' : 'text-lg']" class="text-white" />
+      <i :class="[iconClass, size === 'lg' ? 'text-2xl' : 'text-lg']" />
     </div>
     <span
-      class="font-black uppercase tracking-wide"
+      class="font-extrabold uppercase tracking-wide"
       :class="[textClass, size === 'lg' ? 'text-xl' : 'text-base']"
     >
       {{ tierName(tier) }}
@@ -19,7 +19,7 @@
 import { computed } from 'vue'
 import type { RewindTierRef } from '@skol-arena/shared/types/index'
 import {
-  TIER_ICON_BG_CLASS,
+  TIER_ICON_TILE_CLASS,
   TIER_TEXT_CLASS,
   getTierIconClass,
   tierStyleIdx,
@@ -39,6 +39,8 @@ const { tierName } = useServerLabels()
 
 const styleIdx = computed(() => tierStyleIdx(props.tier))
 const iconClass = computed(() => getTierIconClass(props.tier))
-const iconBgClass = computed(() => TIER_ICON_BG_CLASS[styleIdx.value] ?? 'bg-gray-600')
-const textClass = computed(() => TIER_TEXT_CLASS[styleIdx.value] ?? 'text-gray-400')
+const iconBgClass = computed(
+  () => TIER_ICON_TILE_CLASS[styleIdx.value] ?? 'bg-surface-container-highest',
+)
+const textClass = computed(() => TIER_TEXT_CLASS[styleIdx.value] ?? 'text-muted')
 </script>

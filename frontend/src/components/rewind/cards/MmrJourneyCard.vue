@@ -5,20 +5,22 @@
     :subtitle="t('rewind.journey.subtitle')"
   >
     <div class="flex flex-col gap-2.5">
-      <div class="flex items-center justify-between gap-3 rounded-2xl bg-white/5 px-4 py-2.5">
+      <div
+        class="flex items-center justify-between gap-3 rounded-2xl bg-surface-container-low ring-1 ring-outline-variant ring-inset px-4 py-2.5"
+      >
         <div class="flex flex-col items-center gap-1">
-          <span class="text-xs uppercase tracking-wide text-gray-300">
+          <span class="text-xs uppercase tracking-wide text-default">
             {{ t('rewind.journey.start') }}
           </span>
-          <span class="text-xl font-bold tabular-nums text-gray-300">
+          <span class="text-xl font-bold tabular-nums text-default">
             {{ player.journey.initialMmr }}
           </span>
         </div>
 
-        <i class="fa fa-arrow-right text-gray-600" />
+        <i class="fa fa-arrow-right text-muted" />
 
         <div class="flex flex-col items-center gap-1">
-          <span class="text-xs uppercase tracking-wide text-gray-300">
+          <span class="text-xs uppercase tracking-wide text-default">
             {{ t('rewind.journey.end') }}
           </span>
           <span class="text-xl font-bold tabular-nums">{{ player.journey.finalMmr }}</span>
@@ -29,14 +31,16 @@
         :value="player.journey.netDelta"
         :label="t('rewind.journey.netDelta')"
         :prefix="player.journey.netDelta > 0 ? '+' : ''"
-        :value-class="player.journey.netDelta >= 0 ? 'text-emerald-400' : 'text-rose-400'"
+        :value-class="player.journey.netDelta >= 0 ? 'text-match-win' : 'text-match-loss'"
       />
 
       <!-- The reveal is a clip animated on the element itself, not a Chart.js
            animation: the canvas is built while the card's enter transition is
            still running, and any later resize — the mobile URL bar, a scrollbar
            — redraws it without replaying anything. Clipping survives both. -->
-      <div class="h-32 rounded-2xl bg-white/5 p-2 [@media(max-height:720px)]:h-24">
+      <div
+        class="h-32 rounded-2xl bg-surface-container-low ring-1 ring-outline-variant ring-inset p-2 [@media(max-height:720px)]:h-24"
+      >
         <div ref="revealRef" class="h-full">
           <AppChart type="line" :data="chartData" :options="chartOptions" class="h-full" />
         </div>
@@ -98,9 +102,9 @@ const chartData = computed(() => ({
   datasets: [
     {
       data: series.value,
-      borderColor: '#6366f1',
+      borderColor: '#a78bfa',
       borderWidth: 2,
-      backgroundColor: 'rgba(99, 102, 241, 0.15)',
+      backgroundColor: 'rgba(167, 139, 250, 0.15)',
       fill: true,
       tension: 0.3,
       pointRadius: 0,
@@ -133,8 +137,8 @@ const chartOptions = computed(() => ({
   scales: {
     x: { display: false },
     y: {
-      grid: { color: 'rgba(255,255,255,0.08)' },
-      ticks: { color: 'rgba(255,255,255,0.55)', font: { size: 11 } },
+      grid: { color: '#283044' },
+      ticks: { color: '#94a3b8', font: { size: 11 } },
     },
   },
 }))

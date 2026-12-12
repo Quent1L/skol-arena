@@ -1,7 +1,7 @@
 <template>
   <div class="max-w-3xl mx-auto px-3 sm:px-4 py-4 space-y-3">
     <!-- Header / pickers -->
-    <div class="rounded-2xl bg-gray-800 px-4 py-4">
+    <div class="rounded-2xl bg-surface-container-low border border-outline-variant px-4 py-4">
       <div class="flex items-center gap-2 mb-3">
         <!-- On mobile the header's back button does this job. -->
         <UButton
@@ -12,7 +12,7 @@
           @click="router.back()"
           size="lg"
         />
-        <h1 class="text-lg font-black text-white">{{ t('playerComparisonView.title') }}</h1>
+        <h1 class="text-lg font-extrabold text-white">{{ t('playerComparisonView.title') }}</h1>
         <div class="md:hidden ml-auto">
           <UChip :show="activeFilterCount > 0" :text="activeFilterCount" color="info" size="3xl">
             <UButton
@@ -33,7 +33,7 @@
           <div class="flex flex-col gap-1">
             <label
               for="player-a-search"
-              class="text-xs font-bold text-gray-400 uppercase tracking-wide"
+              class="text-xs font-bold text-muted uppercase tracking-wide"
               >{{ t('playerComparisonView.playerA') }}</label
             >
             <PlayerSearchSelect
@@ -45,7 +45,7 @@
           <div class="flex flex-col gap-1">
             <label
               for="player-b-search"
-              class="text-xs font-bold text-gray-400 uppercase tracking-wide"
+              class="text-xs font-bold text-muted uppercase tracking-wide"
               >{{ t('playerComparisonView.playerB') }}</label
             >
             <PlayerSearchSelect
@@ -61,7 +61,7 @@
       <template v-else>
         <div class="flex items-center gap-3 mt-1">
           <button
-            class="flex-1 flex flex-col items-center gap-1 p-3 rounded-xl bg-gray-700/50 active:bg-gray-700 transition-colors border border-gray-700/50 min-w-0"
+            class="flex-1 flex flex-col items-center gap-1 p-3 rounded-xl bg-surface-container-high active:bg-surface-container-high transition-colors border border-outline-variant min-w-0"
             @click="pickerSlot = 'a'"
           >
             <PlayerAvatar
@@ -73,19 +73,19 @@
             <span class="text-sm font-bold text-white truncate max-w-full">{{
               selectedA?.displayName ?? t('playerComparisonView.playerA')
             }}</span>
-            <span class="text-xs text-gray-400"
+            <span class="text-xs text-muted"
               ><i class="fa fa-pen mr-1"></i>{{ t('playerComparisonView.modify') }}</span
             >
           </button>
 
-          <span class="text-gray-600 font-black text-lg shrink-0">VS</span>
+          <span class="text-muted font-extrabold text-lg shrink-0">VS</span>
 
           <button
             class="flex-1 flex flex-col items-center gap-1 p-3 rounded-xl transition-colors border min-w-0"
             :class="
               selectedB
-                ? 'bg-gray-700/50 active:bg-gray-700 border-gray-700/50'
-                : 'bg-indigo-900/30 active:bg-indigo-900/50 border-indigo-700/50'
+                ? 'bg-surface-container-high active:bg-surface-container-high border-outline-variant'
+                : 'bg-mode-ranked-container active:bg-mode-ranked-container border-mode-ranked/40'
             "
             @click="pickerSlot = 'b'"
           >
@@ -98,7 +98,7 @@
             <span class="text-sm font-bold text-white truncate max-w-full">{{
               selectedB?.displayName ?? t('playerComparisonView.choosePlaceholder')
             }}</span>
-            <span class="text-xs text-gray-400"
+            <span class="text-xs text-muted"
               ><i class="fa fa-pen mr-1"></i>{{ t('playerComparisonView.modify') }}</span
             >
           </button>
@@ -132,13 +132,13 @@
     </div>
 
     <!-- Error -->
-    <div v-else-if="error" class="text-center py-8 text-red-400">{{ error }}</div>
+    <div v-else-if="error" class="text-center py-8 text-match-loss">{{ error }}</div>
 
     <!-- Comparison -->
     <template v-else-if="playerA && playerB">
       <!-- Confrontation directe -->
-      <div class="rounded-2xl bg-gray-800 p-4">
-        <div class="text-xs font-bold text-gray-400 uppercase tracking-wide text-center mb-3">
+      <div class="rounded-2xl bg-surface-container-low border border-outline-variant p-4">
+        <div class="text-xs font-bold text-muted uppercase tracking-wide text-center mb-3">
           <i class="fa fa-khanda mr-1"></i> {{ t('playerComparisonView.headToHeadTitle') }}
         </div>
         <div class="flex items-center justify-center gap-4 sm:gap-8">
@@ -154,15 +154,15 @@
             }}</span>
           </div>
           <div class="text-center">
-            <div class="text-3xl font-black tabular-nums">
-              <span class="text-green-400">{{ headToHead?.playerAWins ?? 0 }}</span>
-              <span class="text-gray-600 mx-1">-</span>
-              <span v-if="(headToHead?.draws ?? 0) > 0" class="text-gray-400"
-                >{{ headToHead?.draws }}<span class="text-gray-600 mx-1">-</span></span
+            <div class="text-3xl font-extrabold tabular-nums">
+              <span class="text-match-win">{{ headToHead?.playerAWins ?? 0 }}</span>
+              <span class="text-muted mx-1">-</span>
+              <span v-if="(headToHead?.draws ?? 0) > 0" class="text-muted"
+                >{{ headToHead?.draws }}<span class="text-muted mx-1">-</span></span
               >
-              <span class="text-red-400">{{ headToHead?.playerBWins ?? 0 }}</span>
+              <span class="text-match-loss">{{ headToHead?.playerBWins ?? 0 }}</span>
             </div>
-            <div class="text-xs text-gray-400 mt-1">
+            <div class="text-xs text-muted mt-1">
               {{ headToHead?.matchesPlayed ?? 0 }} match{{
                 (headToHead?.matchesPlayed ?? 0) > 1 ? 's' : ''
               }}
@@ -185,51 +185,51 @@
         <div v-if="(headToHead?.matchesPlayed ?? 0) > 0" class="mt-3 space-y-1">
           <div
             v-if="(headToHead?.solo?.matchesPlayed ?? 0) > 0"
-            class="grid grid-cols-[4rem_1fr_4rem] items-center text-xs px-3 py-1.5 rounded-lg bg-gray-700/50"
+            class="grid grid-cols-[4rem_1fr_4rem] items-center text-xs px-3 py-1.5 rounded-lg bg-surface-container-high"
           >
-            <span class="text-gray-400"
+            <span class="text-muted"
               ><i class="fa fa-user mr-1"></i> {{ t('playerComparisonView.solo') }}</span
             >
             <span class="tabular-nums font-bold text-center">
-              <span class="text-green-400">{{ headToHead!.solo.playerAWins }}</span>
-              <span class="text-gray-600 mx-1">-</span>
-              <span v-if="headToHead!.solo.draws > 0" class="text-gray-400"
-                >{{ headToHead!.solo.draws }}<span class="text-gray-600 mx-1">-</span></span
+              <span class="text-match-win">{{ headToHead!.solo.playerAWins }}</span>
+              <span class="text-muted mx-1">-</span>
+              <span v-if="headToHead!.solo.draws > 0" class="text-muted"
+                >{{ headToHead!.solo.draws }}<span class="text-muted mx-1">-</span></span
               >
-              <span class="text-red-400">{{ headToHead!.solo.playerBWins }}</span>
+              <span class="text-match-loss">{{ headToHead!.solo.playerBWins }}</span>
             </span>
-            <span class="text-gray-400 text-right">{{ headToHead!.solo.matchesPlayed }} m</span>
+            <span class="text-muted text-right">{{ headToHead!.solo.matchesPlayed }} m</span>
           </div>
           <div
             v-if="(headToHead?.team?.matchesPlayed ?? 0) > 0"
-            class="grid grid-cols-[4rem_1fr_4rem] items-center text-xs px-3 py-1.5 rounded-lg bg-gray-700/50"
+            class="grid grid-cols-[4rem_1fr_4rem] items-center text-xs px-3 py-1.5 rounded-lg bg-surface-container-high"
           >
-            <span class="text-gray-400"
+            <span class="text-muted"
               ><i class="fa fa-users mr-1"></i> {{ t('playerComparisonView.teamLabel') }}</span
             >
             <span class="tabular-nums font-bold text-center">
-              <span class="text-green-400">{{ headToHead!.team.playerAWins }}</span>
-              <span class="text-gray-600 mx-1">-</span>
-              <span v-if="headToHead!.team.draws > 0" class="text-gray-400"
-                >{{ headToHead!.team.draws }}<span class="text-gray-600 mx-1">-</span></span
+              <span class="text-match-win">{{ headToHead!.team.playerAWins }}</span>
+              <span class="text-muted mx-1">-</span>
+              <span v-if="headToHead!.team.draws > 0" class="text-muted"
+                >{{ headToHead!.team.draws }}<span class="text-muted mx-1">-</span></span
               >
-              <span class="text-red-400">{{ headToHead!.team.playerBWins }}</span>
+              <span class="text-match-loss">{{ headToHead!.team.playerBWins }}</span>
             </span>
-            <span class="text-gray-400 text-right">{{ headToHead!.team.matchesPlayed }} m</span>
+            <span class="text-muted text-right">{{ headToHead!.team.matchesPlayed }} m</span>
           </div>
         </div>
 
         <p
           v-if="(headToHead?.matchesPlayed ?? 0) === 0"
-          class="text-center text-sm text-gray-400 mt-3"
+          class="text-center text-sm text-muted mt-3"
         >
           {{ t('playerComparisonView.neverFaced') }}
         </p>
       </div>
 
       <!-- As a team -->
-      <div class="rounded-2xl bg-gray-800 p-4">
-        <div class="text-xs font-bold text-gray-400 uppercase tracking-wide text-center mb-3">
+      <div class="rounded-2xl bg-surface-container-low border border-outline-variant p-4">
+        <div class="text-xs font-bold text-muted uppercase tracking-wide text-center mb-3">
           <i class="fa fa-people-group mr-1"></i> {{ t('playerComparisonView.togetherTitle') }}
         </div>
         <div class="flex items-center justify-center gap-4">
@@ -240,7 +240,7 @@
               size="md"
               shape="square"
             />
-            <span class="text-gray-400 text-xl font-black">+</span>
+            <span class="text-muted text-xl font-extrabold">+</span>
             <PlayerAvatar
               :name="playerB.player.displayName"
               :player-id="playerB.player.id"
@@ -249,15 +249,15 @@
             />
           </div>
           <div class="text-center">
-            <div class="text-2xl font-black tabular-nums">
-              <span class="text-green-400">{{ together?.wins ?? 0 }}V</span>
-              <span class="text-gray-600 mx-1">/</span>
-              <span v-if="(together?.draws ?? 0) > 0" class="text-gray-400"
-                >{{ together?.draws }}N<span class="text-gray-600 mx-1">/</span></span
+            <div class="text-2xl font-extrabold tabular-nums">
+              <span class="text-match-win">{{ together?.wins ?? 0 }}V</span>
+              <span class="text-muted mx-1">/</span>
+              <span v-if="(together?.draws ?? 0) > 0" class="text-muted"
+                >{{ together?.draws }}N<span class="text-muted mx-1">/</span></span
               >
-              <span class="text-red-400">{{ together?.losses ?? 0 }}D</span>
+              <span class="text-match-loss">{{ together?.losses ?? 0 }}D</span>
             </div>
-            <div class="text-xs text-gray-400 mt-1">
+            <div class="text-xs text-muted mt-1">
               {{ together?.matchesPlayed ?? 0 }} match{{
                 (together?.matchesPlayed ?? 0) > 1 ? 's' : ''
               }}
@@ -265,24 +265,21 @@
             </div>
           </div>
         </div>
-        <p
-          v-if="(together?.matchesPlayed ?? 0) === 0"
-          class="text-center text-sm text-gray-400 mt-3"
-        >
+        <p v-if="(together?.matchesPlayed ?? 0) === 0" class="text-center text-sm text-muted mt-3">
           {{ t('playerComparisonView.neverPlayedTogether') }}
         </p>
       </div>
 
       <!-- Common rivalries -->
-      <div class="rounded-2xl bg-gray-800 p-4">
-        <div class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-1">
+      <div class="rounded-2xl bg-surface-container-low border border-outline-variant p-4">
+        <div class="text-xs font-bold text-muted uppercase tracking-wide mb-1">
           <i class="fa fa-users-rectangle mr-1"></i> {{ t('playerComparisonView.commonRivalries') }}
         </div>
-        <p class="text-xs text-gray-400 mb-2">
+        <p class="text-xs text-muted mb-2">
           {{ t('playerComparisonView.commonRivalriesDesc') }}
         </p>
         <div
-          class="grid grid-cols-3 items-center gap-2 pb-2 border-b border-gray-700 text-xs font-bold text-gray-400"
+          class="grid grid-cols-3 items-center gap-2 pb-2 border-b border-outline-variant text-xs font-bold text-muted"
         >
           <span class="text-right truncate">{{ playerA.player.displayName }}</span>
           <span class="text-center">{{ t('playerComparisonView.opponent') }}</span>
@@ -291,14 +288,14 @@
         <div
           v-for="row in commonRivalries"
           :key="row.opponentId"
-          class="grid grid-cols-3 items-center gap-2 py-2 border-b border-gray-700/40 last:border-0"
+          class="grid grid-cols-3 items-center gap-2 py-2 border-b border-outline-variant last:border-0"
         >
           <div
             class="text-right tabular-nums"
-            :class="row.aBetter ? 'text-green-400' : 'text-white'"
+            :class="row.aBetter ? 'text-match-win' : 'text-white'"
           >
             <div class="text-sm font-bold">{{ row.a.wins }}V · {{ row.a.losses }}D</div>
-            <div class="text-xs text-gray-400">{{ row.a.winRate }}%</div>
+            <div class="text-xs text-muted">{{ row.a.winRate }}%</div>
           </div>
           <div class="flex flex-col items-center gap-0.5 min-w-0">
             <PlayerAvatar
@@ -307,46 +304,53 @@
               size="sm"
               shape="square"
             />
-            <span class="text-xs text-gray-300 truncate max-w-full">{{ row.displayName }}</span>
+            <span class="text-xs text-default truncate max-w-full">{{ row.displayName }}</span>
           </div>
           <div
             class="text-left tabular-nums"
-            :class="row.bBetter ? 'text-green-400' : 'text-white'"
+            :class="row.bBetter ? 'text-match-win' : 'text-white'"
           >
             <div class="text-sm font-bold">{{ row.b.wins }}V · {{ row.b.losses }}D</div>
-            <div class="text-xs text-gray-400">{{ row.b.winRate }}%</div>
+            <div class="text-xs text-muted">{{ row.b.winRate }}%</div>
           </div>
         </div>
-        <p v-if="commonRivalries.length === 0" class="text-center text-sm text-gray-400 py-3">
+        <p v-if="commonRivalries.length === 0" class="text-center text-sm text-muted py-3">
           {{ t('playerComparisonView.noCommonRival') }}
         </p>
       </div>
 
       <!-- Specialization by outcome type -->
-      <div v-if="outcomeComparison.length" class="rounded-2xl bg-gray-800 p-4">
-        <div class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-1">
+      <div
+        v-if="outcomeComparison.length"
+        class="rounded-2xl bg-surface-container-low border border-outline-variant p-4"
+      >
+        <div class="text-xs font-bold text-muted uppercase tracking-wide mb-1">
           <i class="fa fa-chart-pie mr-1"></i> {{ t('playerComparisonView.outcomeSpecTitle') }}
         </div>
-        <p class="text-xs text-gray-400 mb-2">{{ t('playerComparisonView.outcomeSpecDesc') }}</p>
+        <p class="text-xs text-muted mb-2">{{ t('playerComparisonView.outcomeSpecDesc') }}</p>
         <div
-          class="grid grid-cols-3 items-center gap-2 py-2 border-b border-gray-700/40 last:border-0"
+          class="grid grid-cols-3 items-center gap-2 py-2 border-b border-outline-variant last:border-0"
           v-for="row in outcomeComparison"
           :key="row.id"
         >
           <div
             class="text-right tabular-nums"
-            :class="row.aBetter ? 'text-green-400' : 'text-white'"
+            :class="row.aBetter ? 'text-match-win' : 'text-white'"
           >
-            <span class="text-base font-black">{{ row.aMatches > 0 ? row.aRate + '%' : '—' }}</span>
-            <div class="text-xs text-gray-400">{{ row.aMatches }} m</div>
+            <span class="text-base font-extrabold">{{
+              row.aMatches > 0 ? row.aRate + '%' : '—'
+            }}</span>
+            <div class="text-xs text-muted">{{ row.aMatches }} m</div>
           </div>
-          <div class="text-center text-xs font-bold text-gray-300 truncate">{{ row.name }}</div>
+          <div class="text-center text-xs font-bold text-default truncate">{{ row.name }}</div>
           <div
             class="text-left tabular-nums"
-            :class="row.bBetter ? 'text-green-400' : 'text-white'"
+            :class="row.bBetter ? 'text-match-win' : 'text-white'"
           >
-            <span class="text-base font-black">{{ row.bMatches > 0 ? row.bRate + '%' : '—' }}</span>
-            <div class="text-xs text-gray-400">{{ row.bMatches }} m</div>
+            <span class="text-base font-extrabold">{{
+              row.bMatches > 0 ? row.bRate + '%' : '—'
+            }}</span>
+            <div class="text-xs text-muted">{{ row.bMatches }} m</div>
           </div>
         </div>
       </div>

@@ -1,19 +1,19 @@
 <template>
   <RouterLink
     :to="eventRoute(tournament)"
-    class="flex items-center gap-3 border-t border-white/5 px-4 py-2.5 transition-colors first:border-t-0 hover:bg-white/5 focus-visible:bg-white/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+    class="flex items-center gap-3 border-t border-outline-variant px-4 py-2.5 transition-colors first:border-t-0 hover:bg-surface-container focus-visible:bg-surface-container focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
   >
     <div
-      class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/5"
+      class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-container-highest"
       aria-hidden="true"
     >
-      <i :class="[displayIcon, 'text-sm text-gray-400']"></i>
+      <i :class="[displayIcon, 'text-sm text-muted']"></i>
     </div>
 
     <div class="min-w-0 flex-1">
       <div
         :data-vt-title="tournament.id"
-        class="w-fit max-w-full truncate text-sm font-semibold text-gray-200"
+        class="w-fit max-w-full truncate text-sm font-semibold text-highlighted"
       >
         {{ tournament.name }}
       </div>
@@ -22,10 +22,10 @@
       </div>
     </div>
 
-    <span class="shrink-0 text-xs tabular-nums text-gray-400">{{
+    <span class="shrink-0 text-xs tabular-nums text-muted">{{
       formatDate(tournament.endDate)
     }}</span>
-    <i class="fa fa-chevron-right shrink-0 text-xs text-gray-600" aria-hidden="true"></i>
+    <i class="fa fa-chevron-right shrink-0 text-xs text-muted" aria-hidden="true"></i>
   </RouterLink>
 </template>
 
@@ -33,6 +33,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ClientTournamentSummary } from '@skol-arena/shared/types/index'
+import { MODE_STYLE } from '@/utils/mode-style'
 import { eventRoute } from '@/utils/event-route'
 
 const { t, locale } = useI18n()
@@ -43,14 +44,8 @@ interface Props {
 
 const props = defineProps<Props>()
 
-const modeIcons: Record<string, string> = {
-  championship: 'fa fa-trophy',
-  bracket: 'fa fa-sitemap',
-  ranked: 'fa fa-ranking-star',
-}
-
 const displayIcon = computed(
-  () => props.tournament.discipline?.icon || modeIcons[props.tournament.mode] || 'fa fa-trophy',
+  () => props.tournament.discipline?.icon || MODE_STYLE[props.tournament.mode].icon,
 )
 
 const metaLine = computed(() => {

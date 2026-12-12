@@ -1,7 +1,7 @@
 <template>
   <div class="mx-auto flex w-full max-w-screen-2xl gap-6 px-4 py-4 lg:px-6">
     <aside class="hidden w-60 shrink-0 lg:block" :aria-label="t('adminNav.menu')">
-      <div class="sticky top-4">
+      <div class="sticky top-[calc(var(--app-header-h)+1rem)]">
         <UNavigationMenu orientation="vertical" :items="navItems" />
       </div>
     </aside>

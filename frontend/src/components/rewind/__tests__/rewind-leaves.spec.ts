@@ -56,8 +56,8 @@ describe('RewindTierBadge', () => {
     const wrapper = mountWithPlugins(RewindTierBadge, { props: { tier } })
 
     expect(wrapper.text()).toBe('tier:gold')
-    expect(wrapper.find('.bg-amber-500').exists()).toBe(true)
-    expect(wrapper.find('span').classes()).toContain('text-amber-400')
+    expect(wrapper.find('.bg-gold-container').exists()).toBe(true)
+    expect(wrapper.find('span').classes()).toContain('text-gold')
     expect(wrapper.find('i.fa-star').exists()).toBe(true)
   })
 
@@ -122,13 +122,13 @@ describe('AwardRow', () => {
     expect(wrapper.text()).toContain('Ann')
     expect(wrapper.text()).toContain('+7%')
     expect(wrapper.text()).toContain('in 3 matches')
-    expect(wrapper.find('.ring-1').exists()).toBe(false)
+    expect(wrapper.find('.bg-mode-ranked-container').exists()).toBe(false)
   })
 
   it('highlights the viewer’s own award', () => {
     const wrapper = mountWithPlugins(AwardRow, { props: { ...props, isMine: true } })
 
-    expect(wrapper.find('.ring-amber-400\\/40').exists()).toBe(true)
+    expect(wrapper.find('.bg-mode-ranked-container').exists()).toBe(true)
   })
 })
 
@@ -165,7 +165,7 @@ describe('TotalsCard', () => {
     await nextTick()
 
     expect(wrapper.text()).toContain('60 %')
-    expect(wrapper.find('.bg-emerald-400.rounded-full').attributes('style')).toContain('width: 60%')
+    expect(wrapper.find('.bg-match-win.rounded-full').attributes('style')).toContain('width: 60%')
   })
 
   it('shows the draw tile only for a discipline that allows draws', async () => {

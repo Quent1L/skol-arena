@@ -5,7 +5,7 @@
       <div
         v-for="i in 3"
         :key="i"
-        class="flex items-center justify-between p-4 sm:p-5 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800"
+        class="flex items-center justify-between p-4 sm:p-5 bg-surface-container-low rounded-xl border border-outline-variant"
       >
         <div class="flex items-center gap-3">
           <USkeleton class="h-[2.5rem] w-[2.5rem] rounded-lg!" />
@@ -18,7 +18,7 @@
       </div>
     </div>
     <div
-      class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800 p-4 sm:p-6 space-y-2"
+      class="bg-surface-container-low rounded-xl border border-outline-variant p-4 sm:p-6 space-y-2"
     >
       <USkeleton class="h-[0.85rem] w-full" />
       <USkeleton class="h-[0.85rem] w-full" />
@@ -35,7 +35,7 @@
       <div
         v-for="i in cardCount"
         :key="i"
-        class="rounded-xl bg-slate-800 border border-slate-700/10 px-3 pt-2.5 pb-2 space-y-3"
+        class="rounded-xl bg-surface-container-low border border-outline-variant px-3 pt-2.5 pb-2 space-y-3"
       >
         <div class="flex items-center justify-between">
           <USkeleton class="h-[0.7rem] w-[4rem]" />
@@ -63,7 +63,7 @@
     <div
       v-for="group in 2"
       :key="group"
-      class="rounded-2xl overflow-hidden bg-slate-800 border border-slate-700/10"
+      class="rounded-2xl overflow-hidden bg-surface-container-low border border-outline-variant"
     >
       <div class="flex items-center gap-3 px-4 py-3">
         <USkeleton class="size-[2rem] rounded-full" />
@@ -72,7 +72,7 @@
       <div
         v-for="row in 3"
         :key="row"
-        class="flex items-center gap-3 px-4 py-2.5 border-t border-white/5"
+        class="flex items-center gap-3 px-4 py-2.5 border-t border-outline-variant"
       >
         <USkeleton class="h-[1rem] w-[1.2rem]" />
         <USkeleton class="size-[1.75rem] rounded-full" />
@@ -88,7 +88,7 @@
     <div
       v-for="i in 6"
       :key="i"
-      class="flex items-center gap-3 p-3 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800"
+      class="flex items-center gap-3 p-3 bg-surface-container-low rounded-xl border border-outline-variant"
     >
       <USkeleton class="size-[2.25rem] rounded-full" />
       <div class="space-y-1.5 flex-1">

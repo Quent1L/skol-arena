@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { h } from 'vue'
 import { mount } from '@vue/test-utils'
 import SubTabTrack from '../SubTabTrack.vue'
+import SubTabSidebar from '../SubTabSidebar.vue'
 
 const OPTIONS = [
   { value: 'a', label: 'One' },
@@ -30,6 +31,18 @@ describe('SubTabTrack', () => {
       'false',
       'false',
     ])
+  })
+
+  it('a waiting count shows on its own tab only, phone and desktop alike', () => {
+    const options = [
+      { value: 'a', label: 'One', badge: 0 },
+      { value: 'b', label: 'Two', badge: 3 },
+    ]
+    for (const component of [SubTabTrack, SubTabSidebar]) {
+      const wrapper = mount(component, { props: { options, modelValue: 'a' } })
+      expect(wrapper.find('[data-test="subtab-a"]').text()).toBe('One')
+      expect(wrapper.find('[data-test="subtab-b"]').text()).toMatch(/^Two\s*3$/)
+    }
   })
 
   it('tapping a label emits the new view', async () => {

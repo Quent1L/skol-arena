@@ -1,8 +1,8 @@
 <template>
-  <div class="flex flex-col h-dvh bg-slate-50 dark:bg-slate-900">
+  <div class="flex flex-col h-dvh bg-background">
     <!-- Sticky header -->
     <div
-      class="sticky top-0 z-10 bg-white dark:bg-slate-800 border-b dark:border-slate-700 px-4 py-3 flex items-center shadow-sm"
+      class="sticky top-(--app-header-h) z-10 bg-surface-container-low border-b border-outline-variant px-4 py-3 flex items-center"
     >
       <h1 class="text-lg font-bold">
         {{
@@ -16,17 +16,17 @@
     </div>
 
     <!-- Step progress indicator -->
-    <div class="px-4 pt-3 pb-2 bg-white dark:bg-slate-800 border-b dark:border-slate-700">
+    <div class="px-4 pt-3 pb-2 bg-surface-container-low border-b border-outline-variant">
       <div class="flex items-center">
         <template v-for="(step, idx) in visibleSteps" :key="step.value">
           <span
             :class="[
               'rounded-full border-2 w-9 h-9 inline-flex items-center justify-center flex-none transition-colors',
               activeStep === step.value
-                ? 'bg-primary text-inverted border-primary'
+                ? 'bg-primary text-on-primary-container'
                 : idx < activeStepIndex
-                  ? 'bg-primary/10 border-primary text-primary'
-                  : 'border-slate-300 dark:border-slate-600 text-slate-400',
+                  ? 'bg-primary/10 text-primary'
+                  : 'border-outline-variant text-muted',
             ]"
           >
             <i :class="[step.icon, 'text-sm']" />
@@ -35,7 +35,7 @@
             v-if="idx < visibleSteps.length - 1"
             :class="[
               'flex-1 h-0.5 transition-colors',
-              idx < activeStepIndex ? 'bg-primary' : 'bg-slate-300 dark:bg-slate-600',
+              idx < activeStepIndex ? 'bg-primary' : 'bg-surface-container-highest',
             ]"
           />
         </template>
@@ -149,7 +149,7 @@
 
     <!-- Fixed full-width bottom action bar -->
     <div
-      class="fixed bottom-0 left-0 right-0 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] bg-white dark:bg-slate-800 border-t dark:border-slate-700"
+      class="fixed bottom-0 left-0 right-0 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] bg-surface-container-low border-t border-outline-variant"
     >
       <!-- Steps before result -->
       <template v-if="activeStep !== 'result'">

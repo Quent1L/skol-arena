@@ -1,31 +1,26 @@
 <template>
   <div
     v-if="promoted"
-    class="relative overflow-hidden rounded-2xl bg-primary-700 p-5 text-white shadow-lg"
+    class="rounded-2xl border border-mode-ranked bg-mode-ranked-container p-4 sm:p-5"
   >
-    <i
-      class="fa fa-film pointer-events-none absolute -right-4 -top-4 text-8xl text-white/10"
-      aria-hidden="true"
-    />
-
-    <div class="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div class="min-w-0">
-        <div class="text-xs font-semibold text-primary-200">
+        <div class="flex items-center gap-1.5 text-xs font-semibold text-primary">
+          <i class="fa fa-film" aria-hidden="true" />
           {{ t('rewind.promo.eyebrow') }}
         </div>
-        <h2 class="truncate text-lg font-black">
+        <h2 class="font-headline mt-1 text-lg font-bold text-on-mode-ranked-container">
           {{ t('rewind.promo.title', { season: promoted.seasonName }) }}
         </h2>
-        <p v-if="subtitle" class="text-sm text-primary-100">
+        <p v-if="subtitle" class="text-sm text-on-mode-ranked-container/80">
           {{ subtitle }}
         </p>
       </div>
 
       <UButton
-        color="neutral"
         :label="t('rewind.promo.action')"
         icon="i-fa7-solid:play"
-        class="shrink-0"
+        class="shrink-0 justify-center"
         @click="launch(promoted.seasonId)"
         size="lg"
       />

@@ -1,6 +1,6 @@
 <template>
   <div
-    class="group relative overflow-hidden rounded-xl bg-slate-800 border border-slate-700/10 hover:bg-slate-700 transition duration-300 cursor-pointer flex flex-col"
+    class="group relative overflow-hidden rounded-xl bg-surface-container-low border border-outline-variant hover:bg-surface-container transition duration-300 cursor-pointer flex flex-col"
     @click="navigateToMatch(entry.id)"
   >
     <div class="relative z-10 flex flex-1 flex-col px-3 pt-2.5 pb-2">
@@ -25,7 +25,7 @@
               name: 'challenge-detail',
               params: { id: entry.tournament.id, challengeId: entry.challengeId },
             }"
-            class="shrink-0 rounded-full border border-orange-400/30 bg-orange-400/10 px-1.5 text-xs text-orange-300"
+            class="shrink-0 rounded-full border border-tertiary/40 bg-tertiary-container px-1.5 text-xs text-tertiary"
             data-test="match-card-challenge"
             @click.stop
           >
@@ -65,13 +65,11 @@
           v-for="side in placedSides"
           :key="side.position"
           class="flex items-center gap-2 rounded-md px-1.5 py-1"
-          :class="isMySide(side) ? 'bg-slate-700/60' : ''"
+          :class="isMySide(side) ? 'bg-surface-container-high' : ''"
         >
           <span
             class="w-5 shrink-0 text-center font-headline font-semibold tabular-nums"
-            :class="
-              side.rank === 1 && entry.status !== 'cancelled' ? 'text-yellow-500' : 'text-muted'
-            "
+            :class="side.rank === 1 && entry.status !== 'cancelled' ? 'text-gold' : 'text-muted'"
             >{{ side.rank ?? '–' }}</span
           >
           <PlayerAvatarStack :players="side.players" size="sm" />
@@ -95,7 +93,7 @@
           v-for="side in duelSides"
           :key="side.position"
           class="flex items-center gap-2 rounded-md px-1.5 py-1"
-          :class="isMySide(side) ? 'bg-slate-700/60' : ''"
+          :class="isMySide(side) ? 'bg-surface-container-high' : ''"
         >
           <PlayerAvatarStack :players="side.players" size="sm" />
           <span
@@ -110,7 +108,7 @@
           <MvpBadge v-if="side.players.some((p) => p.isMvp)" icon-only />
           <i
             v-if="hasWinner && side.isWinner"
-            class="fa fa-trophy shrink-0 text-xs text-yellow-500"
+            class="fa fa-trophy shrink-0 text-xs text-gold"
             :aria-label="t('matchCard.winner')"
           />
           <span
@@ -211,7 +209,7 @@ const outcomeLabel = computed(() => {
 const resultBadgeClass = computed(() => {
   if (outcome.value === 'WIN') return 'bg-match-win/10 border-match-win/30 text-match-win'
   if (outcome.value === 'LOSS') return 'bg-match-loss/10 border-match-loss/30 text-match-loss'
-  return 'bg-slate-700/50 border-slate-600 text-muted'
+  return 'bg-surface-container-high border-outline-variant text-muted'
 })
 
 const accentBarClass = computed(() => {

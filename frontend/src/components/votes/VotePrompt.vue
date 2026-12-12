@@ -1,7 +1,7 @@
 <template>
   <Transition
     enter-active-class="transition duration-[420ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-opacity motion-reduce:duration-150"
-    enter-from-class="translate-y-6 scale-95 opacity-0 blur-sm motion-reduce:translate-y-0 motion-reduce:scale-100 motion-reduce:blur-none"
+    enter-from-class="translate-y-6 scale-95 opacity-0 motion-reduce:translate-y-0 motion-reduce:scale-100"
     leave-active-class="transition duration-200 ease-in motion-reduce:transition-opacity"
     leave-to-class="translate-y-2 scale-[0.97] opacity-0 motion-reduce:translate-y-0 motion-reduce:scale-100"
   >
@@ -12,7 +12,7 @@
     <div
       v-if="visible && current"
       ref="cardRef"
-      class="vote-prompt fixed inset-x-4 touch-none z-50 flex origin-bottom gap-3 overflow-hidden rounded-xl border border-gray-800 bg-gray-800 p-4 shadow-xl shadow-black/40 sm:left-auto sm:right-4 sm:w-96 sm:origin-bottom-right"
+      class="vote-prompt fixed inset-x-4 touch-none z-50 flex origin-bottom gap-3 overflow-hidden rounded-xl border border-outline-variant bg-surface-container-low p-4 sm:left-auto sm:right-4 sm:w-96 sm:origin-bottom-right"
       :class="{
         'above-nav': hasBottomNav,
         // Room for the countdown bar; the one-line thanks sits level with the icon.
@@ -28,10 +28,10 @@
       @mouseenter="hovered = true"
       @mouseleave="hovered = false"
     >
-      <div class="grid size-9 shrink-0 place-items-center rounded-lg bg-violet-900/30">
+      <div class="grid size-9 shrink-0 place-items-center rounded-lg bg-mode-ranked-container">
         <UIcon
           :name="step === 'thanks' ? 'i-fa7-solid:circle-check' : 'i-fa7-solid:check-to-slot'"
-          class="size-4 text-violet-400"
+          class="size-4 text-primary"
         />
       </div>
 
@@ -124,7 +124,7 @@
         :model-value="(remaining / duration) * 100"
         size="2xs"
         class="absolute inset-x-4 bottom-1.5 motion-reduce:opacity-40"
-        :ui="{ base: 'bg-gray-700/60', indicator: 'motion-reduce:transition-none' }"
+        :ui="{ base: 'bg-surface-container-high', indicator: 'motion-reduce:transition-none' }"
         data-testid="vote-prompt-progress"
       />
     </div>
@@ -381,6 +381,6 @@ onUnmounted(() => {
 }
 
 .vote-prompt.above-nav {
-  bottom: calc(4rem + env(safe-area-inset-bottom) + 1.75rem);
+  bottom: calc(5.25rem + env(safe-area-inset-bottom));
 }
 </style>

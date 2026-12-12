@@ -1,26 +1,26 @@
 <template>
   <div
-    class="tournament-card group relative flex h-full cursor-pointer flex-col gap-4 overflow-hidden rounded-xl border border-white/8 bg-slate-800 p-4 transition-[background-color,border-color,transform] duration-200 hover:border-white/15 hover:bg-slate-700/60 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-primary active:scale-[0.99]"
+    class="tournament-card group relative flex h-full cursor-pointer flex-col gap-4 overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low p-4 transition-[background-color,transform] duration-[120ms] hover:bg-surface-container has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-primary active:scale-[0.99]"
     :class="modeAccentClass"
   >
     <!-- Header: what kind of event, then its name -->
     <div class="min-w-0">
-      <div class="flex items-center gap-2 text-xs font-medium">
+      <div class="flex items-center gap-2 text-xs font-semibold">
         <span class="flex min-w-0 items-center gap-1.5" :class="modeTextClass">
           <i :class="displayIcon" aria-hidden="true"></i>
           <span class="truncate">{{ metaLine }}</span>
         </span>
         <span
           v-if="statusChip"
-          class="status-pill ml-auto shrink-0 rounded-md bg-white/8 px-1.5 py-0.5 text-gray-400"
+          class="status-pill ml-auto shrink-0 rounded-full bg-surface-container-highest px-2 py-0.5 text-muted"
         >
           {{ statusChip }}
         </span>
       </div>
       <h3
         :data-vt-title="tournament.id"
-        class="font-headline mt-1.5 w-fit max-w-full truncate text-lg font-bold leading-tight text-white"
-        :class="{ 'text-gray-300': isEnded }"
+        class="font-headline mt-1.5 w-fit max-w-full truncate text-base font-bold leading-[22px]"
+        :class="isEnded ? 'text-muted' : 'text-highlighted'"
       >
         <!-- Stretched over the whole card, but named by the title alone: a screen
              reader announces the event, then reads the standing as plain text. -->
@@ -36,24 +36,29 @@
     <div v-if="showStanding" class="flex min-h-14 items-end gap-3" data-testid="participant-line">
       <p
         v-if="standing.kind === 'unseen'"
-        class="flex items-center gap-2 self-center text-base font-semibold text-primary-300"
+        class="flex items-center gap-2 self-center rounded-full bg-gold-container px-3 py-1 text-sm font-semibold text-on-gold-container"
       >
-        <span class="size-2 shrink-0 rounded-full bg-primary-400" aria-hidden="true"></span>
+        <span class="size-2 shrink-0 rounded-full bg-gold" aria-hidden="true"></span>
         {{ standing.text }}
       </p>
 
       <!-- Ranked: the tier is what a player climbs, the position only backs it up -->
       <template v-else-if="standing.kind === 'rank' && standing.tier">
         <p
-          class="font-headline flex items-center gap-2 text-3xl leading-none font-black tracking-tight"
-          :style="{ color: standing.tier.color }"
+          class="font-headline flex min-w-0 items-center gap-3 text-2xl leading-none font-extrabold text-highlighted"
           data-testid="standing-tier"
         >
-          <i :class="standing.tier.icon" class="text-2xl" aria-hidden="true"></i>
+          <span
+            class="flex size-10 shrink-0 items-center justify-center rounded-xl text-lg"
+            :class="standing.tier.iconClass"
+            aria-hidden="true"
+          >
+            <i :class="standing.tier.icon"></i>
+          </span>
           <span class="truncate">{{ standing.tier.label }}</span>
         </p>
         <div class="min-w-0 pb-0.5 text-sm leading-snug">
-          <p class="text-gray-400 tabular-nums">
+          <p class="text-muted tabular-nums">
             {{ standing.rank }}{{ standing.suffix }}
             {{ t('tournamentCard.standing.outOf', { count: tournament.participantCount }) }}
           </p>
@@ -66,14 +71,14 @@
 
       <template v-else-if="standing.kind === 'rank'">
         <p
-          class="font-headline flex items-start text-5xl leading-none font-black tracking-tight tabular-nums"
-          :class="standing.rank === 1 ? 'text-amber-300' : 'text-white'"
+          class="font-headline flex items-start text-5xl leading-none font-extrabold tracking-tight tabular-nums"
+          :class="standing.rank === 1 ? 'text-gold' : 'text-highlighted'"
         >
           {{ standing.rank
           }}<span class="mt-1 text-lg font-bold tracking-normal">{{ standing.suffix }}</span>
         </p>
         <div class="min-w-0 pb-0.5 text-sm leading-snug">
-          <p class="text-gray-400">
+          <p class="text-muted">
             {{ t('tournamentCard.standing.outOf', { count: tournament.participantCount }) }}
           </p>
           <p class="truncate font-medium" :class="standing.detailClass">
@@ -83,14 +88,14 @@
         </div>
       </template>
 
-      <p v-else class="self-center text-sm text-gray-400">{{ standing.text }}</p>
+      <p v-else class="self-center text-sm text-muted">{{ standing.text }}</p>
     </div>
 
     <!-- Time left, then who plays and where to go next -->
     <div class="mt-auto space-y-2.5">
       <div
         v-if="!isEnded"
-        class="progress-track h-1 overflow-hidden rounded-full bg-white/8"
+        class="progress-track h-1.5 overflow-hidden rounded-full bg-surface-container-highest"
         aria-hidden="true"
       >
         <div
@@ -100,14 +105,14 @@
         ></div>
       </div>
 
-      <div class="flex items-center gap-2 text-xs text-gray-400">
+      <div class="flex items-center gap-2 text-xs text-muted">
         <!-- A ranked card already says "out of N" -->
         <span v-if="standing.kind !== 'rank'" class="flex items-center gap-1.5 tabular-nums">
-          <i class="fa fa-users text-gray-500" aria-hidden="true"></i>
+          <i class="fa fa-users text-muted" aria-hidden="true"></i>
           {{ t('tournamentCard.participants', tournament.participantCount ?? 0) }}
         </span>
 
-        <span v-if="isEnded" class="ml-auto flex items-center gap-1.5 font-medium text-gray-200">
+        <span v-if="isEnded" class="ml-auto flex items-center gap-1.5 font-semibold text-primary">
           {{ t('tournamentCard.viewResults') }}
           <i
             class="fa fa-chevron-right text-[10px] transition-transform duration-200 group-hover:translate-x-0.5"
@@ -126,9 +131,10 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ClientTournamentSummary, TournamentHighlight } from '@skol-arena/shared/types/index'
+import { MODE_STYLE } from '@/utils/mode-style'
 import { eventRoute } from '@/utils/event-route'
 import { getSubRank, getTierForMmr } from '@/composables/ranked/tier-math'
-import { getTierIconClass, getTierTextHex } from '@/composables/ranked/tier-style'
+import { getTierIconClass, getTierIconTileClass } from '@/composables/ranked/tier-style'
 import { useServerLabels } from '@/i18n/serverLabels'
 
 const { t, locale } = useI18n()
@@ -165,21 +171,15 @@ const statusChip = computed(() => {
   return null
 })
 
-const modeConfig: Record<string, { icon: string; text: string; progress: string }> = {
-  championship: { icon: 'fa fa-trophy', text: 'text-blue-300', progress: 'bg-blue-500' },
-  bracket: { icon: 'fa fa-sitemap', text: 'text-emerald-300', progress: 'bg-emerald-500' },
-  ranked: { icon: 'fa fa-ranking-star', text: 'text-violet-300', progress: 'bg-violet-500' },
-}
-
-const mode = computed(() => modeConfig[props.tournament.mode] ?? modeConfig.championship)
+const mode = computed(() => MODE_STYLE[props.tournament.mode])
 
 // An ended event keeps its mode icon but loses its colour: archive material next to the
 // live cards it sits beside during the grace window.
 const modeAccentClass = computed(() =>
   isFinished.value ? 'mode-finished' : `mode-${props.tournament.mode}`,
 )
-const modeTextClass = computed(() => (isEnded.value ? 'text-gray-400' : mode.value.text))
-const modeProgressClass = computed(() => mode.value.progress)
+const modeTextClass = computed(() => (isEnded.value ? 'text-muted' : mode.value.text))
+const modeProgressClass = computed(() => mode.value.bar)
 
 const displayIcon = computed(() => props.tournament.discipline?.icon || mode.value.icon)
 
@@ -210,7 +210,7 @@ type Standing =
       text: string
       detailClass: string
       detailIcon: string | null
-      tier: { label: string; color: string; icon: string } | null
+      tier: { label: string; iconClass: string; icon: string } | null
     }
 
 /**
@@ -240,7 +240,7 @@ function tierOf({ mmr, tiers }: TournamentHighlight) {
   if (mmr === null || !tier) return null
   return {
     label: tierLabel(tier, getSubRank(mmr, tier, tiers)),
-    color: getTierTextHex(tier),
+    iconClass: getTierIconTileClass(tier),
     icon: getTierIconClass(tier),
   }
 }
@@ -251,7 +251,7 @@ function rankStanding(h: TournamentHighlight, rank: number): Standing {
     return {
       ...base,
       text: t('tournamentCard.standing.final'),
-      detailClass: 'text-gray-400',
+      detailClass: 'text-muted',
       detailIcon: null,
     }
   }
@@ -259,7 +259,7 @@ function rankStanding(h: TournamentHighlight, rank: number): Standing {
     return {
       ...base,
       text: t('tournamentCard.highlight.first'),
-      detailClass: 'text-amber-300',
+      detailClass: 'text-gold',
       detailIcon: 'fa fa-crown text-xs',
     }
   }
@@ -267,14 +267,14 @@ function rankStanding(h: TournamentHighlight, rank: number): Standing {
     return {
       ...base,
       text: t('tournamentCard.highlight.unbeaten', { count: h.matchesPlayed }),
-      detailClass: 'text-emerald-300',
+      detailClass: 'text-match-win',
       detailIcon: 'fa fa-shield-halved text-xs',
     }
   }
   return {
     ...base,
     text: t('tournamentCard.standing.played', { count: h.matchesPlayed }, h.matchesPlayed),
-    detailClass: 'text-gray-400',
+    detailClass: 'text-muted',
     detailIcon: null,
   }
 }
@@ -307,6 +307,6 @@ const periodLabel = computed(() => {
 })
 
 const periodLabelClass = computed(() =>
-  props.tournament.status === 'open' ? 'text-primary-300' : 'text-gray-300',
+  props.tournament.status === 'open' ? 'text-primary' : 'text-default',
 )
 </script>

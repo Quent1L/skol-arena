@@ -1,8 +1,6 @@
 <template>
-  <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800 p-6">
-    <h2
-      class="flex items-center gap-2 text-base font-semibold text-gray-900 dark:text-white mb-4 min-w-0"
-    >
+  <div class="bg-surface-container-low rounded-xl border border-outline-variant p-6">
+    <h2 class="flex items-center gap-2 text-base font-semibold text-white mb-4 min-w-0">
       <i :class="[icon, variantClasses.icon]" />
       <span class="truncate">{{ title }}</span>
       <InfoTooltip :text="tooltip" />
@@ -25,7 +23,7 @@
     <button
       v-if="hiddenCount > 0"
       type="button"
-      class="mt-3 w-full py-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
+      class="mt-3 w-full py-2 text-sm font-medium text-muted hover:text-white"
       :aria-expanded="expanded"
       data-test="toggle-entries"
       @click="expanded = !expanded"
@@ -48,19 +46,19 @@ export type StreakVariant = 'orange' | 'red' | 'blue'
 /** Tailwind needs the class names spelled out, so each variant lists them in full. */
 const VARIANTS: Record<StreakVariant, { icon: string; bar: string; value: string }> = {
   orange: {
-    icon: 'text-orange-500',
-    bar: 'bg-orange-500',
-    value: 'text-orange-600 dark:text-orange-400',
+    icon: 'text-tertiary',
+    bar: 'bg-tertiary',
+    value: 'text-tertiary',
   },
   red: {
-    icon: 'text-red-500',
-    bar: 'bg-red-500',
-    value: 'text-red-600 dark:text-red-400',
+    icon: 'text-match-loss',
+    bar: 'bg-match-loss',
+    value: 'text-match-loss',
   },
   blue: {
-    icon: 'text-blue-500',
-    bar: 'bg-blue-500',
-    value: 'text-blue-600 dark:text-blue-400',
+    icon: 'text-mode-championship',
+    bar: 'bg-mode-championship',
+    value: 'text-mode-championship',
   },
 }
 

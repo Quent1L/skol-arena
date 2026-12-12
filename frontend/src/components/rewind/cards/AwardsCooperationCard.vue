@@ -1,34 +1,38 @@
 <template>
   <RewindCardShell
     :eyebrow="t('rewind.awards.eyebrow')"
-    eyebrow-class="bg-emerald-500/20 text-emerald-300"
+    eyebrow-class="bg-success-container text-match-win"
     :title="t('rewind.awards.cooperation.title')"
     :subtitle="t('rewind.awards.cooperation.subtitle')"
   >
     <div
       v-if="season.cooperation.duo"
       class="flex flex-col items-center gap-3 rounded-3xl px-5 py-6"
-      :class="won.has('duo') ? 'bg-amber-500/15 ring-1 ring-amber-400/50' : 'bg-white/5'"
+      :class="
+        won.has('duo')
+          ? 'bg-mode-ranked-container ring-1 ring-mode-ranked/60 ring-inset'
+          : 'bg-surface-container-low ring-1 ring-outline-variant ring-inset'
+      "
     >
       <i
         :class="AWARD_STYLE.duo.icon"
         class="text-4xl"
         :style="{ color: AWARD_STYLE.duo.accent }"
       />
-      <span class="text-xs font-semibold uppercase tracking-widest text-gray-400">
+      <span class="text-xs font-semibold uppercase tracking-widest text-muted">
         {{ t('rewind.awards.cooperation.duo') }}
       </span>
 
       <div class="flex items-center gap-3 text-lg font-bold">
         <span>{{ season.cooperation.duo.players[0].displayName }}</span>
-        <i class="fa fa-plus text-xs text-gray-400" />
+        <i class="fa fa-plus text-xs text-muted" />
         <span>{{ season.cooperation.duo.players[1].displayName }}</span>
       </div>
 
-      <span class="text-4xl font-black tabular-nums" :style="{ color: AWARD_STYLE.duo.accent }">
+      <span class="text-4xl font-extrabold tabular-nums" :style="{ color: AWARD_STYLE.duo.accent }">
         {{ season.cooperation.duo.winRate }} %
       </span>
-      <span class="text-xs text-gray-400">
+      <span class="text-xs text-muted">
         {{
           t('rewind.awards.cooperation.duoDetail', {
             wins: season.cooperation.duo.wins,

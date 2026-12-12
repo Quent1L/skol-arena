@@ -11,7 +11,7 @@
     <template v-else-if="challenge">
       <!-- Top bar: same shape as the match detail page. -->
       <div
-        class="sticky top-0 z-20 -mx-3 flex items-center gap-2 border-b border-slate-700/40 bg-gray-900/85 px-3 py-2 backdrop-blur-md sm:-mx-6 sm:px-6"
+        class="sticky top-(--app-header-h) z-20 -mx-3 flex items-center gap-2 border-b border-outline-variant bg-background px-3 py-2 sm:-mx-6 sm:px-6"
       >
         <!-- On mobile the header's back button does this job. -->
         <UButton
@@ -28,7 +28,7 @@
           }"
         />
         <div class="font-label min-w-0 flex-1 truncate text-sm font-semibold text-white/80">
-          <i class="fa-solid fa-khanda text-orange-400" aria-hidden="true" />
+          <i class="fa-solid fa-khanda text-tertiary" aria-hidden="true" />
           {{
             t('challengeCard.header', {
               format: formatLabel(challenge.format),
@@ -54,7 +54,10 @@
             data-test="challenge-score"
           >
             <span>{{ challenge.winsA }}</span>
-            <span class="h-8 w-px shrink-0 bg-slate-600/60 sm:h-12" aria-hidden="true" />
+            <span
+              class="h-8 w-px shrink-0 bg-surface-container-highest sm:h-12"
+              aria-hidden="true"
+            />
             <span>{{ challenge.winsB }}</span>
           </div>
           <div v-else class="font-headline shrink-0 text-2xl font-medium text-muted sm:text-3xl">

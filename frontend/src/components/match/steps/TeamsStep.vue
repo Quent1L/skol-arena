@@ -47,7 +47,7 @@
         <div
           v-for="team in selectedTeams"
           :key="team.id"
-          class="flex items-center pl-3 py-2 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 min-w-0"
+          class="flex items-center pl-3 py-2 rounded-md bg-surface-container-low border border-outline-variant min-w-0"
         >
           <PlayerAvatar :name="team.displayName" size="sm" />
           <div class="flex-1 min-w-0 ml-2">

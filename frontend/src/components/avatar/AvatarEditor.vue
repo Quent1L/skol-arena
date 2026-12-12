@@ -21,7 +21,7 @@
         />
       </div>
       <small class="text-muted">{{ t('avatarEditor.hint', { max: maxLabel }) }}</small>
-      <small v-if="error" class="text-red-500" role="alert">{{ error }}</small>
+      <small v-if="error" class="text-match-loss" role="alert">{{ error }}</small>
     </div>
 
     <input

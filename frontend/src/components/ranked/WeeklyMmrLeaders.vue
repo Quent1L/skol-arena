@@ -2,7 +2,7 @@
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
     <div v-for="column in columns" :key="column.key">
       <div
-        class="flex items-center gap-1 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2"
+        class="flex items-center gap-1 text-xs font-bold text-muted uppercase tracking-wide mb-2"
       >
         <i :class="column.icon" />
         {{ column.title }}
@@ -11,12 +11,12 @@
         <div
           v-for="(entry, i) in column.entries"
           :key="entry.playerId"
-          class="py-1.5 border-b border-gray-200 dark:border-gray-700 last:border-0"
+          class="py-1.5 border-b border-outline-variant last:border-0"
         >
           <div class="flex justify-between items-center gap-2">
             <RouterLink
               :to="playerLink(entry.playerId, tournamentId)"
-              class="flex items-center gap-2 min-w-0 text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500"
+              class="flex items-center gap-2 min-w-0 text-sm font-medium text-primary hover:text-primary"
             >
               <span
                 class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0"
@@ -33,12 +33,12 @@
               />
               <span class="truncate">{{ entry.displayName }}</span>
             </RouterLink>
-            <span class="text-sm font-black tabular-nums shrink-0" :class="column.deltaClass">
+            <span class="text-sm font-extrabold tabular-nums shrink-0" :class="column.deltaClass">
               {{ formatDelta(entry.mmrGained) }}
             </span>
           </div>
           <div class="flex items-center gap-2 mt-1 pl-7">
-            <div class="h-1 flex-1 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+            <div class="h-1 flex-1 rounded-full bg-white/10 overflow-hidden">
               <div
                 class="h-full rounded-full"
                 :class="column.barClass"
@@ -47,13 +47,13 @@
                 }"
               />
             </div>
-            <span class="text-[10px] text-gray-400 tabular-nums shrink-0">
+            <span class="text-[10px] text-muted tabular-nums shrink-0">
               {{ t('tournamentStatsTab.weeklyMmr.matchCount', entry.matchesPlayed) }}
             </span>
           </div>
         </div>
       </div>
-      <p v-else class="text-xs text-gray-400 py-1.5">
+      <p v-else class="text-xs text-muted py-1.5">
         {{ t('tournamentStatsTab.weeklyMmr.empty') }}
       </p>
     </div>
@@ -79,18 +79,18 @@ const columns = computed(() => [
   {
     key: 'gainers',
     title: t('tournamentStatsTab.weeklyMmr.gainers'),
-    icon: 'fa fa-arrow-trend-up text-emerald-500',
+    icon: 'fa fa-arrow-trend-up text-match-win',
     entries: props.gainers,
-    deltaClass: 'text-emerald-600 dark:text-emerald-400',
-    barClass: 'bg-emerald-500',
+    deltaClass: 'text-match-win',
+    barClass: 'bg-match-win',
   },
   {
     key: 'losers',
     title: t('tournamentStatsTab.weeklyMmr.losers'),
-    icon: 'fa fa-arrow-trend-down text-red-500',
+    icon: 'fa fa-arrow-trend-down text-match-loss',
     entries: props.losers,
-    deltaClass: 'text-red-600 dark:text-red-400',
-    barClass: 'bg-red-500',
+    deltaClass: 'text-match-loss',
+    barClass: 'bg-match-loss',
   },
 ])
 
@@ -105,7 +105,7 @@ function relativeWidth(mmrGained: number, leaderGain: number): number {
 }
 
 function podiumClass(i: number): string {
-  if (i === 0) return 'bg-yellow-400 text-yellow-900'
+  if (i === 0) return 'bg-gold text-yellow-900'
   if (i === 1) return 'bg-gray-300 text-gray-700'
   return 'bg-amber-600 text-white'
 }

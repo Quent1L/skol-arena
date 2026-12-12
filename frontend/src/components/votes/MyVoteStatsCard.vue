@@ -2,7 +2,7 @@
   <!-- Visible to the player alone -->
   <div
     v-if="mine && hasMine"
-    class="rounded-xl border border-gray-800 bg-gray-800 p-4 sm:p-6"
+    class="rounded-xl border border-outline-variant bg-surface-container-low p-4 sm:p-6"
     data-testid="my-vote-stats"
   >
     <h2 class="mb-4 text-base font-semibold text-white">

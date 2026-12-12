@@ -2,12 +2,12 @@
   <Teleport to="body">
     <div class="fixed inset-0 z-[100] flex items-center justify-center bg-black/85">
       <div
-        class="w-full max-w-sm rounded-3xl sm:rounded-3xl bg-gray-900 text-white shadow-2xl overflow-hidden"
+        class="w-full max-w-sm rounded-3xl sm:rounded-3xl bg-background text-white overflow-hidden"
       >
         <!-- Header -->
         <div class="flex justify-center pt-5 pb-2">
           <span
-            class="text-xs font-semibold uppercase tracking-widest px-3 py-1 rounded-full bg-gray-700 text-gray-300"
+            class="text-xs font-semibold uppercase tracking-widest px-3 py-1 rounded-full bg-surface-container-high text-default"
           >
             {{ t('mmrRecapCard.title') }}
           </span>
@@ -16,12 +16,12 @@
         <!-- Net total -->
         <div class="flex flex-col items-center py-4 px-6">
           <div
-            class="text-4xl font-black font-mono"
-            :class="netDelta >= 0 ? 'text-emerald-400' : 'text-red-400'"
+            class="text-4xl font-extrabold font-mono"
+            :class="netDelta >= 0 ? 'text-match-win' : 'text-match-loss'"
           >
             {{ netDelta >= 0 ? '+' : '' }}{{ netDelta }}
           </div>
-          <div class="text-gray-400 text-sm mt-1">
+          <div class="text-muted text-sm mt-1">
             {{ summaryText }}
           </div>
         </div>
@@ -29,10 +29,10 @@
         <!-- Overall progression across every event in the recap -->
         <div v-if="segments.length" class="px-6 pb-5">
           <div class="flex items-center justify-between mb-1.5 text-xs">
-            <span class="uppercase tracking-widest font-semibold text-gray-400">
+            <span class="uppercase tracking-widest font-semibold text-muted">
               {{ t('mmrRecapCard.progression') }}
             </span>
-            <span class="font-mono text-gray-300">{{ startMmr }} → {{ displayMmr }}</span>
+            <span class="font-mono text-default">{{ startMmr }} → {{ displayMmr }}</span>
           </div>
           <MmrProgressBar
             :segments="segments"
@@ -49,7 +49,7 @@
         <div class="px-6 pb-3">
           <button
             v-if="isCollapsible"
-            class="w-full flex items-center justify-center gap-2 py-2 text-xs font-semibold text-gray-400 hover:text-gray-200 transition-colors"
+            class="w-full flex items-center justify-center gap-2 py-2 text-xs font-semibold text-muted hover:text-highlighted transition-colors"
             @click="showDetail = !showDetail"
           >
             <i class="fa" :class="showDetail ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
@@ -63,7 +63,7 @@
 
         <div
           v-if="showDetail"
-          class="mx-6 mb-4 rounded-xl bg-gray-800 divide-y divide-gray-700 max-h-48 overflow-y-auto"
+          class="mx-6 mb-4 rounded-xl bg-surface-container-low border border-outline-variant divide-y divide-outline-variant max-h-48 overflow-y-auto"
         >
           <div
             v-for="event in events"
@@ -78,7 +78,7 @@
                   :players="event.teammates ?? []"
                   size="xs"
                 />
-                <span class="text-gray-400 text-xs font-medium">vs</span>
+                <span class="text-muted text-xs font-medium">vs</span>
                 <PlayerAvatarStack :players="event.opponents ?? []" size="xs" />
               </div>
               <!-- Rank change / recalc badges -->
@@ -89,8 +89,8 @@
                 class="text-xs shrink-0"
                 :class="
                   (event.tierAfterLevel ?? 0) > (event.tierBeforeLevel ?? 0)
-                    ? 'text-amber-400'
-                    : 'text-sky-300'
+                    ? 'text-gold'
+                    : 'text-mode-championship'
                 "
               >
                 {{ (event.tierAfterLevel ?? 0) > (event.tierBeforeLevel ?? 0) ? '↑' : '↓' }}
@@ -105,27 +105,33 @@
                 class="items-start!"
                 :series="event.challenge"
               />
-              <div v-if="event.reason === 'recalculated'" class="text-sky-400 text-xs shrink-0">
+              <div
+                v-if="event.reason === 'recalculated'"
+                class="text-mode-championship text-xs shrink-0"
+              >
                 <i class="fa-solid fa-rotate"></i> {{ t('mmrRecapCard.recalculated') }}
               </div>
-              <div v-if="event.reason === 'match_corrected'" class="text-sky-400 text-xs shrink-0">
+              <div
+                v-if="event.reason === 'match_corrected'"
+                class="text-mode-championship text-xs shrink-0"
+              >
                 <i class="fa-solid fa-pen-to-square"></i> {{ t('mmrRecapCard.corrected') }}
               </div>
               <div
                 v-if="event.reason === 'match_cancelled' || event.reason === 'cascade'"
-                class="text-red-400 text-xs shrink-0"
+                class="text-match-loss text-xs shrink-0"
               >
                 <i class="fa-solid fa-ban"></i> {{ t('mmrRecapCard.cancelled') }}
               </div>
             </div>
             <!-- Date -->
-            <div v-if="event.playedAt" class="text-gray-400 text-xs shrink-0">
+            <div v-if="event.playedAt" class="text-muted text-xs shrink-0">
               {{ formatMatchDate(event.playedAt) }}
             </div>
             <!-- Delta -->
             <span
               class="font-bold font-mono shrink-0"
-              :class="shown(event) >= 0 ? 'text-emerald-400' : 'text-red-400'"
+              :class="shown(event) >= 0 ? 'text-match-win' : 'text-match-loss'"
             >
               {{ shown(event) >= 0 ? '+' : '' }}{{ shown(event) }}
             </span>
@@ -135,7 +141,7 @@
         <!-- Dismiss -->
         <div class="px-6 pb-6">
           <button
-            class="w-full py-3 rounded-xl font-semibold text-sm bg-gray-700 hover:bg-gray-600 transition-colors"
+            class="w-full py-3 rounded-xl font-semibold text-sm bg-surface-container-high hover:bg-surface-container-highest transition-colors"
             @click="$emit('close')"
           >
             {{ t('common.close') }}

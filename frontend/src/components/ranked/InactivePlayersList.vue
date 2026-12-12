@@ -1,16 +1,15 @@
 <template>
   <div
-    class="rounded-2xl overflow-hidden bg-gray-800/40 border border-dashed border-white/10"
+    class="rounded-2xl overflow-hidden bg-surface-dim border border-outline-variant"
     data-testid="inactive-players"
   >
     <!-- Section header -->
-    <div class="flex items-center gap-3 px-4 py-3">
-      <div class="w-1 h-5 rounded-full shrink-0 bg-gray-600" />
-      <i class="fa fa-user-slash text-sm w-4 text-center shrink-0 text-gray-400" />
-      <span class="font-bold text-sm text-gray-300">{{
+    <div class="flex items-center gap-2.5 bg-surface-container px-4 py-3">
+      <i class="fa fa-user-slash text-sm w-4 text-center shrink-0 text-muted" />
+      <span class="font-bold text-sm text-default">{{
         t('rankedLeaderboard.inactiveSection')
       }}</span>
-      <span class="text-xs text-gray-400 ml-auto shrink-0">{{
+      <span class="text-xs text-muted ml-auto shrink-0">{{
         t('rankedLeaderboard.inactiveUnranked')
       }}</span>
     </div>
@@ -20,15 +19,15 @@
       v-for="(player, idx) in props.players"
       :key="player.player?.id ?? idx"
       :to="player.player ? playerLink(player.player.id, props.tournamentId) : '#'"
-      class="flex items-center gap-3 px-4 py-2.5 border-t border-white/5 transition-colors opacity-60"
+      class="flex items-center gap-3 px-4 py-2.5 border-t border-outline-variant transition-colors opacity-60"
       :class="
         player.player?.id === props.currentUserId
-          ? 'bg-primary-900/30 hover:bg-primary-800/40'
-          : 'hover:bg-white/5'
+          ? 'bg-mode-ranked-container'
+          : 'hover:bg-surface-container'
       "
       data-testid="inactive-player-row"
     >
-      <div class="w-5 text-center text-xs font-bold text-gray-600 shrink-0">—</div>
+      <div class="font-mono w-6 text-center text-sm font-semibold text-muted shrink-0">—</div>
 
       <PlayerAvatar
         :name="player.player?.displayName ?? '?'"
@@ -40,19 +39,21 @@
 
       <div class="flex-1 min-w-0">
         <div class="flex items-center gap-1.5 min-w-0">
-          <span class="font-semibold text-sm truncate">{{
+          <span class="font-semibold text-sm truncate text-highlighted">{{
             player.player?.displayName ?? t('rankedLeaderboard.unknownPlayer')
           }}</span>
           <span
             v-if="player.player?.id === props.currentUserId"
-            class="text-[9px] font-bold text-primary-400 uppercase tracking-wide shrink-0"
+            class="shrink-0 rounded-full bg-primary-container px-1.5 py-px text-[11px] font-semibold text-on-primary-container"
             >{{ t('rankedLeaderboard.you') }}</span
           >
         </div>
-        <span class="text-[10px] text-gray-400 tabular-nums">{{ playedLabel(player) }}</span>
+        <span class="text-[11px] text-muted tabular-nums">{{ playedLabel(player) }}</span>
       </div>
 
-      <div class="font-black text-sm tabular-nums shrink-0">{{ props.valueOf(player) }}</div>
+      <div class="font-mono text-base font-semibold tabular-nums text-highlighted shrink-0">
+        {{ props.valueOf(player) }}
+      </div>
     </RouterLink>
   </div>
 </template>

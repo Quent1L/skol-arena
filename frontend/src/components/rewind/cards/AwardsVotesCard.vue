@@ -1,7 +1,7 @@
 <template>
   <RewindCardShell
     :eyebrow="t('rewind.awards.eyebrow')"
-    eyebrow-class="bg-violet-500/20 text-violet-300"
+    eyebrow-class="bg-mode-ranked-container text-primary"
     :title="t('rewind.awards.votes.title')"
     :subtitle="t('rewind.awards.votes.subtitle')"
   >
@@ -18,17 +18,17 @@
         :detail="t(`rewind.awards.votes.${row.key}Detail`, { count: row.award.detail ?? 0 })"
         :is-mine="won.has(row.key)"
       />
-      <p v-if="podiumRest.length" class="text-center text-xs text-gray-400">
+      <p v-if="podiumRest.length" class="text-center text-xs text-muted">
         {{ t('rewind.awards.votes.podium', { names: podiumRest.join(', ') }) }}
       </p>
       <p
         v-if="mineLine"
-        class="rounded-2xl bg-white/5 px-4 py-3 text-center text-sm"
+        class="rounded-2xl bg-surface-container-low ring-1 ring-outline-variant ring-inset px-4 py-3 text-center text-sm"
         data-testid="rewind-vote-mine"
       >
         {{ mineLine }}
       </p>
-      <p class="text-center text-xs text-gray-400" data-testid="rewind-vote-totals">
+      <p class="text-center text-xs text-muted" data-testid="rewind-vote-totals">
         {{ totalsLine }}
       </p>
     </template>

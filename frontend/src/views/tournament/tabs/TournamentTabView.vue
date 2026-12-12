@@ -1,6 +1,6 @@
 <template>
   <component :is="resolvedTab" v-if="resolvedTab" />
-  <div v-else class="text-center py-12 text-gray-500 dark:text-gray-400">
+  <div v-else class="text-center py-12 text-muted">
     <i class="fa fa-exclamation-circle text-4xl mb-4 block"></i>
     <p>{{ t('tournamentTabView.tabNotFound') }}</p>
   </div>

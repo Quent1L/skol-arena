@@ -57,7 +57,7 @@ const { t } = useI18n()
   height: 100%;
   width: 40%;
   border-radius: 2px;
-  background: linear-gradient(90deg, #7c3aed, #a78bfa);
+  background: var(--color-mode-ranked);
   animation: refresh-sweep 1.4s ease-in-out infinite;
 }
 

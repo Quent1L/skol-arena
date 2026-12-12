@@ -1,7 +1,7 @@
 <template>
-  <div class="flex flex-col min-h-dvh bg-slate-50 dark:bg-slate-900">
+  <div class="flex flex-col min-h-dvh bg-background">
     <PageTitleBar
-      class="sticky top-0 z-10"
+      class="sticky top-(--app-header-h) z-10"
       inner-class="max-w-2xl mx-auto"
       :title="t('createChallengeView.newTitle')"
     >
@@ -24,10 +24,10 @@
           :class="[
             'rounded-full border-2 size-9 inline-flex items-center justify-center flex-none transition-colors',
             step === s.value
-              ? 'bg-primary text-inverted border-primary'
+              ? 'bg-primary text-on-primary-container'
               : idx < stepIndex
-                ? 'bg-primary/10 border-primary text-primary'
-                : 'border-slate-300 dark:border-slate-600 text-slate-400',
+                ? 'bg-primary/10 text-primary'
+                : 'border-outline-variant text-muted',
           ]"
           :title="s.label"
         >
@@ -37,7 +37,7 @@
           v-if="idx < steps.length - 1"
           :class="[
             'flex-1 h-0.5 transition-colors',
-            idx < stepIndex ? 'bg-primary' : 'bg-slate-300 dark:bg-slate-600',
+            idx < stepIndex ? 'bg-primary' : 'bg-surface-container-highest',
           ]"
         />
       </template>
@@ -107,7 +107,7 @@
 
     <!-- Fixed action bar, like the match form -->
     <div
-      class="fixed bottom-0 inset-x-0 z-10 border-t bg-white dark:bg-slate-800 dark:border-slate-700 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+      class="fixed bottom-0 inset-x-0 z-10 border-t bg-surface-container-low border-outline-variant px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
     >
       <div class="max-w-2xl mx-auto flex gap-3">
         <UButton

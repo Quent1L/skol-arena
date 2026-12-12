@@ -7,17 +7,14 @@
 
       <div class="space-y-3">
         <h1 class="text-2xl font-semibold text-white">{{ t(titleKey) }}</h1>
-        <p class="text-gray-500 dark:text-gray-400 text-sm">
+        <p class="text-muted text-sm">
           {{ t(descriptionKey) }}
         </p>
       </div>
 
       <div class="space-y-4">
         <!-- The automatic retry must be visible: otherwise the app looks frozen. -->
-        <p
-          class="text-gray-400 dark:text-gray-500 text-xs flex items-center justify-center gap-2"
-          aria-live="polite"
-        >
+        <p class="text-muted text-xs flex items-center justify-center gap-2" aria-live="polite">
           <template v-if="checking">
             <i class="fa fa-spinner fa-spin" aria-hidden="true"></i>
             {{ t('offlineView.checking') }}

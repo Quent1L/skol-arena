@@ -4,8 +4,8 @@
   <component
     :is="isLink ? RouterLink : 'button'"
     v-bind="isLink ? { to } : { type: 'button', disabled }"
-    class="flex w-full min-w-0 items-center gap-3 rounded-xl border border-slate-700/40 bg-slate-800 p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-primary"
-    :class="disabled ? 'cursor-not-allowed opacity-60' : 'hover:bg-slate-700'"
+    class="flex w-full min-w-0 items-center gap-3 rounded-xl border border-outline-variant bg-surface-container-low p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-primary"
+    :class="disabled ? 'cursor-not-allowed opacity-60' : 'hover:bg-surface-container'"
   >
     <span class="flex size-10 shrink-0 items-center justify-center rounded-lg" :class="iconClass">
       <i :class="icon" aria-hidden="true" />

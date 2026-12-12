@@ -29,7 +29,7 @@
     <div v-else-if="match" class="space-y-4">
       <!-- Top bar: back, context, status, actions. One line at every width. -->
       <div
-        class="sticky top-0 z-20 -mx-3 flex items-center gap-2 border-b border-slate-700/40 bg-gray-900/85 px-3 py-2 backdrop-blur-md sm:-mx-6 sm:px-6"
+        class="sticky top-(--app-header-h) z-20 -mx-3 flex items-center gap-2 border-b border-outline-variant bg-background px-3 py-2 sm:-mx-6 sm:px-6"
       >
         <!-- On mobile the header's back button does this job. -->
         <UButton
@@ -64,12 +64,12 @@
 
       <!-- Hero scoreboard -->
       <SurfacePanel class="reveal" :style="revealDelay(0)" :padded="false">
-        <div class="relative overflow-hidden" :class="heroGlowClass">
+        <div class="relative overflow-hidden">
           <div class="relative px-3 pt-3 sm:px-5 sm:pt-4">
             <div class="flex flex-wrap items-center gap-2">
               <span
                 v-if="modeLabel"
-                class="font-label rounded-full border border-slate-600/60 bg-slate-900/50 px-2 py-0.5 text-xs font-bold text-muted"
+                class="font-label rounded-full border border-outline-variant bg-background px-2 py-0.5 text-xs font-bold text-muted"
               >
                 {{ modeLabel }}
               </span>
@@ -82,7 +82,7 @@
                   name: 'challenge-detail',
                   params: { id: match.tournamentId, challengeId: match.challengeId },
                 }"
-                class="font-label ml-auto flex items-center gap-1.5 rounded-full border border-orange-400/30 bg-orange-400/10 px-2 py-0.5 text-xs font-bold text-orange-300 hover:bg-orange-400/20"
+                class="font-label ml-auto flex items-center gap-1.5 rounded-full border border-tertiary/40 bg-tertiary-container px-2 py-0.5 text-xs font-bold text-tertiary hover:bg-tertiary-container"
                 data-test="match-detail-challenge"
               >
                 <i class="fa-solid fa-khanda" aria-hidden="true" />
@@ -101,14 +101,14 @@
           >
             <li v-for="side in placedSides" :key="side.position" class="relative">
               <span
-                class="font-headline absolute left-3 top-2 z-10 text-xl font-black tabular-nums"
+                class="font-headline absolute left-3 top-2 z-10 text-xl font-extrabold tabular-nums"
                 :class="placeClass(side.rank)"
                 data-testid="match-ranking-place"
                 >{{ hasReportedWinner && side.rank != null ? side.rank : '–' }}</span
               >
               <span
                 v-if="showScore && hasReportedWinner"
-                class="font-headline absolute right-3 top-2 z-10 text-xl font-black tabular-nums"
+                class="font-headline absolute right-3 top-2 z-10 text-xl font-extrabold tabular-nums"
                 :class="scoreClass(side)"
                 >{{ side.score ?? 0 }}</span
               >
@@ -152,13 +152,19 @@
             >
               <div
                 v-if="showScore"
-                class="font-headline flex items-center gap-2 text-5xl font-black tabular-nums tracking-tighter sm:gap-4 sm:text-7xl"
+                class="font-headline flex items-center gap-2 text-5xl font-extrabold tabular-nums tracking-tighter sm:gap-4 sm:text-7xl"
               >
                 <span :class="scoreClass(sideA)">{{ displayScoreA }}</span>
-                <span class="h-8 w-px shrink-0 bg-slate-600/60 sm:h-14" aria-hidden="true" />
+                <span
+                  class="h-8 w-px shrink-0 bg-surface-container-highest sm:h-14"
+                  aria-hidden="true"
+                />
                 <span :class="scoreClass(sideB)">{{ displayScoreB }}</span>
               </div>
-              <div v-else class="font-headline text-2xl font-black tracking-tighter sm:text-3xl">
+              <div
+                v-else
+                class="font-headline text-2xl font-extrabold tracking-tighter sm:text-3xl"
+              >
                 {{ t('matchCard.vs') }}
               </div>
             </div>
@@ -253,7 +259,6 @@
           <SectionHeader
             icon="fa fa-shield-halved"
             :title="t('matchDetailView.adminActionsTitle')"
-            accent-class="bg-amber-400"
           />
         </template>
 
@@ -287,7 +292,7 @@
         :ui="{ content: 'sm:max-w-xl', footer: 'justify-end' }"
       >
         <template #body>
-          <p v-if="match.status === 'finalized'" class="mb-2 font-semibold text-amber-400">
+          <p v-if="match.status === 'finalized'" class="mb-2 font-semibold text-gold">
             <i class="fa fa-triangle-exclamation mr-1" aria-hidden="true" />
             {{ t('matchDetailView.cancelFinalizedWarning') }}
           </p>
@@ -502,9 +507,9 @@ const placedSides = computed(() => sortByPlacement(match.value?.sides ?? []))
 
 function placeClass(rank: number | null): string {
   if (!hasReportedWinner.value || rank == null) return 'text-white/40'
-  if (rank === 1) return 'text-yellow-500'
-  if (rank === 2) return 'text-slate-300'
-  if (rank === 3) return 'text-amber-600'
+  if (rank === 1) return 'text-gold'
+  if (rank === 2) return 'text-default'
+  if (rank === 3) return 'text-gold'
   return 'text-white/50'
 }
 
@@ -608,13 +613,6 @@ function scoreClass(side?: MatchDetailSide): string {
   if (side?.isWinner) return 'text-match-win'
   return 'text-white/40'
 }
-
-const heroGlowClass = computed(() => {
-  if (!isFinalized.value || isNway.value) return ''
-  if (sideA.value?.isWinner) return 'hero-glow hero-glow-left'
-  if (sideB.value?.isWinner) return 'hero-glow hero-glow-right'
-  return ''
-})
 
 /** Sections fade in top to bottom, establishing the reading order once on load. */
 function revealDelay(index: number): Record<string, string> {
@@ -1017,30 +1015,6 @@ onMounted(() => {
 <style scoped>
 .match-detail-view {
   min-height: 100vh;
-}
-
-.hero-glow::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.hero-glow-left::before {
-  background: radial-gradient(
-    ellipse 60% 70% at 18% 45%,
-    color-mix(in srgb, var(--color-match-win) 12%, transparent),
-    transparent 70%
-  );
-}
-
-.hero-glow-right::before {
-  background: radial-gradient(
-    ellipse 60% 70% at 82% 45%,
-    color-mix(in srgb, var(--color-match-win) 12%, transparent),
-    transparent 70%
-  );
 }
 
 .reveal {

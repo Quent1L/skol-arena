@@ -1,7 +1,7 @@
 <template>
   <RewindCardShell
     :eyebrow="t('rewind.badges.eyebrow')"
-    eyebrow-class="bg-amber-500/20 text-amber-300"
+    eyebrow-class="bg-gold-container text-gold"
     :title="t('rewind.badges.title', player.badges.length)"
   >
     <div class="grid grid-cols-2 gap-2">
@@ -9,12 +9,12 @@
         <div
           v-for="(badge, index) in player.badges"
           :key="badge.id"
-          class="flex flex-col items-center gap-1 rounded-2xl bg-white/5 px-3 py-3 text-center"
+          class="flex flex-col items-center gap-1 rounded-2xl bg-surface-container-low ring-1 ring-outline-variant ring-inset px-3 py-3 text-center"
           :style="{ transitionDelay: `${index * 90}ms` }"
         >
-          <i :class="badge.icon || 'fa fa-medal'" class="text-2xl text-amber-400" />
+          <i :class="badge.icon || 'fa fa-medal'" class="text-2xl text-gold" />
           <span class="text-sm font-semibold leading-tight">{{ badge.label }}</span>
-          <span class="text-xs leading-tight text-gray-400">{{ badge.description }}</span>
+          <span class="text-xs leading-tight text-muted">{{ badge.description }}</span>
         </div>
       </TransitionGroup>
     </div>

@@ -21,7 +21,7 @@
              whether someone contests it, and how long they still have to do so. -->
         <span
           v-if="totalPlayers > 0 && !isFinalized && !isDisputed"
-          class="font-label inline-flex items-center gap-1.5 rounded-full border border-slate-600 bg-slate-900/50 px-2.5 py-1 text-xs font-bold text-muted"
+          class="font-label inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-background px-2.5 py-1 text-xs font-bold text-muted"
         >
           <i class="fa fa-user-check" aria-hidden="true" />
           {{
@@ -34,7 +34,7 @@
 
         <span
           v-if="isFinalized"
-          class="font-label inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-[11px] font-bold text-amber-300"
+          class="font-label inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold-container px-2.5 py-1 text-[11px] font-bold text-gold"
         >
           <i class="fa fa-clock" aria-hidden="true" />
           {{ t('matchConfirmation.postDisputeWindow', { time: postDisputeTimeRemaining }) }}
@@ -44,9 +44,9 @@
       <!-- Contested: nothing moves until the entry is corrected or an organizer decides -->
       <div
         v-if="isDisputed"
-        class="space-y-3 rounded-xl border border-amber-400/30 bg-amber-400/[0.08] p-3"
+        class="space-y-3 rounded-xl border border-gold/40 bg-amber-400/[0.08] p-3"
       >
-        <div class="flex items-center gap-2 text-sm font-semibold text-amber-300">
+        <div class="flex items-center gap-2 text-sm font-semibold text-gold">
           <i class="fa fa-gavel" aria-hidden="true" />
           {{ t('matchConfirmation.awaitingArbitration') }}
         </div>
@@ -81,7 +81,7 @@
           :class="
             isExpired
               ? 'border-match-loss/30 bg-match-loss/15 text-match-loss'
-              : 'border-amber-400/30 bg-amber-400/10 text-amber-300'
+              : 'border-gold/40 bg-gold-container text-gold'
           "
         >
           <i class="fa fa-clock" aria-hidden="true" />
@@ -91,10 +91,10 @@
 
       <!-- Actions on a settled result: contest it, or take that contestation back. The
            reason and every change of mind are recorded in the thread below. -->
-      <div v-if="isFinalized" class="space-y-3 border-t border-slate-700/40 pt-4">
+      <div v-if="isFinalized" class="space-y-3 border-t border-outline-variant pt-4">
         <div
           v-if="myPostDispute"
-          class="space-y-3 rounded-xl border border-match-loss/30 bg-slate-900/40 p-3"
+          class="space-y-3 rounded-xl border border-match-loss/30 bg-background p-3"
         >
           <div class="flex items-center gap-2">
             <i class="fa fa-flag text-lg text-match-loss" aria-hidden="true" />
@@ -132,7 +132,7 @@
       <!-- Actions for the logged-in player -->
       <div
         v-else-if="canUserRespond"
-        class="space-y-3 border-t border-slate-700/40 pt-4"
+        class="space-y-3 border-t border-outline-variant pt-4"
         :class="{ 'max-sm:border-t-0 max-sm:pt-0': !userResponse }"
       >
         <!-- On a phone the question is the reason the player opened the page, so it rides
@@ -145,7 +145,7 @@
                otherwise trap a fixed element inside it. -->
           <Teleport to="body" :disabled="!isPhone">
             <div
-              class="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-30 max-sm:border-t max-sm:border-slate-700/60 max-sm:bg-slate-900 max-sm:px-4 max-sm:pt-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:shadow-[0_-8px_24px_rgb(0_0_0/0.35)]"
+              class="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-30 max-sm:border-t max-sm:border-outline-variant max-sm:bg-background max-sm:px-4 max-sm:pt-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:shadow-[0_-8px_24px_rgb(0_0_0/0.35)]"
             >
               <p class="mb-3 text-sm text-white/70 max-sm:mb-2">
                 {{ t('matchConfirmation.questionConfirmResult') }}
@@ -184,7 +184,7 @@
 
         <div
           v-else
-          class="space-y-3 rounded-xl border bg-slate-900/40 p-3"
+          class="space-y-3 rounded-xl border bg-background p-3"
           :class="userResponse.isConfirmed ? 'border-match-win/30' : 'border-match-loss/30'"
         >
           <div class="flex items-center gap-2">
@@ -244,7 +244,7 @@
               />
             </div>
 
-            <div class="rounded-xl bg-slate-900/50 p-3 text-sm text-white/70">
+            <div class="rounded-xl bg-background p-3 text-sm text-white/70">
               <i class="fa fa-info-circle mr-2" aria-hidden="true"></i>
               {{ disputeDialogHint }}
             </div>
@@ -497,9 +497,10 @@ const validationModeMessage = computed(() => {
 const validationModeBannerClass = computed(() => {
   const mode = props.match.tournament?.validationMode
   if (mode === 'auto') return 'border-match-win/30 bg-match-win/10 text-match-win'
-  if (mode === 'strict') return 'border-blue-400/30 bg-blue-400/10 text-blue-300'
+  if (mode === 'strict')
+    return 'border-mode-championship/40 bg-mode-championship-container text-mode-championship'
   if (mode === 'admin') return 'border-primary/40 bg-primary/10 text-primary'
-  if (mode === 'none') return 'border-amber-400/30 bg-amber-400/10 text-amber-300'
+  if (mode === 'none') return 'border-gold/40 bg-gold-container text-gold'
   return ''
 })
 

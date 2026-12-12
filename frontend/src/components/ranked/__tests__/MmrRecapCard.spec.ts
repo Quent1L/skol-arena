@@ -30,7 +30,7 @@ function mountCard(events: MmrAnimationEventResponse[], tiers?: ClientRankTier[]
 
 // MmrRecapCard teleports to <body>; query there and reset between tests.
 const netEl = () => document.body.querySelector('.text-4xl')?.textContent?.trim()
-const summaryEl = () => document.body.querySelector('.text-gray-400')?.textContent?.trim()
+const summaryEl = () => document.body.querySelector('.text-muted')?.textContent?.trim()
 const rowDeltas = () =>
   [...document.body.querySelectorAll('.divide-y .font-mono')].map((n) => n.textContent?.trim())
 const toggleBtn = () =>

@@ -4,19 +4,19 @@
 
     <template #body>
       <div class="flex items-start gap-3">
-        <i :class="badge.icon || 'fa fa-medal'" class="text-2xl text-purple-600 shrink-0 mt-0.5" />
-        <p class="text-sm text-slate-600 dark:text-slate-300 whitespace-pre-line">
+        <i :class="badge.icon || 'fa fa-medal'" class="text-2xl text-primary shrink-0 mt-0.5" />
+        <p class="text-sm text-default whitespace-pre-line">
           {{ badge.description }}
         </p>
       </div>
 
-      <div class="mt-5 text-xs font-bold text-gray-400 uppercase tracking-wide">
+      <div class="mt-5 text-xs font-bold text-muted uppercase tracking-wide">
         {{ t('badgeDetail.holders', holders.length) }}
       </div>
-      <p v-if="!holders.length" class="mt-2 text-sm text-slate-500">
+      <p v-if="!holders.length" class="mt-2 text-sm text-muted">
         {{ t('badgeDetail.noHolder') }}
       </p>
-      <ul v-else class="mt-1 divide-y divide-gray-200 dark:divide-gray-800">
+      <ul v-else class="mt-1 divide-y divide-outline-variant">
         <li v-for="holder in holders" :key="holder.id" class="flex items-center gap-3 py-2">
           <PlayerAvatar
             :name="holder.displayName"
@@ -26,13 +26,13 @@
           />
           <RouterLink
             :to="playerLink(holder.id, tournamentId)"
-            class="min-w-0 flex-1 truncate text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-500"
+            class="min-w-0 flex-1 truncate text-sm font-medium text-primary hover:text-primary"
             >{{ holder.displayName }}</RouterLink
           >
           <UBadge v-if="holder.earnedHere" color="primary" variant="subtle" size="sm">
             {{ t('badgeDetail.thisSeason') }}
           </UBadge>
-          <span class="w-8 text-right text-sm font-semibold tabular-nums text-slate-500">
+          <span class="w-8 text-right text-sm font-semibold tabular-nums text-muted">
             {{ t('badgeDetail.times', { count: holder.count }) }}
           </span>
         </li>

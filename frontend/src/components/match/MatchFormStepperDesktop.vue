@@ -24,10 +24,10 @@
                 :class="[
                   'rounded-full border-2 w-10 h-10 inline-flex items-center justify-center transition-colors',
                   activeStep === step.value
-                    ? 'bg-primary text-inverted border-primary'
+                    ? 'bg-primary text-on-primary-container'
                     : idx < activeStepIndex
-                      ? 'bg-primary/10 border-primary text-primary cursor-pointer'
-                      : 'border-slate-300 dark:border-slate-600 text-slate-400',
+                      ? 'bg-primary/10 text-primary cursor-pointer'
+                      : 'border-outline-variant text-muted',
                 ]"
               >
                 <i :class="step.icon" />
@@ -37,7 +37,7 @@
               v-if="idx < visibleSteps.length - 1"
               :class="[
                 'flex-1 h-0.5 transition-colors',
-                idx < activeStepIndex ? 'bg-primary' : 'bg-slate-300 dark:bg-slate-600',
+                idx < activeStepIndex ? 'bg-primary' : 'bg-surface-container-highest',
               ]"
             />
           </template>

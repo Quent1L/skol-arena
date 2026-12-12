@@ -45,7 +45,11 @@ const { t } = useI18n()
 // Same values and query param as the mobile switcher.
 const subTabs = computed(() => [
   { value: 'matches' as const, label: t('matchesSubTabs.matches') },
-  { value: 'challenges' as const, label: t('matchesSubTabs.challenges') },
+  {
+    value: 'challenges' as const,
+    label: t('matchesSubTabs.challenges'),
+    badge: store.challengeSummary?.toAnswerCount,
+  },
 ])
 const { active: sub, setActive: setSub } = useSubTabs({ options: subTabs, queryKey: 'matchesSub' })
 const showChallenges = computed(() => store.challengesEnabled && sub.value === 'challenges')

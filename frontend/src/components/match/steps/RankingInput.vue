@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col gap-2">
-    <p class="text-sm text-slate-500">
+    <p class="text-sm text-muted">
       {{ scoreEnabled ? t('rankingInput.instructionScores') : t('rankingInput.instruction') }}
     </p>
     <VueDraggable
@@ -15,15 +15,11 @@
         v-for="(position, index) in order"
         :key="position"
         class="flex items-center gap-2 rounded-lg border p-2 sm:gap-3 sm:p-3"
-        :class="
-          rankOf(position) === 1
-            ? 'border-green-500 bg-green-50 dark:bg-green-900/20'
-            : 'border-slate-200 dark:border-slate-700'
-        "
+        :class="rankOf(position) === 1 ? 'bg-success-container' : 'border-outline-variant'"
         data-testid="ranking-row"
       >
         <span
-          class="ranking-handle flex min-h-11 cursor-grab touch-none items-center px-1 text-slate-400"
+          class="ranking-handle flex min-h-11 cursor-grab touch-none items-center px-1 text-muted"
           :aria-label="t('rankingInput.drag')"
         >
           <i class="fas fa-grip-vertical" />
@@ -36,7 +32,7 @@
         >
         <div class="min-w-0 flex-1">
           <!-- A lone player is the side: numbering it adds nothing. -->
-          <div v-if="playersOf(position).length > 1" class="text-xs font-semibold text-slate-500">
+          <div v-if="playersOf(position).length > 1" class="text-xs font-semibold text-muted">
             {{ t('rankingInput.side', { number: position }) }}
           </div>
           <div class="flex flex-wrap gap-x-3 gap-y-1">
@@ -130,10 +126,10 @@ function rankOf(position: number): number {
 }
 
 function placeClass(rank: number): string {
-  if (rank === 1) return 'text-yellow-500'
-  if (rank === 2) return 'text-slate-400'
+  if (rank === 1) return 'text-gold'
+  if (rank === 2) return 'text-muted'
   if (rank === 3) return 'text-amber-700'
-  return 'text-slate-500'
+  return 'text-muted'
 }
 
 function playersOf(position: number): { id: string; name: string }[] {

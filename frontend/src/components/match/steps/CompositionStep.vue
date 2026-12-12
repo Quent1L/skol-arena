@@ -42,13 +42,13 @@
       </output>
       <output
         v-else-if="balanceSettled"
-        class="flex items-center gap-2 text-sm text-slate-500"
+        class="flex items-center gap-2 text-sm text-muted"
         data-testid="compose-balance-settled"
       >
-        <i class="fa fa-circle-check text-green-600" />
+        <i class="fa fa-circle-check text-match-win" />
         {{ t('compositionStep.balancedOnly') }}
       </output>
-      <p v-else class="text-sm text-slate-500">{{ t('compositionStep.instruction') }}</p>
+      <p v-else class="text-sm text-muted">{{ t('compositionStep.instruction') }}</p>
     </div>
 
     <div class="grid gap-4" :class="columnsGridClass">
@@ -74,12 +74,10 @@
             @click="removeSide(index)"
           />
         </div>
-        <div
-          class="relative min-h-20 rounded-lg border-2 border-dashed border-slate-300 dark:border-slate-600 p-3"
-        >
+        <div class="relative min-h-20 rounded-lg border-2 border-dashed border-outline-variant p-3">
           <span
             v-if="column.length === 0"
-            class="absolute inset-0 flex items-center justify-center text-xs text-slate-400 pointer-events-none"
+            class="absolute inset-0 flex items-center justify-center text-xs text-muted pointer-events-none"
             >{{ t('compositionStep.empty') }}</span
           >
           <VueDraggable
@@ -91,10 +89,10 @@
             <div
               v-for="player in column"
               :key="player.id"
-              class="flex items-center gap-2 rounded-md bg-slate-100 dark:bg-slate-800 px-3 py-2 cursor-grab select-none touch-none text-sm hover:bg-slate-200 dark:hover:bg-slate-700 hover:shadow-sm transition-colors duration-150"
+              class="flex items-center gap-2 rounded-md bg-surface-container-low px-3 py-2 cursor-grab select-none touch-none text-sm hover:bg-surface-container hover:transition-colors duration-150"
               @contextmenu.prevent
             >
-              <i class="fas fa-grip-vertical text-slate-400 text-xs" />
+              <i class="fas fa-grip-vertical text-muted text-xs" />
               <PlayerAvatar :name="player.displayName" :player-id="player.id" size="xs" />
               <span class="truncate">{{ player.displayName }}</span>
             </div>

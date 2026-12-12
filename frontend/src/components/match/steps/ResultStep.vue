@@ -5,7 +5,7 @@
     <!-- Three sides or more: a finishing order, scores included -->
     <div v-if="isNway" class="flex flex-col gap-2">
       <span class="text-sm font-medium"
-        >{{ t('rankingInput.title') }} <span class="text-red-500">*</span></span
+        >{{ t('rankingInput.title') }} <span class="text-match-loss">*</span></span
       >
       <UAlert
         v-if="scoreEnabled !== false && scoreInstructions"
@@ -29,7 +29,7 @@
     <div v-else class="flex flex-col gap-2">
       <span class="text-sm font-medium"
         >{{ scoreEnabled !== false ? t('resultStep.score') : t('resultStep.selectWinner') }}
-        <span class="text-red-500">*</span></span
+        <span class="text-match-loss">*</span></span
       >
       <UAlert
         v-if="scoreEnabled !== false && scoreInstructions"
@@ -44,8 +44,8 @@
           class="flex flex-col rounded-lg border transition-colors"
           :class="
             winnerModel === side.position
-              ? 'border-green-500 bg-green-900/20'
-              : 'border-slate-700 hover:border-slate-500'
+              ? 'border-match-win bg-success-container'
+              : 'border-outline-variant hover:border-slate-600'
           "
         >
           <button
@@ -62,13 +62,13 @@
               <span class="flex shrink-0 items-center gap-2">
                 <span
                   v-if="balance"
-                  class="rounded-full bg-slate-800 px-2 py-0.5 text-xs font-semibold"
+                  class="rounded-full bg-surface-container-low px-2 py-0.5 text-xs font-semibold"
                   :title="t('matchBalance.title')"
                   >{{ idx === 0 ? sidePercents.a : sidePercents.b }}%</span
                 >
                 <i
                   v-if="winnerModel === side.position"
-                  class="fa fa-trophy text-xs text-green-500"
+                  class="fa fa-trophy text-xs text-match-win"
                   aria-hidden="true"
                 />
               </span>
@@ -78,7 +78,7 @@
               <span
                 v-for="player in sidePlayers(side)"
                 :key="player.id"
-                class="flex items-center gap-2 text-sm text-slate-300"
+                class="flex items-center gap-2 text-sm text-default"
               >
                 <PlayerAvatar :name="player.name" :player-id="player.id" size="xs" />
                 {{ player.name }}
@@ -107,18 +107,18 @@
           class="col-span-2 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border p-3 transition-colors"
           :class="
             winnerModel === 0
-              ? 'border-yellow-500 bg-yellow-900/20'
-              : 'border-slate-700 hover:border-slate-500'
+              ? 'border-gold bg-gold-container'
+              : 'border-outline-variant hover:border-slate-600'
           "
           :aria-pressed="winnerModel === 0"
           @click="pickWinner(0)"
         >
           <i
             class="fa fa-handshake"
-            :class="winnerModel === 0 ? 'text-yellow-500' : 'text-slate-400'"
+            :class="winnerModel === 0 ? 'text-gold' : 'text-muted'"
             aria-hidden="true"
           />
-          <span class="text-sm font-semibold text-slate-300">{{ t('resultStep.draw') }}</span>
+          <span class="text-sm font-semibold text-default">{{ t('resultStep.draw') }}</span>
         </button>
       </div>
     </div>
@@ -145,7 +145,7 @@
           <span class="flex items-center gap-2">
             <span>{{ selectedOutcomeType.name }}</span>
             <span
-              class="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-xs font-semibold"
+              class="rounded-full bg-surface-container-low px-2 py-0.5 text-xs font-semibold"
               :title="t('resultStep.mmrMultiplier')"
               >{{ formatMmrMultiplier(selectedOutcomeType.mmrMultiplier) }}</span
             >
@@ -153,7 +153,7 @@
         </template>
         <template v-if="showMmrMultiplier" #item-trailing="{ item }">
           <span
-            class="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-xs font-semibold"
+            class="rounded-full bg-surface-container-low px-2 py-0.5 text-xs font-semibold"
             :title="t('resultStep.mmrMultiplier')"
             >{{ formatMmrMultiplier(item.mmrMultiplier) }}</span
           >

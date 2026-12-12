@@ -234,7 +234,7 @@
   "awaitingResponse": {
     "title": "À valider",
     "challengeFrom": "{names} te défie | {names} te défient",
-    "challengeMeta": "expire dans {left} · {format} · {win} / {lose} pts",
+    "expiresIn": "Expire dans {left}",
     "slideToAcceptChallenge": "Glisser pour relever",
     "moreMatches": "+{n} autre match à valider après ceux-ci | +{n} autres matchs à valider après ceux-ci"
   },
@@ -1730,9 +1730,9 @@
       "updateTierFailed": "Erreur lors de la mise à jour du rang"
     },
     "matchLabel": {
-      "exploit": "Exploit 🚀",
-      "favorite": "Statut Favori ⚖️",
-      "rookieProtection": "Protection Rookie 🛡️"
+      "exploit": "Exploit",
+      "favorite": "Statut Favori",
+      "rookieProtection": "Protection Rookie"
     }
   },
   "rankedTiersView": {
@@ -2244,6 +2244,10 @@
     "columnBuchholz": "Parcours",
     "columnDraws": "N",
     "columnLosses": "D",
+    "columnPlayed": "MJ",
+    "columnPlayer": "Joueur",
+    "columnScoreDiff": "Diff.",
+    "columnTeam": "Équipe",
     "columnVictoryQuality": "Qualité",
     "columnWinLossRatio": "V/D",
     "columnWinRate": "% vict.",
@@ -2275,12 +2279,7 @@
     "ptsUnit": "pts",
     "rankingCriteria": "Critères de classement",
     "rankingCriteriaSubtitle": "Appliqués dans cet ordre en cas d'égalité :",
-    "tiebreakerBuchholz": "Buchholz",
-    "tiebreakerCriteria": "Critères de départage",
-    "tiebreakerDetails": "Détails départage {name}",
-    "tiebreakerQuality": "Qual. résultats",
-    "tiebreakerWinLossRatio": "Ratio V/D",
-    "tiebreakerWinRate": "Win rate",
+    "qualityDetails": "Détail de la qualité de {name}",
     "tooltipBuchholz": "Buchholz - Score basé sur les adversaires rencontrés",
     "tooltipVictoryQuality": "Qualité des résultats - Score basé sur le type de victoire/défaite",
     "total": "Total",
@@ -2701,6 +2700,13 @@
     "myEvents": {
       "title": "Mes évènements"
     },
+    "taglines": {
+      "rematch": "Les tables t'attendent. Prêt pour la revanche ?",
+      "climb": "En route vers le haut du classement.",
+      "challenge": "Qui ose te défier aujourd'hui ?",
+      "quickGame": "Une partie rapide avant la prochaine pause ?",
+      "goodSession": "Bonne session sur Skol !"
+    },
     "tags": {
       "bracket": "Bracket",
       "championship": "Championnat",
@@ -2883,7 +2889,7 @@
       "yours": "C'est toi",
       "matchesPlayed": "1 match | {count} matchs",
       "performance": {
-        "title": "🏆 Performance",
+        "title": "Performance",
         "subtitle": "Ceux qui ont dominé le classement",
         "king": "Roi de la saison",
         "peak": "Plus haut pic de MMR",
@@ -2891,7 +2897,7 @@
         "sniper": "Sniper (% de victoires)"
       },
       "combat": {
-        "title": "⚔️ Combat",
+        "title": "Combat",
         "subtitle": "Ceux qui ont fait tomber les têtes",
         "biggestUpset": "Plus gros exploit",
         "biggestUpsetDetail": "en {format} contre {opponent}",
@@ -2904,7 +2910,7 @@
         "nemesisDetail": "joueurs dominés"
       },
       "endurance": {
-        "title": "🔥 Endurance",
+        "title": "Endurance",
         "subtitle": "Ceux qui ne lâchent rien",
         "marathon": "Marathonien",
         "marathonDetail": "matchs disputés",
@@ -2916,7 +2922,7 @@
         "streakDetail": "victoires d'affilée"
       },
       "cooperation": {
-        "title": "🤝 Coopération",
+        "title": "Coopération",
         "subtitle": "Ceux qui jouent mieux à deux",
         "duo": "Duo de la saison",
         "duoDetail": "{wins} victoires en {matches} matchs",
@@ -2924,7 +2930,7 @@
         "bestPartnerDetail": "coéquipiers gagnants"
       },
       "votes": {
-        "title": "🤝 Fair-play & MVP",
+        "title": "Fair-play & MVP",
         "subtitle": "Ce que les joueurs ont voté",
         "fairPlayPrize": "Prix du fair-play",
         "fairPlayPrizeDetail": "{count} votes reçus",
