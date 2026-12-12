@@ -41,42 +41,15 @@
       <!-- Discipline totals. They live here rather than in the generic per-discipline
            block, which skips the seasons this card already covers: the same seasons
            listed twice with the same match counts is what this replaces. -->
-      <div class="grid grid-cols-3 gap-2" data-test="career-totals">
-        <div
-          class="rounded-xl bg-surface-container-low border border-outline-variant p-2.5 text-center"
-        >
-          <div class="text-lg font-extrabold text-white tabular-nums">
-            {{ group.totals.matches }}
-          </div>
-          <div class="text-xs text-muted mt-0.5">{{ t('playerRankedCareer.matches') }}</div>
-        </div>
-        <div
-          class="rounded-xl bg-surface-container-low border border-outline-variant p-2.5 text-center"
-        >
-          <div class="text-lg font-extrabold text-white tabular-nums">
-            {{ group.totals.winRate }}%
-          </div>
-          <div class="text-xs text-muted mt-0.5">{{ t('playerRankedCareer.winrate') }}</div>
-        </div>
-        <div
-          class="rounded-xl bg-surface-container-low border border-outline-variant p-2.5 text-center"
-        >
-          <div class="text-base font-extrabold">
-            <span class="text-match-win"
-              >{{ group.totals.wins }}{{ t('playerRankedCareer.winsShort') }}</span
-            >
-            <span v-if="group.totals.draws > 0" class="text-muted text-sm mx-0.5">/</span>
-            <span v-if="group.totals.draws > 0" class="text-gold">
-              {{ group.totals.draws }}{{ t('playerRankedCareer.drawsShort') }}
-            </span>
-            <span class="text-muted text-sm mx-0.5">/</span>
-            <span class="text-match-loss"
-              >{{ group.totals.losses }}{{ t('playerRankedCareer.lossesShort') }}</span
-            >
-          </div>
-          <div class="text-xs text-muted mt-0.5">{{ t('playerRankedCareer.wdLabel') }}</div>
-        </div>
-      </div>
+      <WinRateTile
+        class="bg-surface-container-low border border-outline-variant"
+        data-test="career-totals"
+        :win-rate="group.totals.winRate"
+        :wins="group.totals.wins"
+        :draws="group.totals.draws"
+        :losses="group.totals.losses"
+        :matches="group.totals.matches"
+      />
 
       <!-- Compact: one chip per season, peak only, several to a line -->
       <div v-if="!detailed" class="flex flex-wrap gap-2">
@@ -200,6 +173,7 @@
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import WinRateTile from '@/components/player/WinRateTile.vue'
 import type { ClientRankTier, PlayerCareerSeason } from '@skol-arena/shared/types/index'
 import { careerPeak, groupCareerByDiscipline } from '@/composables/ranked/career'
 import { getTierForMmr } from '@/composables/ranked/tier-math'

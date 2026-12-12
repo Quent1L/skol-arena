@@ -79,142 +79,83 @@
       </div>
     </div>
 
-    <!-- Stats row -->
-    <div class="grid grid-cols-3 gap-3">
+    <WinRateTile
+      class="bg-surface-container-low border border-outline-variant"
+      :win-rate="winrate"
+      :wins="mmr.wins"
+      :draws="mmr.draws"
+      :losses="mmr.losses"
+      :matches="mmr.matchesPlayed"
+      :show-draws="allowDraw"
+    />
+
+    <!-- Streaks -->
+    <dl
+      class="grid grid-cols-3 divide-x divide-outline-variant rounded-xl py-3 text-center bg-surface-container-low border border-outline-variant"
+      data-test="streaks"
+    >
+      <div v-for="streak in streaks" :key="streak.label" class="flex flex-col-reverse px-2">
+        <dt class="text-xs text-muted mt-0.5">{{ streak.label }}</dt>
+        <dd class="text-xl font-extrabold tabular-nums" :class="streak.color">
+          <template v-if="streak.count > 0">
+            <i class="fa text-base" :class="streak.icon" aria-hidden="true" /> {{ streak.count }}
+          </template>
+          <template v-else>—</template>
+        </dd>
+      </div>
+    </dl>
+
+    <div class="grid grid-cols-2 gap-3">
       <div
-        class="rounded-xl p-3 text-center bg-surface-container-low border border-outline-variant"
+        class="rounded-xl p-3 text-center bg-surface-container-low border border-outline-variant flex flex-col justify-center"
+        data-test="peak-tile"
       >
-        <div class="text-xl font-extrabold text-white">{{ mmr.matchesPlayed }}</div>
-        <div class="text-xs text-muted mt-0.5">{{ t('playerMmrProfile.matchesLabel') }}</div>
+        <div class="flex items-center justify-center gap-2">
+          <i
+            v-if="peakTier"
+            :class="[peakTierIcon, peakTierTextClass]"
+            class="text-lg"
+            :title="tierName(peakTier)"
+          />
+          <span class="text-xl font-extrabold text-white tabular-nums">
+            {{ peakMmr !== null ? peakMmr.toLocaleString('fr-FR') : '—' }}
+          </span>
+        </div>
+        <div class="text-xs text-muted mt-0.5">{{ t('playerMmrProfile.peakLabel') }}</div>
+        <div
+          v-if="careerPeak"
+          class="text-xs text-muted truncate"
+          :title="careerPeak.seasonName"
+          data-test="peak-season"
+        >
+          {{ t('playerMmrProfile.peakInSeason', { season: careerPeak.seasonName }) }}
+        </div>
       </div>
       <div
-        class="rounded-xl p-3 text-center bg-surface-container-low border border-outline-variant"
-      >
-        <div class="text-xl font-extrabold text-white">{{ winrate }}%</div>
-        <div class="text-xs text-muted mt-0.5">{{ t('playerMmrProfile.winrateLabel') }}</div>
-      </div>
-      <div
-        class="rounded-xl p-3 text-center bg-surface-container-low border border-outline-variant"
+        class="rounded-xl p-3 text-center bg-surface-container-low border border-outline-variant flex flex-col justify-center"
+        data-test="weekly-tile"
       >
         <div
-          class="text-xl font-extrabold"
+          class="text-xl font-extrabold tabular-nums"
           :class="
-            mmr.winStreak > 1 ? 'text-gold' : mmr.lossStreak > 1 ? 'text-default' : 'text-muted'
+            weekly.matchesPlayed === 0
+              ? 'text-muted'
+              : weekly.mmrGained >= 0
+                ? 'text-match-win'
+                : 'text-match-loss'
           "
         >
-          <template v-if="mmr.winStreak > 1">
-            <i class="fa fa-fire text-base" aria-hidden="true" /> {{ mmr.winStreak }}
-          </template>
-          <template v-else-if="mmr.lossStreak > 1">
-            <i class="fa fa-skull text-base" aria-hidden="true" /> {{ mmr.lossStreak }}
-          </template>
-          <template v-else>—</template>
+          {{
+            weekly.matchesPlayed === 0
+              ? '—'
+              : `${weekly.mmrGained > 0 ? '+' : ''}${weekly.mmrGained}`
+          }}
         </div>
-        <div class="text-xs text-muted mt-0.5">{{ t('playerMmrProfile.currentStreak') }}</div>
-      </div>
-      <!-- Wider labels than the tiles above, so they get half the row each -->
-      <div class="col-span-3 grid grid-cols-2 gap-3">
-        <div
-          class="rounded-xl p-3 text-center bg-surface-container-low border border-outline-variant flex flex-col justify-center"
-          data-test="peak-tile"
-        >
-          <div class="flex items-center justify-center gap-2">
-            <i
-              v-if="peakTier"
-              :class="[peakTierIcon, peakTierTextClass]"
-              class="text-lg"
-              :title="tierName(peakTier)"
-            />
-            <span class="text-xl font-extrabold text-white tabular-nums">
-              {{ peakMmr !== null ? peakMmr.toLocaleString('fr-FR') : '—' }}
-            </span>
-          </div>
-          <div class="text-xs text-muted mt-0.5">{{ t('playerMmrProfile.peakLabel') }}</div>
-          <div
-            v-if="careerPeak"
-            class="text-xs text-muted truncate"
-            :title="careerPeak.seasonName"
-            data-test="peak-season"
-          >
-            {{ t('playerMmrProfile.peakInSeason', { season: careerPeak.seasonName }) }}
-          </div>
+        <div class="text-xs text-muted mt-0.5">
+          {{ t('playerMmrProfile.weeklyMmrLabel') }}
         </div>
-        <div
-          class="rounded-xl p-3 text-center bg-surface-container-low border border-outline-variant flex flex-col justify-center"
-          data-test="weekly-tile"
-        >
-          <div
-            class="text-xl font-extrabold tabular-nums"
-            :class="
-              weekly.matchesPlayed === 0
-                ? 'text-muted'
-                : weekly.mmrGained >= 0
-                  ? 'text-match-win'
-                  : 'text-match-loss'
-            "
-          >
-            {{
-              weekly.matchesPlayed === 0
-                ? '—'
-                : `${weekly.mmrGained > 0 ? '+' : ''}${weekly.mmrGained}`
-            }}
-          </div>
-          <div class="text-xs text-muted mt-0.5">
-            {{ t('playerMmrProfile.weeklyMmrLabel') }}
-          </div>
-          <div v-if="weekly.matchesPlayed > 0" class="text-xs text-muted">
-            {{ t('playerMmrProfile.weeklyMmrMatches', weekly.matchesPlayed) }}
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- W/L + max streaks -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-      <div
-        class="col-span-2 sm:col-span-1 rounded-xl p-4 bg-surface-container-low border border-outline-variant"
-      >
-        <div
-          class="text-xs font-bold text-muted normal-case sm:uppercase tracking-normal sm:tracking-wide mb-2"
-        >
-          {{ showDraws ? t('playerMmrProfile.winsDrawsLosses') : t('playerMmrProfile.winsLosses') }}
-        </div>
-        <div class="text-2xl font-extrabold">
-          <span class="text-match-win">{{ mmr.wins }}{{ t('playerMmrProfile.winsShort') }}</span>
-          <template v-if="showDraws">
-            <span class="text-muted mx-1">/</span>
-            <span class="text-gold">{{ mmr.draws }}{{ t('playerMmrProfile.drawsShort') }}</span>
-          </template>
-          <span class="text-muted mx-1">/</span>
-          <span class="text-match-loss"
-            >{{ mmr.losses }}{{ t('playerMmrProfile.lossesShort') }}</span
-          >
-        </div>
-      </div>
-      <div class="rounded-xl p-4 bg-surface-container-low border border-outline-variant">
-        <div
-          class="text-xs font-bold text-muted normal-case sm:uppercase tracking-normal sm:tracking-wide mb-2"
-        >
-          {{ t('playerMmrProfile.bestStreak') }}
-        </div>
-        <div class="text-2xl font-extrabold text-gold">
-          <template v-if="mmr.maxWinStreak > 0">
-            <i class="fa fa-fire text-lg" aria-hidden="true" /> {{ mmr.maxWinStreak }}
-          </template>
-          <template v-else>—</template>
-        </div>
-      </div>
-      <div class="rounded-xl p-4 bg-surface-container-low border border-outline-variant">
-        <div
-          class="text-xs font-bold text-muted normal-case sm:uppercase tracking-normal sm:tracking-wide mb-2"
-        >
-          {{ t('playerMmrProfile.worstStreak') }}
-        </div>
-        <div class="text-2xl font-extrabold text-default">
-          <template v-if="mmr.maxLossStreak > 0">
-            <i class="fa fa-skull text-lg" aria-hidden="true" /> {{ mmr.maxLossStreak }}
-          </template>
-          <template v-else>—</template>
+        <div v-if="weekly.matchesPlayed > 0" class="text-xs text-muted">
+          {{ t('playerMmrProfile.weeklyMmrMatches', weekly.matchesPlayed) }}
         </div>
       </div>
     </div>
@@ -338,6 +279,7 @@ import type {
 } from '@skol-arena/shared/types/index'
 import { useServerLabels } from '@/i18n/serverLabels'
 import InfoTooltip from '@/components/InfoTooltip.vue'
+import WinRateTile from '@/components/player/WinRateTile.vue'
 import PlayerProfileSections from '@/components/player/PlayerProfileSections.vue'
 import RecentFormSection from '@/components/player/RecentFormSection.vue'
 import {
@@ -400,7 +342,22 @@ const placementRemaining = computed(() =>
   Math.max(0, (props.placementMatches ?? 0) - props.mmr.matchesPlayed),
 )
 
-const showDraws = computed(() => props.allowDraw === true || props.mmr.draws > 0)
+const WIN_STREAK = { icon: 'fa-fire', color: 'text-gold' }
+const LOSS_STREAK = { icon: 'fa-skull', color: 'text-default' }
+
+// A single match is not a streak yet, so the running one starts at two.
+const currentStreak = computed(() => {
+  const { winStreak, lossStreak } = props.mmr
+  if (winStreak > 1) return { count: winStreak, ...WIN_STREAK }
+  if (lossStreak > 1) return { count: lossStreak, ...LOSS_STREAK }
+  return { count: 0, icon: '', color: 'text-muted' }
+})
+
+const streaks = computed(() => [
+  { label: t('playerMmrProfile.currentStreak'), ...currentStreak.value },
+  { label: t('playerMmrProfile.bestStreak'), count: props.mmr.maxWinStreak, ...WIN_STREAK },
+  { label: t('playerMmrProfile.worstStreak'), count: props.mmr.maxLossStreak, ...LOSS_STREAK },
+])
 
 const rank = computed(() => getTierForMmr(props.mmr.currentMmr, props.tiers))
 

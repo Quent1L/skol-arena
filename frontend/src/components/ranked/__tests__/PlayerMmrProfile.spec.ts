@@ -164,3 +164,26 @@ describe('PlayerMmrProfile format win rates', () => {
     )
   })
 })
+
+describe('PlayerMmrProfile record and streaks', () => {
+  const mount = (mmr: Parameters<typeof makePlayerMmr>[0]) =>
+    mountProfile({ mmr: makePlayerMmr(mmr) })
+  const streaks = (wrapper: ReturnType<typeof mountProfile>) =>
+    wrapper.findAll('[data-test="streaks"] dd').map((value) => value.text())
+
+  it('reads the win rate with the record it comes from', () => {
+    const tile = mount({ matchesPlayed: 33, wins: 16, losses: 17, draws: 0 }).find(
+      '[data-test="win-rate-tile"]',
+    )
+    expect(tile.text()).toContain('48%')
+    expect(tile.text()).toContain('16winRateTile.winsShort')
+    expect(tile.text()).toContain('17winRateTile.lossesShort')
+    expect(tile.text()).not.toContain('drawsShort')
+  })
+
+  it('shows the running, best and worst streaks, a single match not being one', () => {
+    const base = { maxWinStreak: 5, maxLossStreak: 4 }
+    expect(streaks(mount({ ...base, winStreak: 0, lossStreak: 3 }))).toEqual(['3', '5', '4'])
+    expect(streaks(mount({ ...base, winStreak: 1, lossStreak: 0 }))).toEqual(['—', '5', '4'])
+  })
+})

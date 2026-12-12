@@ -1462,11 +1462,9 @@
     "bracket": "Bracket",
     "championship": "Championnat",
     "discipline": "Discipline",
-    "drawsShort": "N",
     "filters": "Filtres",
     "last10Matches": "Historique des 10 derniers matchs",
     "lossesShort": "D",
-    "matches": "Matchs",
     "matchesPlayedAbbr": "joués",
     "mode": "Mode",
     "noStats": "Pas encore de statistique…",
@@ -1476,10 +1474,7 @@
     "tournament": "Tournoi",
     "tournamentCount": "{count} tournoi | {count} tournois",
     "viewAvatar": "Voir la photo en plein écran",
-    "wdLabel": "V / D",
-    "winrate": "Winrate",
     "winsShort": "V",
-    "wldLabel": "V / N / D",
     "actionsTitle": "Actions avec {name}",
     "compareTitle": "Te comparer à {name}",
     "compareDescription": "Vos stats côte à côte et vos face-à-face"
@@ -1489,10 +1484,7 @@
     "bestStreak": "Meilleure série",
     "currentRank": "Rang actuel",
     "currentStreak": "Série en cours",
-    "drawsShort": "N",
-    "lossesShort": "D",
     "matchesCount": "Matchs",
-    "matchesLabel": "Matchs",
     "mmrLabel": "MMR",
     "mmrProgression": "Progression MMR",
     "opponentLevelTooltip": "Basé sur l'écart de MMR :<br>Forts = +100<br>Proches = ±100<br>Faibles = −100",
@@ -1508,10 +1500,6 @@
     "winrateByOpponentLevel": "Win rate par niveau d'adversaire",
     "winrateByFormat": "Win rate par format",
     "formatTooltip": "Lu de votre côté : en 2v1, vous êtes deux contre un adversaire ; 1v1v1 est un match à trois camps.",
-    "winrateLabel": "Winrate",
-    "winsDrawsLosses": "Victoires / Nuls / Défaites",
-    "winsLosses": "Victoires / Défaites",
-    "winsShort": "V",
     "worstStreak": "Pire série"
   },
   "playerPickerDialog": {
@@ -1541,8 +1529,6 @@
     "title": "Carrière ranked",
     "viewHistory": "Voir l'historique de ranked",
     "viewHistoryOwn": "Voir mon historique de ranked",
-    "wdLabel": "V / D",
-    "winrate": "Winrate",
     "winsShort": "V"
   },
   "playerRelationStats": {
@@ -3438,5 +3424,12 @@
     "done": "C’est fait",
     "error": "Échec, réessaie",
     "working": "En cours"
+  },
+  "winRateTile": {
+    "winRate": "Winrate",
+    "winsShort": "V",
+    "drawsShort": "N",
+    "lossesShort": "D",
+    "matchCount": "{count} match | {count} matchs"
   }
 }

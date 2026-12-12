@@ -1462,11 +1462,9 @@
     "bracket": "Bracket",
     "championship": "Championship",
     "discipline": "Discipline",
-    "drawsShort": "D",
     "filters": "Filters",
     "last10Matches": "Last 10 matches",
     "lossesShort": "L",
-    "matches": "Matches",
     "matchesPlayedAbbr": "played",
     "mode": "Mode",
     "noStats": "No statistics available",
@@ -1476,10 +1474,7 @@
     "tournament": "Tournament",
     "tournamentCount": "{count} tournament | {count} tournaments",
     "viewAvatar": "View photo full screen",
-    "wdLabel": "W / L",
-    "winrate": "Win rate",
     "winsShort": "W",
-    "wldLabel": "W / D / L",
     "actionsTitle": "Actions with {name}",
     "compareTitle": "Compare yourself with {name}",
     "compareDescription": "Your stats side by side and your head-to-heads"
@@ -1489,10 +1484,7 @@
     "bestStreak": "Best streak",
     "currentRank": "Current rank",
     "currentStreak": "Current streak",
-    "drawsShort": "D",
-    "lossesShort": "L",
     "matchesCount": "Matches",
-    "matchesLabel": "Matches",
     "mmrLabel": "MMR",
     "mmrProgression": "MMR progression",
     "opponentLevelTooltip": "Based on MMR gap:<br>Strong = +100<br>Close = ±100<br>Weak = −100",
@@ -1508,10 +1500,6 @@
     "winrateByOpponentLevel": "Win rate by opponent level",
     "winrateByFormat": "Win rate by format",
     "formatTooltip": "Read from your side: in 2v1, you are two against one opponent; 1v1v1 is a match of three sides.",
-    "winrateLabel": "Win rate",
-    "winsDrawsLosses": "Wins / Draws / Losses",
-    "winsLosses": "Wins / Losses",
-    "winsShort": "W",
     "worstStreak": "Worst streak"
   },
   "playerPickerDialog": {
@@ -1541,8 +1529,6 @@
     "title": "Ranked career",
     "viewHistory": "View ranked history",
     "viewHistoryOwn": "View my ranked history",
-    "wdLabel": "W / L",
-    "winrate": "Win rate",
     "winsShort": "W"
   },
   "playerRelationStats": {
@@ -3438,5 +3424,12 @@
     "done": "Done",
     "error": "Failed, try again",
     "working": "Working"
+  },
+  "winRateTile": {
+    "winRate": "Win rate",
+    "winsShort": "W",
+    "drawsShort": "D",
+    "lossesShort": "L",
+    "matchCount": "{count} match | {count} matches"
   }
 }

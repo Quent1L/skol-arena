@@ -275,29 +275,14 @@
               }}</span>
             </div>
 
-            <!-- Stats grid -->
-            <div class="grid grid-cols-3 gap-3 mb-3">
-              <div class="rounded-xl bg-surface-container-high p-3 text-center">
-                <div class="text-xl font-extrabold text-white">{{ group.totalMatches }}</div>
-                <div class="text-xs text-muted mt-0.5">{{ t('playerDetailView.matches') }}</div>
-              </div>
-              <div class="rounded-xl bg-surface-container-high p-3 text-center">
-                <div class="text-xl font-extrabold text-white">{{ group.winRate }}%</div>
-                <div class="text-xs text-muted mt-0.5">{{ t('playerDetailView.winrate') }}</div>
-              </div>
-              <div class="rounded-xl bg-surface-container-high p-3 text-center">
-                <div class="text-lg font-extrabold">
-                  <span class="text-match-win"
-                    >{{ group.wins }}{{ t('playerDetailView.winsShort') }}</span
-                  >
-                  <span class="text-muted text-sm mx-0.5">/</span>
-                  <span class="text-match-loss"
-                    >{{ group.losses }}{{ t('playerDetailView.lossesShort') }}</span
-                  >
-                </div>
-                <div class="text-xs text-muted mt-0.5">{{ t('playerDetailView.wdLabel') }}</div>
-              </div>
-            </div>
+            <WinRateTile
+              class="mb-3 bg-surface-container-high"
+              :win-rate="group.winRate"
+              :wins="group.wins"
+              :draws="group.draws"
+              :losses="group.losses"
+              :matches="group.totalMatches"
+            />
 
             <!-- Tournaments in group -->
             <div class="space-y-1.5">
@@ -411,6 +396,7 @@ import OutcomeTypeStats from '@/components/player/OutcomeTypeStats.vue'
 import H2HRivalries from '@/components/player/H2HRivalries.vue'
 import PlayerBadges from '@/components/player/PlayerBadges.vue'
 import PlayerStatsKpis from '@/components/player/PlayerStatsKpis.vue'
+import WinRateTile from '@/components/player/WinRateTile.vue'
 import StatsFiltersBar from '@/components/player/StatsFiltersBar.vue'
 import { groupTournamentHistory } from '@/composables/player/stats-grouping'
 

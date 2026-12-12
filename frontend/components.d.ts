@@ -230,5 +230,6 @@ declare module 'vue' {
     VoteStatsCards: typeof import('./src/components/votes/VoteStatsCards.vue')['default']
     WeeklyMmrLeaders: typeof import('./src/components/ranked/WeeklyMmrLeaders.vue')['default']
     WhenStep: typeof import('./src/components/match/steps/WhenStep.vue')['default']
+    WinRateTile: typeof import('./src/components/player/WinRateTile.vue')['default']
   }
 }
