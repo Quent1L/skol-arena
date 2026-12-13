@@ -60,7 +60,7 @@
         <div class="min-w-0 pb-0.5 text-sm leading-snug">
           <p class="text-muted tabular-nums">
             {{ standing.rank }}{{ standing.suffix }}
-            {{ t('tournamentCard.standing.outOf', { count: tournament.participantCount }) }}
+            {{ outOfLabel }}
           </p>
           <p class="truncate font-medium" :class="standing.detailClass">
             <i v-if="standing.detailIcon" :class="standing.detailIcon" aria-hidden="true"></i>
@@ -79,7 +79,7 @@
         </p>
         <div class="min-w-0 pb-0.5 text-sm leading-snug">
           <p class="text-muted">
-            {{ t('tournamentCard.standing.outOf', { count: tournament.participantCount }) }}
+            {{ outOfLabel }}
           </p>
           <p class="truncate font-medium" :class="standing.detailClass">
             <i v-if="standing.detailIcon" :class="standing.detailIcon" aria-hidden="true"></i>
@@ -195,6 +195,14 @@ const UNBEATEN_MIN_MATCHES = 3
 const showStanding = computed(
   () => props.variant === 'featured' && props.tournament.isParticipant === true,
 )
+
+/** What the place is out of: the teams when they are the ones ranked, else the players. */
+const outOfLabel = computed(() => {
+  const teams = props.highlight?.teamCount
+  return teams
+    ? t('tournamentCard.standing.outOfTeams', { count: teams }, teams)
+    : t('tournamentCard.standing.outOf', { count: props.tournament.participantCount })
+})
 
 function ordinalSuffix(n: number): string {
   const rule = new Intl.PluralRules(locale?.value ?? 'fr', { type: 'ordinal' }).select(n)

@@ -1,6 +1,7 @@
 import type { TournamentHighlight } from "@skol-arena/shared";
 import { participantRepository } from "../repository/participant.repository";
 import { mmrAnimationEventRepository } from "../repository/mmr-animation-event.repository";
+import { teamRepository } from "../repository/team.repository";
 import { standingsService } from "./standings.service";
 import { rankedSeasonService } from "./ranked-season.service";
 import { rankedSeasonRepository } from "../repository/ranked-season.repository";
@@ -53,12 +54,16 @@ export class TournamentHighlightsService {
 
   private async place(t: { id: string; mode: string; teamMode: string }, playerId: string) {
     if (t.mode === "ranked") return this.rankedPlace(t.id, playerId);
-    const noTier = { mmr: null, tiers: [] };
-    // shortcut: static-team standings rank teams, not players; no highlight until a
-    // card has a use for the team's place.
-    if (t.teamMode !== "flex") return { rank: null, matchesPlayed: 0, losses: 0, ...noTier };
     const { standings } = await standingsService.getOfficialStandings(t.id);
-    return { ...placeOf(standings, (row) => row.id === playerId), ...noTier };
+    // Static teams: the standings rank teams, so the player stands where their team does.
+    const isTeams = t.teamMode === "static";
+    const mine = isTeams ? (await teamRepository.getUserTeamInTournament(t.id, playerId))?.id : playerId;
+    return {
+      ...placeOf(standings, (row) => row.id === mine),
+      teamCount: isTeams ? standings.length : null,
+      mmr: null,
+      tiers: [],
+    };
   }
 
   private async rankedPlace(seasonId: string, playerId: string) {
@@ -68,7 +73,7 @@ export class TournamentHighlightsService {
       rankedSeasonRepository.getConfigByTournamentId(seasonId),
     ]);
     const place = rankedPlaceOf(rows, config?.placementMatches ?? 0, playerId);
-    return { ...place, tiers: place.mmr === null ? [] : tiers };
+    return { ...place, teamCount: null, tiers: place.mmr === null ? [] : tiers };
   }
 }
 

@@ -122,6 +122,7 @@ describe('TournamentCard', () => {
             tournamentId: 't1',
             unseenMatches: 0,
             rank: 4,
+            teamCount: null,
             matchesPlayed: 5,
             losses: 2,
             mmr: null,
@@ -145,6 +146,12 @@ describe('TournamentCard', () => {
       expect(line({ losses: 0, matchesPlayed: 2 })).toContain('tournamentCard.standing.played')
       expect(line({})).toMatch(/^4/)
       expect(line({ rank: null })).toBe('tournamentCard.standing.notRanked')
+    })
+
+    it('says the place is among the teams when teams are ranked', () => {
+      expect(line({})).toContain('tournamentCard.standing.outOf')
+      expect(line({})).not.toContain('outOfTeams')
+      expect(line({ teamCount: 6 })).toContain('tournamentCard.standing.outOfTeams#6')
     })
 
     it('leads a ranked card with the tier, the position under it', () => {
@@ -171,6 +178,7 @@ describe('TournamentCard', () => {
           highlight: {
             tournamentId: 't1',
             unseenMatches: 3,
+            teamCount: null,
             rank: 2,
             matchesPlayed: 9,
             losses: 4,

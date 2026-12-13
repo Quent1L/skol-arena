@@ -2412,6 +2412,7 @@
     },
     "standing": {
       "outOf": "sur {count}",
+      "outOfTeams": "sur {count} équipe | sur {count} équipes",
       "notRanked": "Pas encore classé",
       "final": "Classement final",
       "played": "{count} match joué | {count} matchs joués"

@@ -2412,6 +2412,7 @@
     },
     "standing": {
       "outOf": "of {count}",
+      "outOfTeams": "of {count} team | of {count} teams",
       "notRanked": "Not ranked yet",
       "final": "Final standing",
       "played": "{count} match played | {count} matches played"

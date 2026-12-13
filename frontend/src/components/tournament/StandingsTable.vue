@@ -32,7 +32,7 @@
       </div>
     </div>
 
-    <!-- Without match validation there is only the official view: no switcher. -->
+    <!-- Without match validation, or once it is over, there is only the official view: no switcher. -->
     <!-- `w-full`: in this flex column an auto margin would shrink the list to its content. -->
     <div v-else class="leaderboard w-full mx-auto" :class="{ 'p-2': isMobile }">
       <StandingsList v-bind="listPropsFor('official')" @show-info="infoVisible = true" />
@@ -128,7 +128,7 @@
             </ol>
           </section>
 
-          <section>
+          <section v-if="showProvisionalToggle">
             <h3 class="font-semibold text-white mb-2">
               {{ t('standingsTable.officialVsProvisional') }}
             </h3>
@@ -177,7 +177,7 @@ interface Props {
   scoreEnabled?: boolean
   teamMode?: 'static' | 'flex'
   tournamentConfig?: StandingsTournamentConfig
-  /** False when matches need no validation: every result is official at once. */
+  /** False when matches need no validation, or once the championship is over. */
   showProvisionalToggle?: boolean
   currentUserId?: string
   /** Bumped when the standings changed server-side: the views already shown refetch. */

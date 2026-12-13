@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from "bun:test";
 import { createTestDatabase } from "../../../config/test-database";
 import type { PgliteDatabase } from "drizzle-orm/pglite";
+import { eq } from "drizzle-orm";
 import * as schema from "../../../db/schema";
 
 // Initialize the test database BEFORE any imports that use `db`.
@@ -8,6 +9,7 @@ const testDb: PgliteDatabase<typeof schema> = await createTestDatabase();
 
 import { ParticipantRepository } from "../../../repository/participant.repository";
 import { MmrAnimationEventRepository } from "../../../repository/mmr-animation-event.repository";
+import { tournamentHighlightsService } from "../../tournament-highlights.service";
 import { makeSeeder } from "../helpers/db-seed";
 
 const participants = new ParticipantRepository();
@@ -64,6 +66,35 @@ describe("tournament highlights queries (integration)", () => {
   it("lists only the running tournaments the player is still in", async () => {
     const rows = await participants.findLiveParticipations(ann);
     expect(rows.map((r) => r.id).sort()).toEqual([live, season].sort());
+  });
+
+  it("gives the place of the player's team when teams are fixed", async () => {
+    const admin = await seed.createUser("Admin");
+    const [cid, dan, eve] = await Promise.all(["Cid", "Dan", "Eve"].map((n) => seed.createUser(n)));
+    const cup = await seed.createTournament(admin, { teamMode: "static" });
+    for (const id of [cid!, dan!, eve!]) await join(cup, id);
+    const createTeam = async (name: string, userId: string) => {
+      const [team] = await testDb
+        .insert(schema.teams)
+        .values({ tournamentId: cup, name, createdBy: admin })
+        .returning();
+      await testDb.insert(schema.teamMembers).values({ teamId: team!.id, userId });
+      const [entry] = await testDb
+        .insert(schema.tournamentEntries)
+        .values({ tournamentId: cup, entryType: "TEAM", teamId: team!.id })
+        .returning();
+      return entry!.id;
+    };
+    const [red, blue] = [await createTeam("Red", cid!), await createTeam("Blue", dan!)];
+    const match = await seed.createMatch({ tournamentId: cup, entryA: red, entryB: blue, scoreA: 1, scoreB: 5 });
+    await testDb.update(schema.matches).set({ winnerSide: "B" }).where(eq(schema.matches.id, match));
+
+    const [first] = await tournamentHighlightsService.getForPlayer(dan!);
+    expect(first).toMatchObject({ tournamentId: cup, rank: 1, teamCount: 2, matchesPlayed: 1, losses: 0 });
+    const [second] = await tournamentHighlightsService.getForPlayer(cid!);
+    expect(second).toMatchObject({ rank: 2, teamCount: 2, losses: 1 });
+    // Registered, but in no team yet: no place to show.
+    expect((await tournamentHighlightsService.getForPlayer(eve!))[0]).toMatchObject({ rank: null, matchesPlayed: 0 });
   });
 
   it("counts per season the matches whose rating change is still unseen", async () => {

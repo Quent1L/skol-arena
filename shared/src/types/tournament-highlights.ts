@@ -11,8 +11,10 @@ export const tournamentHighlightSchema = z
     tournamentId: z.string(),
     /** Matches whose rating change the player has not been shown yet (ranked only). */
     unseenMatches: z.number().int(),
-    /** Position among the active players, null while unranked or for team standings. */
+    /** Position among the active players, or of the player's team; null while unranked. */
     rank: z.number().int().nullable(),
+    /** Teams in the standings when teams are ranked; null when players are. */
+    teamCount: z.number().int().nullable(),
     matchesPlayed: z.number().int(),
     losses: z.number().int(),
     /** Ranked only, once placed: the MMR the tier is read from, against the season's ladder. */
