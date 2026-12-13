@@ -19,6 +19,9 @@ seeded PRNG, and a frozen "today". Re-running it on an empty database reproduces
 the same standings and the same ladder, so a re-capture only shows real UI
 changes rather than churn.
 
+The app itself reads the real clock, and shows a competition as over once its end
+date has passed. Before a capture, move `NOW` in the seed to the day you run it.
+
 ## Avatars
 
 Seven of the twelve players have a picture, the others keep their initials, so
@@ -57,6 +60,10 @@ and back in `docs/`:
 bun run shots:capture      # writes src/assets/screenshots/
 ```
 
+To keep a dev stack running meanwhile, build the frontend, start the backend on
+another port with `FRONTEND_BUILD_PATH` pointing at the build, and capture with
+`SHOTS_APP_URL=http://localhost:<port>`.
+
 `shots:reset` is the one to reach for. `shots:seed` on its own is idempotent and
 does nothing on a database that already holds the showcase data, which is what you
 want on a first run and never what you want on a second one.
@@ -68,13 +75,12 @@ Tear down with `bun run shots:db:down`.
 The data is: the seed draws from a fixed PRNG and a frozen "today", so the
 standings, the MMR values and the tier boundaries come out identical every time.
 
-The pixels are not, quite. Three things move between runs:
+The pixels are not, quite. Two things move between runs:
 
 - the app picks its home-screen greeting at random ("Hi Theo!", "Back again,
   Theo!")
-- the bracket is drawn with `seedingType: "random"`, so the matchups change
-- matches still awaiting confirmation are stamped from the real clock, so their
-  dates and deadlines follow the day you capture
+- challenges, the doubles league, the kart season and the matches still awaiting
+  confirmation are stamped from the real clock, so they follow the day you capture
 
 Add the count-up animations on the MMR figures and two runs a minute apart can
 differ by a few pixels. So re-capture when the UI changed, not to "refresh" the
@@ -99,3 +105,5 @@ zoom view behind it.
 | `match`          | `/matches/<id>` (awaiting confirmation)        |
 | `season-profile` | `/tournaments/<season>/stats?statsSub=profile` |
 | `season-stats`   | `/tournaments/<season>/stats?statsSub=global`  |
+| `votes`          | `/tournaments/<doubles>/stats?statsSub=global` |
+| `match-votes`    | `/matches/<id>` (doubles, votes open)          |
