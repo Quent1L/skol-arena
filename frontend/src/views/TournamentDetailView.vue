@@ -262,7 +262,11 @@ const router = useRouter()
 // Overlays teleport to <body>: mounted while the view is hidden, they would cover the
 // match page. They wait for the return instead.
 const isActive = ref(true)
-onActivated(() => (isActive.value = true))
+onActivated(() => {
+  isActive.value = true
+  // Another tournament opened in between took over the shared store.
+  if (store.tournamentId !== tournamentId.value) void store.initialize(tournamentId.value)
+})
 onDeactivated(() => (isActive.value = false))
 const { t } = useI18n()
 const toast = useAppToast()
@@ -577,7 +581,8 @@ onMounted(async () => {
 onUnmounted(() => {
   document.removeEventListener('visibilitychange', onVisibilityChange)
   sendWsMessage({ event: 'unsubscribe_tournament', tournamentId: tournamentId.value })
-  store.$dispose()
+  // No store.$dispose(): this page can leave the KeepAlive cache while the next
+  // tournament's page is already running on the same store.
   offWsHandlers.forEach((off) => off())
 })
 </script>

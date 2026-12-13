@@ -256,10 +256,9 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
 
   // Actions
 
-  // This store is a singleton but is instantiated by several components outside
-  // TournamentDetailView (match detail, match stepper), so $dispose() on unmount is not a
-  // reliable reset. Clear every tournament-scoped cache here, otherwise the `ensure*`
-  // guards below short-circuit and render the previous tournament's data.
+  // One store serves every tournament page and the components outside them, and it is never
+  // disposed. Clear every tournament-scoped cache here, otherwise the `ensure*` guards
+  // below short-circuit and render the previous tournament's data.
   function resetTournamentScopedState() {
     weeklyMmrLeaders.value = null
     weeklyMmrWeekStart.value = null
@@ -277,12 +276,11 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
     bracketDialog.value = null
   }
 
-  // Pinia keeps `pinia.state.value[$id]` when a store is disposed, so a remount rehydrates
-  // the previous caches and every `ensure*` guard below short-circuits on them. Coming back
-  // from match entry — a sibling route, so the view really unmounts — that means rendering
-  // pre-match MMR, weekly gain and stats. The WS refresh doesn't cover it either: the view
-  // was unmounted when `leaderboard_updated` fired. initialize() already refetches the
-  // tournament, the participants and the leaderboard, so revalidate the rest here.
+  // The caches outlive the page, so every `ensure*` guard below short-circuits on them when
+  // the same tournament is opened again, showing pre-match MMR, weekly gain and stats.
+  // The WS refresh doesn't cover it: the page was gone when `leaderboard_updated` fired.
+  // initialize() already refetches the tournament, the participants and the leaderboard, so
+  // revalidate the rest here.
   async function revalidateWarmCaches() {
     const promises: Promise<unknown>[] = []
     // Every mode loads the player's stats with the profile; a ranked one adds the MMR.
