@@ -24,6 +24,18 @@ vi.mock('@/composables/notification/notification.socket', () => ({
   },
 }))
 
+let onIntersect: ((entries: { isIntersecting: boolean }[]) => void) | undefined
+vi.mock('@vueuse/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@vueuse/core')>()),
+  useIntersectionObserver: (_target: unknown, callback: typeof onIntersect) => {
+    onIntersect = callback
+  },
+}))
+async function reachListEnd() {
+  onIntersect?.([{ isIntersecting: true }])
+  await flushPromises()
+}
+
 const list = vi.fn()
 const accept = vi.fn()
 vi.mock('@/composables/challenge/challenge.api', () => ({
@@ -129,16 +141,45 @@ describe('ChallengeList', () => {
     expect(list).toHaveBeenCalledTimes(3)
   })
 
-  it('pages the finished challenges', async () => {
-    serve({ finished: [finished('f1')] }, true)
+  const finishedPage = (from: number, count: number) =>
+    Array.from({ length: count }, (_, i) => finished(`f${from + i}`))
+
+  it('loads the next finished challenges when the end of the list comes into view', async () => {
+    serve({ finished: finishedPage(0, 20) }, true)
     const wrapper = await mountList()
-    serve({ finished: [finished('f2')] })
-    const more = wrapper.findAll('button').find((b) => b.text() === 'challengeList.loadMore')!
-    await more.trigger('click')
+    serve({ finished: finishedPage(20, 1) })
+    await reachListEnd()
+    expect(list).toHaveBeenLastCalledWith('t1', { section: 'finished', limit: 20, offset: 20 })
+    expect(cardCount(wrapper, 'finished')).toBe(21)
+    expect(wrapper.find('[data-test="challenges-list-end"]').exists()).toBe(false)
+  })
+
+  it('keeps every page shown when a live update reloads the list', async () => {
+    const all = finishedPage(0, 70)
+    list.mockImplementation(async (_t: string, q: ChallengeListQuery) => {
+      if (q.section !== 'finished') return { data: [], hasMore: false }
+      const end = q.offset + q.limit
+      return { data: all.slice(q.offset, end), hasMore: all.length > end }
+    })
+    const wrapper = await mountList()
+    for (let i = 0; i < 3; i++) await reachListEnd()
+    expect(cardCount(wrapper, 'finished')).toBe(70)
+    wsHandler?.({ tournamentId: 't1' })
     await flushPromises()
-    expect(list).toHaveBeenLastCalledWith('t1', { section: 'finished', limit: 20, offset: 1 })
-    expect(cardCount(wrapper, 'finished')).toBe(2)
-    expect(wrapper.text()).not.toContain('challengeList.loadMore')
+    expect(cardCount(wrapper, 'finished')).toBe(70)
+  })
+
+  it('offers to retry when the next page fails, without retrying on its own', async () => {
+    serve({ finished: finishedPage(0, 20) }, true)
+    const wrapper = await mountList()
+    list.mockRejectedValue(new Error('offline'))
+    await reachListEnd()
+    expect(wrapper.find('[data-test="challenges-list-end"]').exists()).toBe(false)
+    serve({ finished: finishedPage(20, 1) })
+    const retry = wrapper.findAll('button').find((b) => b.text() === 'challengeList.loadMore')!
+    await retry.trigger('click')
+    await flushPromises()
+    expect(cardCount(wrapper, 'finished')).toBe(21)
   })
 
   it('reloads on a live update of its own tournament only', async () => {

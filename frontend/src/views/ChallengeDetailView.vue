@@ -113,7 +113,12 @@
             :data-test="`participant-${p.id}`"
           >
             <span class="min-w-0 truncate">
-              {{ p.displayName }}
+              <RouterLink
+                :to="{ path: `/players/${p.id}`, query: { tournamentId } }"
+                class="transition-colors hover:text-primary"
+              >
+                {{ p.displayName }}
+              </RouterLink>
               <span v-if="p.id === challenge.challengerId" class="text-muted">
                 · {{ t('challengeDetailView.challenger') }}
               </span>
@@ -199,7 +204,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { useDocumentVisibility } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import {

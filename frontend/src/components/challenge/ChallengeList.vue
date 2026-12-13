@@ -125,16 +125,20 @@
         <ChallengeCard v-for="c in finished" :key="c.id" :challenge="c" />
       </div>
       <p v-else-if="!loading" class="text-sm text-muted">{{ t('challengeList.noFinished') }}</p>
+      <div v-if="loadingMore" class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+        <USkeleton v-for="i in 2" :key="i" class="h-32 w-full" />
+      </div>
       <UButton
-        v-if="hasMore"
+        v-else-if="loadMoreFailed"
         class="mt-3"
         block
         color="neutral"
         variant="ghost"
-        :loading="loadingMore"
         :label="t('challengeList.loadMore')"
-        @click="loadFinished(true)"
+        @click="loadMore"
       />
+      <!-- Recreated after each page, so it is observed again even when still in view. -->
+      <div v-else-if="hasMore" ref="listEnd" class="h-px" data-test="challenges-list-end" />
     </section>
   </div>
 </template>
@@ -142,6 +146,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useIntersectionObserver } from '@vueuse/core'
 import type { ChallengeSummary, ClientChallenge } from '@skol-arena/shared/types/index'
 import { challengeApi } from '@/composables/challenge/challenge.api'
 import { onChallengesUpdated, useChallengeActions } from '@/composables/challenge/challenge.service'
@@ -150,6 +155,8 @@ import { awaitsAnswerFrom, viewerSide } from '@/utils/challenge-display'
 import ChallengeCard from './ChallengeCard.vue'
 
 const PAGE = 20
+/** The most challenges the server returns at once. */
+const MAX_LIMIT = 50
 
 const props = defineProps<{
   tournamentId: string
@@ -200,26 +207,65 @@ const hasOwn = computed(() => mine.value.length + toAnswer.value.length > 0)
 const hasMore = ref(false)
 const loading = ref(true)
 const loadingMore = ref(false)
+const loadMoreFailed = ref(false)
+const listEnd = ref<HTMLElement | null>(null)
 
-async function loadFinished(more = false) {
-  loadingMore.value = more
-  const offset = more ? finished.value.length : 0
-  const page = await challengeApi.list(props.tournamentId, {
-    section: 'finished',
-    limit: PAGE,
-    offset,
-  })
-  finished.value = more ? [...finished.value, ...page.data] : page.data
-  hasMore.value = page.hasMore
-  loadingMore.value = false
+/** Reloads every page already shown, so a live update never folds the list back to the first one. */
+async function reloadFinished() {
+  const shown = finished.value.length
+  const limit = shown > PAGE ? MAX_LIMIT : PAGE
+  const pages = await Promise.all(
+    Array.from({ length: Math.max(1, Math.ceil(shown / limit)) }, (_, i) =>
+      challengeApi.list(props.tournamentId, {
+        section: 'finished',
+        limit,
+        offset: i * limit,
+      }),
+    ),
+  )
+  finished.value = pages.flatMap((page) => page.data)
+  hasMore.value = pages.at(-1)!.hasMore
+  loadMoreFailed.value = false
 }
+
+async function loadMore() {
+  if (loadingMore.value) return
+  loadingMore.value = true
+  loadMoreFailed.value = false
+  const shown = finished.value
+  try {
+    const page = await challengeApi.list(props.tournamentId, {
+      section: 'finished',
+      limit: PAGE,
+      offset: shown.length,
+    })
+    // Reloaded meanwhile: this page no longer follows what is on screen.
+    if (finished.value !== shown) return
+    finished.value = [...shown, ...page.data]
+    hasMore.value = page.hasMore
+  } catch {
+    loadMoreFailed.value = true
+  } finally {
+    loadingMore.value = false
+  }
+}
+
+// Watches the end of the list rather than the window: on mobile this list stays mounted
+// next to other tabs, whose scrolling must not load it.
+useIntersectionObserver(
+  listEnd,
+  (entries) => {
+    if (entries.some((entry) => entry.isIntersecting)) void loadMore()
+  },
+  { rootMargin: '200px 0px' },
+)
 
 async function load() {
   try {
     const [mine, open] = await Promise.all([
       challengeApi.list(props.tournamentId, { section: 'to_answer' }),
       challengeApi.list(props.tournamentId, { section: 'ongoing' }),
-      loadFinished(),
+      reloadFinished(),
     ])
     toAnswer.value = mine.data
     ongoing.value = open.data

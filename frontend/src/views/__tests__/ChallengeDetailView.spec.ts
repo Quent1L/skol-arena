@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { flushPromises } from '@vue/test-utils'
+import { flushPromises, RouterLinkStub } from '@vue/test-utils'
 import type { ChallengeDetail } from '@skol-arena/shared/types/index'
 import { mountWithUi } from '@/test-support/mount'
 import { makeChallenge, makeParticipant } from '@/test-support/challenge-factory'
@@ -99,6 +99,15 @@ describe('ChallengeDetailView', () => {
     await flushPromises()
     expect(markChallengeRead).toHaveBeenCalledExactlyOnceWith('c1')
     state.mockRestore()
+  })
+
+  it('links every player to their profile in the season, under the score and in the list', async () => {
+    const wrapper = await mountView(detail())
+    const targets = wrapper.findAllComponents(RouterLinkStub).map((link) => link.props('to'))
+    for (const id of ['ann', 'bob']) {
+      const profile = { path: `/players/${id}`, query: { tournamentId: 't1' } }
+      expect(targets.filter((to) => JSON.stringify(to) === JSON.stringify(profile))).toHaveLength(2)
+    }
   })
 
   it('lets an invited player accept or decline', async () => {

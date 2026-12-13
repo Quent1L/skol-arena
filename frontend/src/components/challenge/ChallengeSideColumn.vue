@@ -4,12 +4,14 @@
       <i class="fa fa-trophy shrink-0 text-xs text-warning" aria-hidden="true"></i>
     </div>
     <PlayerAvatarStack :players="players" size="md" />
-    <span
+    <RouterLink
       v-for="player in players"
       :key="player.id"
-      class="font-label max-w-full min-w-0 truncate text-center font-semibold tracking-tight text-highlighted"
-      >{{ player.displayName }}</span
+      :to="{ path: `/players/${player.id}`, query: { tournamentId: challenge.tournamentId } }"
+      class="font-label max-w-full min-w-0 truncate text-center font-semibold tracking-tight text-highlighted transition-colors hover:text-primary"
     >
+      {{ player.displayName }}
+    </RouterLink>
     <span class="font-headline text-xs font-medium tabular-nums" data-test="challenge-side-stakes">
       <template v-if="applied !== null">
         <span :class="applied >= 0 ? 'text-match-win' : 'text-match-loss'">{{
@@ -27,6 +29,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 import type { ChallengeSide, ClientChallenge } from '@skol-arena/shared/types/index'
 import PlayerAvatarStack from '@/components/PlayerAvatarStack.vue'
 import { appliedStake, formatSigned, playersOf, sideStakes } from '@/utils/challenge-display'
