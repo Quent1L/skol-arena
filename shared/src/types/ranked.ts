@@ -196,6 +196,8 @@ export type OpponentQualityStats = z.infer<typeof opponentQualityStatsSchema>;
 export const clientPlayerMmrSchema = playerMmrSchema
   .extend({
     player: z.object({ id: z.string(), displayName: z.string(), shortName: z.string() }).optional(),
+    /** Share of opposing sides beaten, in percent; only on the player's own profile. */
+    winRate: z.number().optional(),
     recentResults: z.array(z.object({ outcome: z.enum(["win", "loss", "draw"]) })).optional(),
     opponentQuality: opponentQualityStatsSchema.optional(),
     /** The player left the season: MMR kept, listed after the active players, no rank. */
@@ -245,6 +247,8 @@ export const playerCareerSeasonSchema = z
     wins: z.number().int(),
     losses: z.number().int(),
     draws: z.number().int(),
+    /** Sum over the matches of the share of opposing sides beaten; equals `wins` in duels. */
+    beaten: z.number(),
     placementMatches: z.number().int(),
     /** False while the player sits under the season's placement threshold. */
     placementsComplete: z.boolean(),

@@ -37,6 +37,7 @@ export type MatchResult = {
   ownPosition: number;
   ownRank: number | null;
   firstPlaces: number;
+  beatenShare: number | null;
   winnerSide: string | null;
   oppEntryId: string;
   oppScore: number | null;
@@ -50,31 +51,39 @@ type SideOutcome = {
   ownPosition: number;
   ownRank: number | null;
   firstPlaces: number;
+  beatenShare?: number | null;
   winnerSide: string | null;
 };
+
+/** A result and the share of opposing sides it beat, which is what the win rate averages. */
+type ScoredOutcome = RankOutcome & { beaten: number };
 
 /**
  * The player's record in the match: alone in first place is a win, sharing it a draw,
  * anything else a loss. A side without a stored rank falls back on the A/B letter.
  */
-function matchOutcome(r: SideOutcome): RankOutcome {
-  if (r.ownRank != null && r.firstPlaces > 0) return classifyRank(r.ownRank, r.firstPlaces);
+function matchOutcome(r: SideOutcome): ScoredOutcome {
+  if (r.ownRank != null && r.firstPlaces > 0) {
+    const outcome = classifyRank(r.ownRank, r.firstPlaces);
+    return { ...outcome, beaten: r.beatenShare ?? Number(outcome.isWin) };
+  }
   const isWin = (r.ownPosition === 1 && r.winnerSide === "A") || (r.ownPosition === 2 && r.winnerSide === "B");
   const isDraw = r.winnerSide === null;
-  return { isWin, isDraw, isLoss: !isWin && !isDraw };
+  return { isWin, isDraw, isLoss: !isWin && !isDraw, beaten: Number(isWin) };
 }
 
 /** The player's record against one opposing entry: whoever finished ahead won that duel. */
-function duelOutcome(r: MatchResult): RankOutcome {
+function duelOutcome(r: MatchResult): ScoredOutcome {
   if (r.ownRank == null || r.oppRank == null) return matchOutcome(r);
   const result = pairwiseResult(r.ownRank, r.oppRank);
-  return { isWin: result === 1, isDraw: result === 0.5, isLoss: result === 0 };
+  return { isWin: result === 1, isDraw: result === 0.5, isLoss: result === 0, beaten: Number(result === 1) };
 }
 
-type Tally = { wins: number; losses: number; draws: number };
+type Tally = { wins: number; losses: number; draws: number; beaten: number };
 
 /** Adds one result; a draw only counts where the competition allows draws, as before. */
-function tally(acc: Tally, outcome: RankOutcome, allowDraw: boolean | null): void {
+function tally(acc: Tally, outcome: ScoredOutcome, allowDraw: boolean | null): void {
+  acc.beaten += outcome.beaten;
   if (outcome.isWin) acc.wins++;
   else if (outcome.isLoss) acc.losses++;
   else if (allowDraw) acc.draws++;
@@ -89,6 +98,7 @@ type FormatAcc = {
   wins: number;
   losses: number;
   draws: number;
+  beaten: number;
 };
 
 /**
@@ -110,14 +120,16 @@ export function tallyFormats(matchResults: MatchResult[], entrySizes: Map<string
     const opponentSizes = opponentEntries.map((id) => entrySizes.get(id) ?? 0).sort((a, b) => b - a);
     if (teamSize === 0 || opponentSizes.includes(0)) continue;
     const key = [teamSize, ...opponentSizes].join("v");
-    if (!byFormat.has(key)) byFormat.set(key, { teamSize, opponentSizes, played: 0, wins: 0, losses: 0, draws: 0 });
+    if (!byFormat.has(key)) {
+      byFormat.set(key, { teamSize, opponentSizes, played: 0, wins: 0, losses: 0, draws: 0, beaten: 0 });
+    }
     const s = byFormat.get(key)!;
     s.played++;
     tally(s, matchOutcome(r), r.allowDraw);
   }
 
   return [...byFormat.values()]
-    .map(({ played, ...s }) => ({ ...s, matchesPlayed: played, winRate: winRatePercent(s.wins, played) }))
+    .map(({ played, beaten, ...s }) => ({ ...s, matchesPlayed: played, winRate: winRatePercent(beaten, played) }))
     .sort(
       (a, b) =>
         isUneven(a) - isUneven(b) ||
@@ -176,17 +188,19 @@ type RelationAcc = {
   wins: number;
   losses: number;
   draws: number;
+  beaten: number;
   count: number;
 };
 
 function accumulatePlayer(
   acc: Map<string, RelationAcc>,
   p: EntryPlayer,
-  outcome: RankOutcome,
+  outcome: ScoredOutcome,
   allowDraw: boolean | null,
 ) {
   if (!acc.has(p.playerId)) {
-    acc.set(p.playerId, { displayName: p.displayName, shortName: p.shortName, wins: 0, losses: 0, draws: 0, count: 0 });
+    const { displayName, shortName } = p;
+    acc.set(p.playerId, { displayName, shortName, wins: 0, losses: 0, draws: 0, beaten: 0, count: 0 });
   }
   const s = acc.get(p.playerId)!;
   s.count++;
@@ -202,7 +216,7 @@ function tallyRelations(
   matchResults: MatchResult[],
   entryToPlayers: Map<string, EntryPlayer[]>,
   pickEntryId: (r: MatchResult) => string,
-  outcomeOf: (r: MatchResult) => RankOutcome,
+  outcomeOf: (r: MatchResult) => ScoredOutcome,
   excludePlayerId?: string,
 ): Map<string, RelationAcc> {
   const acc = new Map<string, RelationAcc>();
@@ -446,7 +460,7 @@ export class PlayerStatsService {
     );
 
     const seenMatches = new Set<string>();
-    const record: Tally = { wins: 0, losses: 0, draws: 0 };
+    const record: Tally = { wins: 0, losses: 0, draws: 0, beaten: 0 };
 
     for (const r of matchResults) {
       if (seenMatches.has(r.matchId)) continue;
@@ -455,14 +469,14 @@ export class PlayerStatsService {
       tally(record, matchOutcome(r), r.allowDraw);
     }
 
-    const { wins, losses, draws } = record;
+    const { wins, losses, draws, beaten } = record;
     const matchesPlayed = seenMatches.size;
     return {
       matchesPlayed,
       wins,
       losses,
       draws,
-      winRate: winRatePercent(wins, matchesPlayed),
+      winRate: winRatePercent(beaten, matchesPlayed),
     };
   }
 
@@ -554,7 +568,7 @@ export class PlayerStatsService {
 
   private aggregateBaseStats(matchResults: MatchResult[]) {
     const seen = new Set<string>();
-    const record: Tally = { wins: 0, losses: 0, draws: 0 };
+    const record: Tally = { wins: 0, losses: 0, draws: 0, beaten: 0 };
     let totalScore = 0;
 
     for (const r of matchResults) {
@@ -563,7 +577,7 @@ export class PlayerStatsService {
       totalScore += r.ownScore ?? 0;
       tally(record, matchOutcome(r), r.allowDraw);
     }
-    const { wins, draws, losses } = record;
+    const { wins, draws, losses, beaten } = record;
 
     const totalMatches = seen.size;
     return {
@@ -571,7 +585,7 @@ export class PlayerStatsService {
       wins,
       draws,
       losses,
-      winRate: winRatePercent(wins, totalMatches),
+      winRate: winRatePercent(beaten, totalMatches),
       averageScore: totalMatches > 0 ? Math.round((totalScore / totalMatches) * 10) / 10 : 0,
     };
   }
@@ -593,13 +607,14 @@ export class PlayerStatsService {
 
   private async computeOutcomeTypeStats(matchResults: MatchResult[]): Promise<PlayerOutcomeTypeStat[]> {
     const seen = new Set<string>();
-    const byType = new Map<string, { played: number; wins: number; losses: number; draws: number }>();
+    const byType = new Map<string, Tally & { played: number }>();
 
     for (const r of matchResults) {
       if (seen.has(r.matchId)) continue;
       seen.add(r.matchId);
       if (!r.outcomeTypeId) continue;
-      if (!byType.has(r.outcomeTypeId)) byType.set(r.outcomeTypeId, { played: 0, wins: 0, losses: 0, draws: 0 });
+      if (!byType.has(r.outcomeTypeId))
+        byType.set(r.outcomeTypeId, { played: 0, wins: 0, losses: 0, draws: 0, beaten: 0 });
       const s = byType.get(r.outcomeTypeId)!;
       s.played++;
       tally(s, matchOutcome(r), r.allowDraw);
@@ -619,7 +634,7 @@ export class PlayerStatsService {
           losses: s.losses,
           draws: s.draws,
           matchesPlayed,
-          winRate: winRatePercent(s.wins, matchesPlayed),
+          winRate: winRatePercent(s.beaten, matchesPlayed),
         };
       })
       .sort((a, b) => b.matchesPlayed - a.matchesPlayed);
@@ -672,7 +687,7 @@ export class PlayerStatsService {
     const partnerStats = tallyRelations(matchResults, entryToPlayers, (r) => r.entryId, matchOutcome, playerId);
 
     const allPartners = Array.from(partnerStats.entries()).map(([id, s]): PlayerRelationStat => {
-      const winRate = winRatePercent(s.wins, s.count);
+      const winRate = winRatePercent(s.beaten, s.count);
       return {
         playerId: id,
         displayName: s.displayName,
@@ -685,7 +700,7 @@ export class PlayerStatsService {
       };
     });
     const frequent = [...allPartners].sort((a, b) => b.count - a.count).slice(0, TOP_RELATIONS);
-    const best = rankRelationsByWeightedRate(allPartners, (p) => p.wins / p.count);
+    const best = rankRelationsByWeightedRate(allPartners, (p) => partnerStats.get(p.playerId)!.beaten / p.count);
 
     return { frequent, best };
   }
@@ -752,6 +767,7 @@ export class PlayerStatsService {
         wins: 0,
         draws: 0,
         losses: 0,
+        beaten: 0,
       };
 
       const entryIds = entryIdsByTournament.get(entry.tournamentId) ?? [];

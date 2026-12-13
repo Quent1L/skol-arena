@@ -6,6 +6,8 @@ import * as schema from "../../../db/schema";
 // Initialize the test database BEFORE any imports that use `db`.
 const testDb: PgliteDatabase<typeof schema> = await createTestDatabase();
 
+import { playerMmrRepository } from "../../../repository/player-mmr.repository";
+import { playerStatsService } from "../../player-stats.service";
 import { mmrCalculationService } from "../../mmr-calculation.service";
 import {
   tournaments,
@@ -120,5 +122,19 @@ describe("Ranked MMR of a match of three sides (integration)", () => {
     await mmrCalculationService.recalculateSeasonMmrDeterministic(seasonId);
 
     expect(await mmrOf()).toEqual([BASE_MMR + 16, BASE_MMR, BASE_MMR - 16]);
+  });
+
+  it("rates everyone on the opponents beaten, the same on every screen", async () => {
+    for (const [index, percent] of [100, 50, 0].entries()) {
+      const playerId = players[index]!;
+      const beaten = await playerMmrRepository.getBeatenBySeason(playerId);
+      const { vsEqual } = await playerMmrRepository.getOpponentQualityStats(seasonId, playerId);
+      const { stats } = await playerStatsService.getPlayerStats(playerId, { tournamentId: seasonId }, adminId);
+
+      expect(beaten.get(seasonId)).toBe(percent / 100);
+      expect(vsEqual.winRate).toBe(percent);
+      expect(stats.winRate).toBe(percent);
+      expect(stats.formatStats[0]?.winRate).toBe(percent);
+    }
   });
 });

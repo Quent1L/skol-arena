@@ -5,6 +5,7 @@ import { rankedSeasonService, startOfWeekUtc } from "../services/ranked-season.s
 import { rankedSeasonRolloverService } from "../services/ranked-season-rollover.service";
 import { mmrAnimationEventService } from "../services/mmr-animation-event.service";
 import { rulesService } from "../services/rules.service";
+import { winRatePercent } from "../utils/win-rate";
 import { mmrCalculationService } from "../services/mmr-calculation.service";
 import { seasonRewindService } from "../services/season-rewind.service";
 import { playerMmrRepository } from "../repository/player-mmr.repository";
@@ -481,18 +482,19 @@ ranked.get(
   }),
   async (c) => {
     const { id, playerId } = c.req.param();
-    const [mmr, tiers, opponentQuality, chartHistory, config] = await Promise.all([
+    const [mmr, tiers, opponentQuality, chartHistory, config, beatenBySeason] = await Promise.all([
       playerMmrRepository.getBySeasonAndPlayer(id, playerId),
       rankedSeasonRepository.getRankTiers(id),
       playerMmrRepository.getOpponentQualityStats(id, playerId),
       playerMmrRepository.getMmrChartSeries(id, playerId),
       rankedSeasonRepository.getConfigByTournamentId(id),
+      playerMmrRepository.getBeatenBySeason(playerId),
     ]);
     if (!mmr) {
       throw new NotFoundError(ErrorCode.NOT_FOUND);
     }
     return c.json({
-      mmr,
+      mmr: { ...mmr, winRate: winRatePercent(beatenBySeason.get(id) ?? 0, mmr.matchesPlayed) },
       tiers,
       opponentQuality,
       chartHistory,

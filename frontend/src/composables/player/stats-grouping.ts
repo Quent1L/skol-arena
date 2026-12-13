@@ -54,7 +54,10 @@ export function groupTournamentHistory(
       wins,
       draws: sum(group.entries, (e) => e.draws),
       losses: sum(group.entries, (e) => e.losses),
-      winRate: totalMatches > 0 ? Math.round((wins / totalMatches) * 100) : 0,
+      winRate:
+        totalMatches > 0
+          ? Math.round((sum(group.entries, (e) => e.beaten) / totalMatches) * 100)
+          : 0,
     }
   })
 }

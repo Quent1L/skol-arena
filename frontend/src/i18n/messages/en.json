@@ -1511,7 +1511,7 @@
     "weeklyMmrMatches": "{count} match | {count} matches",
     "winrateByOpponentLevel": "Win rate by opponent level",
     "winrateByFormat": "Win rate by format",
-    "formatTooltip": "Read from your side: in 2v1, you are two against one opponent; 1v1v1 is a match of three sides.",
+    "formatTooltip": "Read from your side: in 2v1, you are two against one opponent; 1v1v1 is a match of three sides. The percentage is the share of opponents beaten: 2nd out of 4 is 67%.",
     "worstStreak": "Worst streak"
   },
   "playerPickerDialog": {
@@ -2284,7 +2284,7 @@
     "victoryQualityDesc": "Measures how matches are won or lost. A win earns points, a loss removes them, weighted by outcome type.",
     "victoryQualityLabel": "Victory quality",
     "win": "Win",
-    "winRateCriteria": "Win rate"
+    "winRateCriteria": "Win rate (share of opponents beaten)"
   },
   "statsFiltersBar": {
     "allOption": "All",
@@ -3456,6 +3456,7 @@
     "working": "Working"
   },
   "winRateTile": {
+    "placementsTooltip": "Share of opponents beaten, averaged per match: finishing 2nd out of 4 counts as 67%. In a duel, it is the share of wins.",
     "winRate": "Win rate",
     "winsShort": "W",
     "drawsShort": "D",

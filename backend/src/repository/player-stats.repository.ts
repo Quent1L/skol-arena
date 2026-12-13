@@ -96,6 +96,10 @@ export class PlayerStatsRepository {
           sql<number>`(SELECT COUNT(*) FROM match_sides fp WHERE fp.match_id = ${matchSides.matchId} AND fp.rank = 1)`.mapWith(
             Number,
           ),
+        // The share of opposing sides beaten; null when the match has no stored rank.
+        beatenShare: sql<
+          number | null
+        >`(SELECT AVG(CASE WHEN opp.rank > match_sides.rank THEN 1 ELSE 0 END)::float8 FROM match_sides opp WHERE opp.match_id = match_sides.match_id AND opp.position <> match_sides.position AND opp.rank IS NOT NULL AND match_sides.rank IS NOT NULL)`,
         oppEntryId: sql<string>`ms2.entry_id`,
         oppScore: sql<number>`ms2.score`,
         oppRank: sql<number | null>`ms2.rank`,

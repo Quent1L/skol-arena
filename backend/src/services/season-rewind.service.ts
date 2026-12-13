@@ -41,6 +41,7 @@ import {
   computePerformanceAwards,
 } from "./season-rewind.awards";
 import { retagIdentities } from "./season-rewind.identity";
+import { winRatePercent } from "../utils/win-rate";
 import { replaySeason, type FeatDraft, type PairTally, type PlayerAggregate } from "./season-rewind.replay";
 
 type Directory = Map<string, RewindPlayerRef>;
@@ -332,7 +333,7 @@ export class SeasonRewindService {
         wins: agg.wins,
         losses: agg.losses,
         draws: agg.draws,
-        winRate: agg.matchesPlayed > 0 ? Math.round((agg.wins / agg.matchesPlayed) * 100) : 0,
+        winRate: winRatePercent(agg.beaten, agg.matchesPlayed),
       },
       journey: {
         initialMmr: agg.initialMmr,
@@ -525,7 +526,7 @@ function toRelationStats(
       count: tally.matches,
       wins,
       losses,
-      winRate: tally.matches > 0 ? Math.round((wins / tally.matches) * 100) : 0,
+      winRate: winRatePercent(relation === "shared" ? tally.aBeaten : wins, tally.matches),
     });
   }
   return stats;

@@ -73,6 +73,7 @@ export function makeCareerSeason(over: Partial<PlayerCareerSeason> = {}): Player
     wins: 6,
     losses: 3,
     draws: 1,
+    beaten: over.wins ?? 6,
     placementMatches: 5,
     placementsComplete: true,
     tiers: [],

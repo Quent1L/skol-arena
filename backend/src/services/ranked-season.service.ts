@@ -147,6 +147,7 @@ export function buildPlayerCareer(
   tiers: ClientRankTier[],
   mmrRows: CareerPlayerMmrRef[],
   placementBySeason: Map<string, number>,
+  beatenBySeason: Map<string, number>,
 ): PlayerCareerSeason[] {
   const seasonById = new Map(seasons.map((season) => [season.id, season]));
   const mmrBySeason = new Map(mmrRows.map((row) => [row.seasonId, row]));
@@ -182,6 +183,7 @@ export function buildPlayerCareer(
         wins: record?.wins ?? 0,
         losses: record?.losses ?? 0,
         draws: record?.draws ?? 0,
+        beaten: beatenBySeason.get(stat.seasonId) ?? 0,
         placementMatches,
         placementsComplete: stat.matchesPlayed >= placementMatches,
         tiers: tiersBySeason.get(season.id) ?? [],
@@ -1062,10 +1064,11 @@ export class RankedSeasonService {
     if (stats.length === 0) return [];
     const seasonIds = seasons.map((season) => season.id);
 
-    const [tiers, configs, mmrRows] = await Promise.all([
+    const [tiers, configs, mmrRows, beatenBySeason] = await Promise.all([
       rankedSeasonRepository.getRankTiersForSeasons(seasonIds),
       rankedSeasonRepository.getConfigsByTournamentIds(seasonIds),
       playerMmrRepository.getByPlayerAcrossSeasons(playerId),
+      playerMmrRepository.getBeatenBySeason(playerId),
     ]);
 
     const placementBySeason = new Map(configs.map((config) => [config.tournamentId, config.placementMatches]));
@@ -1075,6 +1078,7 @@ export class RankedSeasonService {
       tiers as ClientRankTier[],
       mmrRows,
       placementBySeason,
+      beatenBySeason,
     );
     return career.sort((a, b) => new Date(b.endDate).getTime() - new Date(a.endDate).getTime());
   }

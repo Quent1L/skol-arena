@@ -3,6 +3,19 @@ import { db } from "../config/database";
 import { playerMmr, mmrHistory, matches, matchSides, appUsers } from "../db/schema";
 import { STRONGER_OPPONENT_MMR_GAP } from "@skol-arena/shared";
 import type { MmrHistoryOutcome, OpponentQualityStats, WeeklyMmrLeader } from "@skol-arena/shared";
+import { winRatePercent } from "../utils/win-rate";
+
+/**
+ * The share of opposing sides a `mmr_history` row's player beat, the SQL twin of
+ * `beatenShare`. A match without stored ranks falls back on the recorded outcome.
+ */
+const historyBeatenShare = sql<number>`COALESCE((
+  SELECT AVG(CASE WHEN opp.rank > own.rank THEN 1 ELSE 0 END)
+  FROM match_sides own
+  INNER JOIN tournament_entry_players tep ON tep.entry_id = own.entry_id AND tep.player_id = mmr_history.player_id
+  INNER JOIN match_sides opp ON opp.match_id = own.match_id AND opp.position <> own.position
+  WHERE own.match_id = mmr_history.match_id AND own.rank IS NOT NULL AND opp.rank IS NOT NULL
+), CASE WHEN mmr_history.outcome = 'win' THEN 1 ELSE 0 END)::float8`;
 
 export interface UpsertPlayerMmrData {
   seasonId: string;
@@ -598,8 +611,18 @@ export class PlayerMmrRepository {
     });
   }
 
+  /** Per season, the sum over the player's matches of the share of opposing sides beaten. */
+  async getBeatenBySeason(playerId: string): Promise<Map<string, number>> {
+    const rows = await db
+      .select({ seasonId: mmrHistory.seasonId, beaten: sql<number>`SUM(${historyBeatenShare})`.mapWith(Number) })
+      .from(mmrHistory)
+      .where(eq(mmrHistory.playerId, playerId))
+      .groupBy(mmrHistory.seasonId);
+    return new Map(rows.map((row) => [row.seasonId, row.beaten]));
+  }
+
   async getOpponentQualityStats(seasonId: string, playerId: string): Promise<OpponentQualityStats> {
-    const emptyBucket = () => ({ wins: 0, losses: 0, draws: 0, matchesPlayed: 0, winRate: 0 });
+    const emptyBucket = () => ({ beaten: 0, wins: 0, losses: 0, draws: 0, matchesPlayed: 0 });
     const result = { vsStronger: emptyBucket(), vsEqual: emptyBucket(), vsWeaker: emptyBucket() };
 
     const rows = await db
@@ -607,6 +630,7 @@ export class PlayerMmrRepository {
         mmrBefore: mmrHistory.mmrBefore,
         opponentAvgMmr: mmrHistory.opponentAvgMmr,
         outcome: mmrHistory.outcome,
+        beaten: historyBeatenShare,
       })
       .from(mmrHistory)
       .where(and(eq(mmrHistory.seasonId, seasonId), eq(mmrHistory.playerId, playerId)));
@@ -617,16 +641,21 @@ export class PlayerMmrRepository {
       if (diff > STRONGER_OPPONENT_MMR_GAP) bucket = result.vsStronger;
       else if (diff < -STRONGER_OPPONENT_MMR_GAP) bucket = result.vsWeaker;
       bucket.matchesPlayed++;
+      bucket.beaten += row.beaten;
       if (row.outcome === "win") bucket.wins++;
       else if (row.outcome === "loss") bucket.losses++;
       else bucket.draws++;
     }
 
-    for (const b of [result.vsStronger, result.vsEqual, result.vsWeaker]) {
-      b.winRate = b.matchesPlayed > 0 ? Math.round((b.wins / b.matchesPlayed) * 100) : 0;
-    }
-
-    return result;
+    const toBucket = ({ beaten, ...b }: ReturnType<typeof emptyBucket>) => ({
+      ...b,
+      winRate: winRatePercent(beaten, b.matchesPlayed),
+    });
+    return {
+      vsStronger: toBucket(result.vsStronger),
+      vsEqual: toBucket(result.vsEqual),
+      vsWeaker: toBucket(result.vsWeaker),
+    };
   }
 }
 

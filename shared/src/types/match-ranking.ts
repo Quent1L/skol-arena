@@ -101,6 +101,17 @@ export function pairwiseResult(myRank: number, opponentRank: number): 1 | 0.5 | 
   return 0;
 }
 
+/**
+ * Share of the opposing sides finishing strictly behind the side at `position`: 0.67 for a
+ * second place out of four. A duel yields 1 for a win and 0 otherwise, draws included.
+ */
+export function beatenShare(ranks: Map<number, number>, position: number): number {
+  const own = ranks.get(position);
+  if (own === undefined || ranks.size < 2) return 0;
+  const beaten = [...ranks.values()].filter((rank) => rank > own).length;
+  return beaten / (ranks.size - 1);
+}
+
 /** The two-side A/B winner letter of resolved ranks; null for a draw or for 3+ sides. */
 export function winnerSideFromRanks(ranks: Map<number, number>): "A" | "B" | null {
   if (ranks.size !== 2) return null;

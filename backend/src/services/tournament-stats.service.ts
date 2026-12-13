@@ -3,6 +3,7 @@ import { tournamentRulesetService } from "./tournament-ruleset.service";
 import { NotFoundError, ErrorCode } from "../types/errors";
 import {
   resolveRulesetOutcome,
+  beatenShare,
   resolveStoredRanks,
   sideOutcome,
   type RankOutcome,
@@ -195,6 +196,7 @@ export function computeBestTeams(matchesData: MatchData[], allowDraw = true): Be
       wins: number;
       losses: number;
       draws: number;
+      beaten: number;
       playerCount: number;
     }
   >();
@@ -224,12 +226,14 @@ export function computeBestTeams(matchesData: MatchData[], allowDraw = true): Be
           wins: 0,
           losses: 0,
           draws: 0,
+          beaten: 0,
           playerCount: side.entry.players.length,
         });
       }
       const stats = entryStats.get(entryId)!;
 
       stats.played++;
+      stats.beaten += beatenShare(resolveStoredRanks(match.sides, match.winnerSide), side.position);
       const outcome = outcomeOf(side, match);
       if (outcome.isDraw) {
         if (allowDraw) stats.draws++;
@@ -253,12 +257,13 @@ export function computeBestTeams(matchesData: MatchData[], allowDraw = true): Be
         losses: s.losses,
         draws: s.draws,
         matchesPlayed,
-        winRate: winRatePercent(s.wins, matchesPlayed),
-        score: weightedScore(matchesPlayed > 0 ? s.wins / matchesPlayed : 0, matchesPlayed),
+        winRate: winRatePercent(s.beaten, matchesPlayed),
+        score: weightedScore(matchesPlayed > 0 ? s.beaten / matchesPlayed : 0, matchesPlayed),
       };
     });
 
-  const rate = (team: (typeof teams)[number]) => (team.matchesPlayed > 0 ? team.wins / team.matchesPlayed : 0);
+  const rate = (team: (typeof teams)[number]) =>
+    team.matchesPlayed > 0 ? entryStats.get(team.entryId)!.beaten / team.matchesPlayed : 0;
   const played = (team: (typeof teams)[number]) => team.matchesPlayed;
 
   // Same weighting as the player cards: a team that played once and won is not

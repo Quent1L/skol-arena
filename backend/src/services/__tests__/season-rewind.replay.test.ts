@@ -462,7 +462,7 @@ describe("replaySeason — pair tallies", () => {
     expect(result.rivalries).toHaveLength(4); // every cross-side pair
 
     const ab = result.duos.find((t) => t.aId === "a" && t.bId === "b")!;
-    expect(ab).toMatchObject({ matches: 1, aWins: 1, aLosses: 0 });
+    expect(ab).toMatchObject({ matches: 1, aWins: 1, aLosses: 0, aBeaten: 1 });
   });
 
   it("scores each duel of a three-side match on who finished ahead", () => {
@@ -489,6 +489,8 @@ describe("replaySeason — pair tallies", () => {
     );
 
     expect(result.rivalries).toHaveLength(3);
+    // Second of three beat one opponent out of two
+    expect(["a", "b", "c"].map((id) => result.aggregates.get(id)!.beaten)).toEqual([1, 0.5, 0]);
     const bc = result.rivalries.find((t) => t.aId === "b" && t.bId === "c")!;
     expect(bc).toMatchObject({ matches: 1, aWins: 1, aLosses: 0 });
     const ab = result.rivalries.find((t) => t.aId === "a" && t.bId === "b")!;

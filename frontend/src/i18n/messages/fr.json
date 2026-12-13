@@ -1511,7 +1511,7 @@
     "weeklyMmrMatches": "{count} match | {count} matchs",
     "winrateByOpponentLevel": "Win rate par niveau d'adversaire",
     "winrateByFormat": "Win rate par format",
-    "formatTooltip": "Lu de votre côté : en 2v1, vous êtes deux contre un adversaire ; 1v1v1 est un match à trois camps.",
+    "formatTooltip": "Lu de votre côté : en 2v1, vous êtes deux contre un adversaire ; 1v1v1 est un match à trois camps. Le pourcentage est la part des adversaires battus : 2e sur 4, c'est 67 %.",
     "worstStreak": "Pire série"
   },
   "playerPickerDialog": {
@@ -2284,7 +2284,7 @@
     "victoryQualityDesc": "Mesure la manière dont les matchs sont gagnés ou perdus. Une victoire rapporte des points, une défaite en retire, avec un poids selon le type de fin de partie",
     "victoryQualityLabel": "Qualité des résultats",
     "win": "Victoire",
-    "winRateCriteria": "Taux de victoire"
+    "winRateCriteria": "Taux de victoire (part des adversaires battus)"
   },
   "statsFiltersBar": {
     "allOption": "Tous",
@@ -3456,6 +3456,7 @@
     "working": "En cours"
   },
   "winRateTile": {
+    "placementsTooltip": "Part des adversaires battus, en moyenne par match : finir 2e sur 4 compte pour 67 %. En duel, c'est la part de victoires.",
     "winRate": "Winrate",
     "winsShort": "V",
     "drawsShort": "N",

@@ -23,6 +23,7 @@ function result(
     ownPosition: 1,
     ownRank: null,
     firstPlaces: 0,
+    beatenShare: null,
     winnerSide,
     oppEntryId,
     oppScore: 0,
@@ -111,5 +112,20 @@ describe("tallyFormats", () => {
 
   it("skips a match whose side has no known player", () => {
     expect(tallyFormats([result("m1", "solo", "ghost", "A")], SIZES)).toEqual([]);
+  });
+
+  it("rates a match of several sides on the opponents beaten, not on first places alone", () => {
+    const place = (matchId: string, ownRank: number, share: number) =>
+      ["opp1", "rival2", "rival3"].map((opp) => ({
+        ...result(matchId, "solo", opp, null),
+        ownRank,
+        firstPlaces: 1,
+        beatenShare: share,
+      }));
+    const sizes = new Map([...SIZES, ["rival2", 1], ["rival3", 1]]);
+
+    const [format] = tallyFormats([...place("m1", 1, 1), ...place("m2", 2, 2 / 3), ...place("m3", 4, 0)], sizes);
+
+    expect(format).toMatchObject({ matchesPlayed: 3, wins: 1, losses: 2, winRate: 56 });
   });
 });

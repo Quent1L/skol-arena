@@ -6,6 +6,7 @@ import * as schema from "../../../db/schema";
 // Initialize the test database BEFORE any imports that use `db`.
 const testDb: PgliteDatabase<typeof schema> = await createTestDatabase();
 
+import { standingsService } from "../../standings.service";
 import { matchService } from "../../match.service";
 import {
   tournaments,
@@ -114,6 +115,22 @@ describe("N-way matches", () => {
     const [row] = await testDb.select().from(matches).where(eq(matches.id, match!.id));
     expect(row.winnerSide).toBeNull();
     expect(match!.sides.map((s) => s.isWinner)).toEqual([false, true, false]);
+  });
+
+  it("rates the standings on the share of opponents beaten", async () => {
+    await matchService.createMatch(
+      {
+        tournamentId,
+        status: "reported",
+        sides: [side(1, { score: 4 }), side(2, { score: 9 }), side(3, { score: 1 })],
+      },
+      adminId,
+    );
+    await standingsService.invalidateCache(tournamentId);
+
+    const { standings } = await standingsService.getProvisionalStandings(tournamentId);
+    const rates = [1, 2, 3].map((p) => standings.find((row) => row.id === playersOf(p))!.winRate);
+    expect(rates).toEqual([0.5, 1, 0]);
   });
 
   it("keeps an explicit ranking over the scores", async () => {

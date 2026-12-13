@@ -221,7 +221,7 @@ function totalsFor(seasons: PlayerCareerSeason[]) {
     wins,
     draws: sum((s) => s.draws),
     losses: sum((s) => s.losses),
-    winRate: matches > 0 ? Math.round((wins / matches) * 100) : 0,
+    winRate: matches > 0 ? Math.round((sum((s) => s.beaten) / matches) * 100) : 0,
   }
 }
 

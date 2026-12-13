@@ -18,6 +18,7 @@ import {
   pairwiseResult,
   resolveRulesetOutcome,
   resolveScoringConfig,
+  beatenShare,
   resolveStoredRanks,
   sideOutcome,
 } from "@skol-arena/shared";
@@ -170,6 +171,7 @@ export class StandingsService {
 
       this.applyFlexPlayerStats(entry, pp.pointsAwarded, {
         outcome: sideOutcome(ranks, pos),
+        beaten: beatenShare(ranks, pos),
         scored: match.sides.find((s) => s.position === pos)?.score ?? 0,
         conceded: bestOpposingScore(match.sides, pos),
         scoreEnabled,
@@ -190,10 +192,11 @@ export class StandingsService {
   private applyFlexPlayerStats(
     entry: StandingsEntry,
     pointsAwarded: number,
-    ctx: { outcome: RankOutcome; scored: number; conceded: number; scoreEnabled: boolean },
+    ctx: { outcome: RankOutcome; beaten: number; scored: number; conceded: number; scoreEnabled: boolean },
   ): void {
     entry.matchesPlayed += 1;
     entry.points += pointsAwarded;
+    entry.winRate += ctx.beaten;
 
     if (ctx.outcome.isDraw) entry.draws += 1;
     else if (ctx.outcome.isWin) entry.wins += 1;
@@ -329,6 +332,7 @@ export class StandingsService {
     for (const side of sides) {
       this.updateStandingsForSide(standingsMap.get(side.entry!.teamId!)!, side, scoring, {
         outcome: sideOutcome(ranks, side.position),
+        beaten: beatenShare(ranks, side.position),
         conceded: bestOpposingScore(sides, side.position),
         scoreEnabled,
       });
@@ -398,7 +402,8 @@ export class StandingsService {
   private initRatioFields(standingsMap: Map<string, StandingsEntry>): void {
     for (const entry of standingsMap.values()) {
       entry.winLossRatio = entry.wins / Math.max(1, entry.losses);
-      entry.winRate = entry.wins / Math.max(1, entry.matchesPlayed);
+      // Pass 1 left the sum of the shares of opponents beaten here: average it.
+      entry.winRate /= Math.max(1, entry.matchesPlayed);
     }
   }
 
@@ -537,7 +542,7 @@ export class StandingsService {
     entry: StandingsEntry,
     side: { score: number | null; pointsAwarded: number | null },
     scoring: TournamentScoringConfig,
-    ctx: { outcome: RankOutcome; conceded: number; scoreEnabled: boolean },
+    ctx: { outcome: RankOutcome; beaten: number; conceded: number; scoreEnabled: boolean },
   ) {
     if (ctx.scoreEnabled) {
       entry.scored += side.score ?? 0;
@@ -560,6 +565,7 @@ export class StandingsService {
     }
 
     entry.matchesPlayed += 1;
+    entry.winRate += ctx.beaten;
   }
 
   // ── Sort ─────────────────────────────────────────────────────────────

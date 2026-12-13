@@ -402,8 +402,9 @@ const mmrDelta = computed(() => {
   return props.mmr.currentMmr - props.initialMmr
 })
 
-// Same rate as every other stat screen: wins over every match played, draws included.
+// The profile call computes it over each match's ranks; wins over matches until it is in.
 const winrate = computed(() => {
+  if (props.mmr.winRate !== undefined) return props.mmr.winRate
   const total = props.mmr.matchesPlayed
   if (total === 0) return 0
   return Math.round((props.mmr.wins / total) * 100)

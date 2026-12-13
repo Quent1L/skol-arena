@@ -86,6 +86,8 @@ export const playerTournamentEntrySchema = z
     wins: z.number(),
     draws: z.number(),
     losses: z.number(),
+    /** Sum over the matches of the share of opposing sides beaten; equals `wins` in duels. */
+    beaten: z.number(),
     points: z.number().optional(),
     rank: z.number().optional(),
   })
