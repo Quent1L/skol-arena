@@ -1,5 +1,5 @@
 <template>
-  <div class="flex items-center" :class="tileCount > 1 ? '-space-x-2' : ''">
+  <div class="isolate flex items-center" :class="tileCount > 1 ? '-space-x-2' : ''">
     <PlayerAvatar
       v-for="(player, idx) in visiblePlayers"
       :key="player.id"
@@ -25,6 +25,7 @@
 </template>
 
 <script setup lang="ts">
+// `isolate` on the root: the tiles' z-index orders them among themselves, not above a sticky bar.
 import { computed } from 'vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import { avatarSizeClass, type AvatarSize } from '@/components/avatar-size'
