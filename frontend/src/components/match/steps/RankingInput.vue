@@ -31,8 +31,8 @@
           >{{ rankOf(position) }}</span
         >
         <div class="min-w-0 flex-1">
-          <!-- A lone player is the side: numbering it adds nothing. -->
-          <div v-if="playersOf(position).length > 1" class="text-xs font-semibold text-muted">
+          <!-- One player per side: numbering them adds nothing. -->
+          <div v-if="!isSolo" class="text-xs font-semibold text-muted">
             {{ t('rankingInput.side', { number: position }) }}
           </div>
           <div class="flex flex-wrap gap-x-3 gap-y-1">
@@ -136,6 +136,8 @@ function playersOf(position: number): { id: string; name: string }[] {
   const side = props.sides.find((s) => s.position === position)
   return (side?.playerIds ?? []).map((id) => ({ id, name: props.playerNames[id] ?? id }))
 }
+
+const isSolo = computed(() => props.sides.every((s) => s.playerIds?.length === 1))
 
 function applyRanks(ranks: RankMap) {
   order.value = orderFromRanks(positions.value, ranks)

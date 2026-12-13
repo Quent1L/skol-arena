@@ -85,10 +85,11 @@
             class="flex flex-col gap-2 min-h-14"
             :group="{ name: 'match-composition', pull: true, put: true }"
           >
+            <!-- Only colours may transition: an animated position lags behind the finger. -->
             <div
               v-for="player in column"
               :key="player.id"
-              class="flex items-center gap-2 rounded-md bg-surface-container-low px-3 py-2 cursor-grab select-none touch-none text-sm hover:bg-surface-container hover:transition-colors duration-150"
+              class="flex items-center gap-2 rounded-md bg-surface-container-low px-3 py-2 cursor-grab select-none touch-none text-sm hover:bg-surface-container transition-colors duration-150"
               @contextmenu.prevent
             >
               <i class="fas fa-grip-vertical text-muted text-xs" />

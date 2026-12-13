@@ -50,7 +50,7 @@
         >
           <button
             type="button"
-            class="flex min-h-11 cursor-pointer flex-col items-stretch gap-2 p-3 text-left"
+            class="flex min-h-11 flex-1 cursor-pointer flex-col items-stretch gap-2 p-3 text-left"
             :aria-pressed="winnerModel === side.position"
             :aria-label="t('resultStep.pickWinner', { side: sideLabel(side, idx) })"
             @click="pickWinner(side.position)"
@@ -73,8 +73,8 @@
                 />
               </span>
             </span>
-            <!-- A lone player without a team is already named in the label above. -->
-            <span v-if="teamOf(side) || sidePlayers(side).length > 1" class="flex flex-col gap-1">
+            <!-- One player per side: the labels above already name them. -->
+            <span v-if="!isSolo" class="flex flex-col gap-1">
               <span
                 v-for="player in sidePlayers(side)"
                 :key="player.id"
@@ -329,12 +329,16 @@ function sidePlayers(side: MatchSideInput): { id: string; name: string }[] {
   return (side.playerIds ?? []).map((id) => ({ id, name: props.playerNames[id] ?? id }))
 }
 
-/** A static team by its name, a lone player by theirs, a pick-up team by its number. */
+/** One player against one other, outside static teams: 2v1 still opposes teams. */
+const isSolo = computed(() =>
+  sidesModel.value.every((side) => !teamOf(side) && sidePlayers(side).length === 1),
+)
+
+/** A static team by its name, a player by theirs in a 1v1, a pick-up team by its number. */
 function sideLabel(side: MatchSideInput, idx: number): string {
   const team = teamOf(side)
   if (team) return team.name
-  const players = sidePlayers(side)
-  if (players.length === 1) return players[0]!.name
+  if (isSolo.value) return sidePlayers(side)[0]!.name
   return t('resultStep.team', { number: idx + 1 })
 }
 

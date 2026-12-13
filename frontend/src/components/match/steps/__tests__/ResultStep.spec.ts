@@ -267,10 +267,27 @@ describe('ResultStep — presentation helpers', () => {
     expect(vm.formatMmrMultiplier(1.2345)).toBe('x 1.23')
   })
 
-  it('labels a lone player by name and a pick-up team by its number', () => {
+  it('keeps the team labels in a 2v1, and makes the whole card pick the winner', async () => {
+    const { wrapper, updates } = mountStep({ scoreEnabled: false })
+    await flushPromises()
+    const cards = wrapper.findAll('button[aria-pressed]')
+    expect(cards.map((c) => c.text().includes('resultStep.team'))).toEqual([true, true])
+    // The lone player is still listed under their team.
+    expect(cards[1]!.text()).toContain('c')
+    // The shorter card stretches to the other one's height: its button must follow.
+    expect(cards[1]!.classes()).toContain('flex-1')
+    await cards[1]!.trigger('click')
+    expect(updates.winner?.at(-1)).toBe(2)
+  })
+
+  it('labels players by name in a 1v1 and pick-up teams by their number', () => {
     const { vm } = mountStep()
     expect(vm.sideLabel(sides[0]!, 0)).toBe('resultStep.team')
-    expect(vm.sideLabel({ position: 2, playerIds: ['a'] }, 1)).toBe('Ann')
+    const duel = [
+      { position: 1, playerIds: ['a'] },
+      { position: 2, playerIds: ['b'] },
+    ]
+    expect(mountStep({ sides: duel }).vm.sideLabel(duel[0]!, 0)).toBe('Ann')
   })
 
   it('names the players of a side, falling back to their id', () => {
