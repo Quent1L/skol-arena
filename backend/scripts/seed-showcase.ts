@@ -8,7 +8,7 @@
  * This is NOT the e2e seed (scripts/seed-e2e.ts, port 5435). That one is tuned
  * for assertions and stays deliberately small; this one exists to make the app
  * look like a competition that has actually been played: twelve players with
- * real-sounding names, four tournaments, a season's worth of matches, and MMR
+ * real-sounding names, six tournaments, a season's worth of matches, and MMR
  * computed by the real engine rather than hardcoded.
  *
  * Deterministic: every "random" draw comes from a seeded LCG, so re-running the
@@ -35,12 +35,14 @@ import { mmrCalculationService } from "../src/services/mmr-calculation.service";
 import { bracketService } from "../src/services/bracket.service";
 import { rankedSeasonService } from "../src/services/ranked-season.service";
 import { rankedSeasonRepository } from "../src/repository/ranked-season.repository";
+import { KART_OUTCOMES, KART_RACING } from "../src/demo/demo-dataset";
 import { readAvatar, type AvatarName } from "../src/demo/avatars";
 import { buildPairings as pairUp, createRandom, favouredWins as favoured } from "../src/demo/random";
 import {
   createAccount,
   createCompetition,
   createDiscipline,
+  insertChallenge,
   insertMatch as insertSeededMatch,
   outcomeOf,
   playBracketRound,
@@ -105,8 +107,11 @@ function id(key: string): string {
 // Dates
 // ---------------------------------------------------------------------------
 
-/** Frozen "today" so a re-seed months later still produces the same screenshots. */
-const NOW = new Date("2026-08-23T18:30:00.000Z");
+/**
+ * Frozen "today", so a re-seed produces the same standings. Move it to the day of the capture:
+ * the app reads the real clock, and shows a competition whose end date has passed as over.
+ */
+const NOW = new Date("2026-12-13T18:30:00.000Z");
 
 function daysAgo(n: number, hour = 20, minute = 15): Date {
   const d = new Date(NOW.getTime() - n * 86_400_000);
@@ -462,6 +467,7 @@ async function seedRankedSeason(discipline: DisciplineIds): Promise<string> {
     baseMmr: 1000,
     kFactor: 32,
     placementMatches: 5,
+    challengeEnabled: true,
   });
   // The default ladder: tiers named by key, so the shots follow the capture language.
   await rankedSeasonRepository.initDefaultTiers(seasonId, 1000);
@@ -522,6 +528,8 @@ async function seedRankedSeason(discipline: DisciplineIds): Promise<string> {
     await mmrCalculationService.processMatchFinalization(matchId);
   }
 
+  await seedChallenges(seasonId, discipline);
+
   // Tier thresholds are percentiles of the pool, not fixed bands: without this
   // the ladder keeps the placeholder minMmr values above and every player lands
   // in the bottom tier.
@@ -529,6 +537,121 @@ async function seedRankedSeason(discipline: DisciplineIds): Promise<string> {
 
   console.log(`Seeded ranked season (${matchIds.length} matches, MMR computed)`);
   return seasonId;
+}
+
+type ShowcaseChallenge = {
+  sides: [string, string];
+  /** Undefined leaves it waiting for an answer. */
+  acceptedDaysAgo?: number;
+  games: ("A" | "B")[];
+  message?: string;
+};
+
+/** One of each state: to answer and under way for Theo, under way and finished for others. */
+const CHALLENGES: ShowcaseChallenge[] = [
+  { sides: ["marta", "anais"], acceptedDaysAgo: 18, games: ["A", "B", "A"] },
+  { sides: ["theo", "ilyas"], acceptedDaysAgo: 8, games: ["A", "B"], message: "Best of three for the top spot?" },
+  { sides: ["lucas", "nina"], acceptedDaysAgo: 5, games: ["B"] },
+  { sides: ["camille", "theo"], games: [], message: "Rematch. Loser buys the coffees." },
+];
+
+function onEvening(date: Date): Date {
+  const evening = new Date(date);
+  evening.setUTCHours(19, 30, 0, 0);
+  return evening;
+}
+
+/** On the real clock: the app hides an invitation or a series whose deadline has passed. */
+async function seedChallenges(seasonId: string, discipline: DisciplineIds): Promise<void> {
+  for (const def of CHALLENGES) {
+    const [a, b] = def.sides.map(id) as [string, string];
+    const start = def.acceptedDaysAgo;
+    const challengeId = await insertChallenge({
+      tournamentId: seasonId,
+      sideA: [a],
+      sideB: [b],
+      format: "bo3",
+      stake: 40,
+      message: def.message,
+      acceptedAt: start === undefined ? undefined : hoursAgo(start * 24),
+      now: REAL_NOW,
+    });
+    for (const [index, winner] of def.games.entries()) {
+      const [scoreA, scoreB] = winner === "A" ? [10, 7] : [8, 10];
+      await insertSeededMatch({
+        tournamentId: seasonId,
+        sides: [
+          { playerIds: [a], score: scoreA },
+          { playerIds: [b], score: scoreB },
+        ],
+        outcomeTypeId: discipline.standard,
+        playedAt: onEvening(hoursAgo((start! - 1 - index * 2) * 24)),
+        reportedBy: a,
+        challengeId,
+      });
+    }
+  }
+  // Settles the finished series: stakes only move inside the chronological replay.
+  await mmrCalculationService.recalculateSeasonMmrDeterministic(seasonId);
+}
+
+// ---------------------------------------------------------------------------
+// Kart season (matches of three sides or more)
+// ---------------------------------------------------------------------------
+
+const KART_KEYS = ["theo", "camille", "ilyas", "marta", "lucas", "anais"];
+
+/** Three or four drivers a race, dated on the real clock; Theo drives in the newest one. */
+async function seedKartSeason(): Promise<void> {
+  const kart = await createDiscipline(KART_RACING);
+  const tournamentId = newId();
+  await createCompetition(
+    {
+      id: tournamentId,
+      name: "Kart Season",
+      description: "Three or four drivers per Grand Prix. Your rating moves with every rival you finish ahead of.",
+      mode: "ranked",
+      teamMode: "flex",
+      status: "ongoing",
+      minTeamSize: 1,
+      maxTeamSize: 1,
+      maxSidesPerMatch: 4,
+      scoreEnabled: true,
+      allowDraw: false,
+      minScore: 0,
+      maxScore: 60,
+      validationMode: "none",
+      validationTimerHours: 48,
+      startDate: dateStr(hoursAgo(24 * 30)),
+      endDate: dateStr(hoursAgo(-24 * 30)),
+      disciplineId: kart.id,
+      createdBy: id(ADMIN.key),
+      createdAt: hoursAgo(24 * 32),
+    },
+    KART_KEYS.map(id),
+  );
+  await db.insert(rankedSeasonConfigs).values({ tournamentId, baseMmr: 1000, kFactor: 32, placementMatches: 5 });
+  await rankedSeasonRepository.initDefaultTiers(tournamentId, 1000);
+
+  const races = 24;
+  for (let i = 0; i < races; i++) {
+    const newest = i === races - 1;
+    const drivers = newest
+      ? ["theo", "camille", "ilyas", "marta"].map(id)
+      : random.shuffle(KART_KEYS.map(id)).slice(0, randInt(3, 4));
+    const pace = new Map(drivers.map((d) => [d, (strengthOf.get(d) ?? 0.5) + rand() * 0.6]));
+    const order = [...drivers].sort((a, b) => pace.get(b)! - pace.get(a)!);
+    await insertSeededMatch({
+      tournamentId,
+      sides: drivers.map((d) => ({ playerIds: [d], score: 56 - order.indexOf(d) * 7 - randInt(0, 4) })),
+      outcomeTypeId: outcomeOf(kart, KART_OUTCOMES.standard).id,
+      playedAt: hoursAgo(newest ? 5 : 24 * 29 - i * 28),
+      reportedBy: drivers[0],
+    });
+  }
+  await mmrCalculationService.recalculateSeasonMmrDeterministic(tournamentId);
+  await rankedSeasonService.recalculateTierMinMmr(tournamentId, 1000);
+  console.log(`Seeded kart season (${races} races)`);
 }
 
 // ---------------------------------------------------------------------------
@@ -612,7 +735,7 @@ async function seedDoublesLeague(discipline: DisciplineIds): Promise<string> {
 // Bracket
 // ---------------------------------------------------------------------------
 
-async function seedBracket(discipline: DisciplineIds): Promise<string> {
+async function seedBracket(discipline: DisciplineIds, sourceTournamentId: string): Promise<string> {
   const tournamentId = newId();
   const playerKeys = [
     "theo",
@@ -622,7 +745,7 @@ async function seedBracket(discipline: DisciplineIds): Promise<string> {
     "marta",
     "nina",
     "lucas",
-    "elias",
+    "youssef",
   ];
   const playerIds = playerKeys.map(id);
 
@@ -657,7 +780,8 @@ async function seedBracket(discipline: DisciplineIds): Promise<string> {
   // exactly what the app would have produced.
   await bracketService.generateBracket(
     tournamentId,
-    { bracketType: "single_elimination", seedingType: "random", hasBronzeMatch: true },
+    // Seeded rather than drawn: a random draw would change the matchups at every capture.
+    { bracketType: "single_elimination", seedingType: "championship_based", sourceTournamentId, hasBronzeMatch: true },
     id(ADMIN.key),
   );
 
@@ -728,8 +852,8 @@ async function main() {
     "501, straight out. Report the number of legs won by each side.",
   );
 
-  const summerId = await seedChampionship({
-    name: "Summer League 2026",
+  const leagueId = await seedChampionship({
+    name: "Winter League 2026",
     description:
       "The main league. Play when you are both free, report the score, and the table updates itself.",
     discipline: tableFootball,
@@ -742,8 +866,8 @@ async function main() {
     viewerKey: "theo",
   });
 
-  await seedChampionship({
-    name: "Spring League 2026",
+  const autumnId = await seedChampionship({
+    name: "Autumn League 2026",
     description: "Closed season. Final standings decided the Friday Night Cup seeding.",
     discipline: darts,
     playerKeys: PLAYERS.slice(0, 8).map((p) => p.key),
@@ -754,11 +878,12 @@ async function main() {
   });
 
   await seedRankedSeason(tableFootball);
-  await seedBracket(tableFootball);
+  await seedBracket(darts, autumnId);
   await seedDoublesLeague(tableFootball);
   // Last, so its draws leave the ladder and bracket above exactly as they were.
-  await enableVotes(summerId, { fairPlayEnabled: true });
-  await seedVotes(summerId, { random, now: REAL_NOW, favourites: [id("camille")], hothead: id("jonas") });
+  await enableVotes(leagueId, { fairPlayEnabled: true });
+  await seedVotes(leagueId, { random, now: REAL_NOW, favourites: [id("camille")], hothead: id("jonas") });
+  await seedKartSeason();
 
   console.log("Showcase seed complete.");
   process.exit(0);

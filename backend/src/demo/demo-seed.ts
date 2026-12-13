@@ -31,10 +31,7 @@ import { rankedSeasonService } from "../services/ranked-season.service";
 import { rulesMatchHistoryService } from "../services/rules-match-history.service";
 import { playerMmrRepository } from "../repository/player-mmr.repository";
 import { rankedSeasonRepository } from "../repository/ranked-season.repository";
-import { challengeRepository } from "../repository/challenge.repository";
-import { challengeNotifier } from "../services/challenge-notifier";
-import { startOfWeekInZone } from "../utils/week";
-import { challengeTerms, type ChallengeFormat, type ChallengeSide } from "@skol-arena/shared/types/index";
+import type { ChallengeFormat, ChallengeSide } from "@skol-arena/shared/types/index";
 import { readAvatar } from "./avatars";
 import { buildPairings, createRandom, favouredWins, type Random } from "./random";
 import {
@@ -44,6 +41,7 @@ import {
   createTeam,
   enableVotes,
   seedVotes,
+  insertChallenge,
   insertMatch,
   outcomeOf,
   playBracketRound,
@@ -557,49 +555,19 @@ const DEMO_CHALLENGES: DemoChallenge[] = [
   },
 ];
 
-/** Frozen terms are priced on the ratings of the first replay. */
-async function insertChallenge(ctx: DemoContext, seasonId: string, def: DemoChallenge): Promise<string> {
-  const sides = { A: def.sideA.map((k) => idOf(ctx, k)), B: def.sideB.map((k) => idOf(ctx, k)) };
-  // shortcut: priced on end-of-season MMR, not the MMR on the day it was sent; fine for a demo.
-  const mmrs = await challengeRepository.getCurrentMmrs(db, seasonId, [...sides.A, ...sides.B]);
-  const mmrOf = (ids: string[]) => ids.map((id) => mmrs.get(id) ?? 1000);
-  const { stakeA, stakeB, winProbabilityA } = challengeTerms(mmrOf(sides.A), mmrOf(sides.B), def.format, def.stake);
-  const accepted = def.acceptedDaysAgo !== undefined ? daysAgo(ctx, def.acceptedDaysAgo, 12) : null;
-  const createdAt = accepted ? new Date(accepted.getTime() - 5 * 3_600_000) : hoursAgo(ctx, 6);
-  const respondBy = new Date(createdAt.getTime() + 48 * 3_600_000);
-  const row = {
-    tournamentId: seasonId,
-    challengerId: sides.A[0]!,
-    format: def.format,
-    stake: def.stake,
-    shieldMinGain: 5,
-    message: def.message ?? null,
-    createdAt,
-    respondBy,
-    stakeA,
-    stakeB,
-    winProbabilityA,
-    ...(accepted && {
-      status: "accepted" as const,
-      acceptedAt: accepted,
-      deadline: new Date(accepted.getTime() + 14 * 86_400_000),
-      quotaWeek: startOfWeekInZone(accepted),
-    }),
-  };
-  const response = (id: string) => (accepted || id === sides.A[0] ? ("accepted" as const) : ("pending" as const));
-  const participants = [
-    ...sides.A.map((playerId) => ({ playerId, side: "A" as const, response: response(playerId) })),
-    ...sides.B.map((playerId) => ({ playerId, side: "B" as const, response: response(playerId) })),
-  ];
-  const inserted = await db.transaction((tx) => challengeRepository.insert(tx, row, participants));
-  if (!accepted) await challengeNotifier.notify(inserted, sides.B, "RECEIVED");
-  return inserted.id;
-}
-
 async function seedChallenges(ctx: DemoContext, pool: SeededDiscipline, seasonId: string): Promise<number> {
   let played = 0;
   for (const def of DEMO_CHALLENGES) {
-    const challengeId = await insertChallenge(ctx, seasonId, def);
+    const challengeId = await insertChallenge({
+      tournamentId: seasonId,
+      sideA: def.sideA.map((k) => idOf(ctx, k)),
+      sideB: def.sideB.map((k) => idOf(ctx, k)),
+      format: def.format,
+      stake: def.stake,
+      message: def.message,
+      acceptedAt: def.acceptedDaysAgo === undefined ? undefined : daysAgo(ctx, def.acceptedDaysAgo, 12),
+      now: ctx.now,
+    });
     for (const [game, winnerSide] of def.games.entries()) {
       // Games every other evening from the day after acceptance, inside the 14-day window.
       const playedAt = eveningOf(ctx, def.acceptedDaysAgo! - 1 - game * 2);
