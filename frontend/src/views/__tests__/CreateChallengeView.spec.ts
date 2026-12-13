@@ -37,7 +37,12 @@ const stub = (name: string, props: string[]) =>
 const stubs = {
   ParticipantsStep: stub('ParticipantsStep', ['allPlayerIds', 'lockedIds', 'disabledReasons']),
   CompositionStep: stub('CompositionStep', ['sides', 'allPlayerIds']),
-  ChallengeTermsStep: stub('ChallengeTermsStep', ['opponentIds', 'partnerId', 'sendable']),
+  ChallengeTermsStep: stub('ChallengeTermsStep', [
+    'opponentIds',
+    'partnerId',
+    'challengerId',
+    'sendable',
+  ]),
 }
 
 async function mountView() {
@@ -114,5 +119,35 @@ describe('CreateChallengeView', () => {
     const terms = wrapper.findComponent({ name: 'ChallengeTermsStep' })
     expect(terms.props('opponentIds')).toEqual(['bob', 'cid'])
     expect(terms.props('partnerId')).toBe('dan')
+  })
+
+  it('for others: an admin names the challenger, then can swap them', async () => {
+    route.query = { forOthers: '1' }
+    const wrapper = await mountView()
+    const participants = () => wrapper.findComponent({ name: 'ParticipantsStep' })
+    expect(participants().exists()).toBe(false)
+    expect(button(wrapper, 'challenge-next').attributes('disabled')).toBeDefined()
+
+    const select = wrapper.findComponent({ name: 'SelectMenu' })
+    const blocked = (select.props('items') as { id: string; disabled?: boolean }[]).filter(
+      (p) => p.disabled,
+    )
+    expect(blocked.map((p) => p.id)).toEqual(['ann', 'cid'])
+    await select.vm.$emit('update:modelValue', 'bob')
+    await participants().vm.$emit('update:allPlayerIds', ['bob', 'cid'])
+    await select.vm.$emit('update:modelValue', 'dan')
+    expect(participants().props('allPlayerIds')).toEqual(['dan', 'cid'])
+    expect(participants().props('lockedIds')).toEqual(['dan'])
+
+    await button(wrapper, 'challenge-next').trigger('click')
+    const terms = wrapper.findComponent({ name: 'ChallengeTermsStep' })
+    expect(terms.props('challengerId')).toBe('dan')
+    await terms.vm.$emit('update:sendable', true)
+    await button(wrapper, 'challenge-send').trigger('click')
+    await flushPromises()
+    expect(api.create).toHaveBeenCalledWith(
+      't1',
+      expect.objectContaining({ challengerId: 'dan', opponentIds: ['cid'], partnerId: null }),
+    )
   })
 })

@@ -29,10 +29,12 @@ export const challengeApi = {
     tournamentId: string,
     opponentIds: string[],
     partnerId?: string | null,
+    challengerId?: string,
   ): Promise<ChallengeEligibility> {
     const params: Record<string, string> = {}
     if (opponentIds.length > 0) params.opponents = opponentIds.join(',')
     if (partnerId) params.partner = partnerId
+    if (challengerId) params.challenger = challengerId
     return (
       await http.get<ChallengeEligibility>(
         `${BASE_URL}/tournaments/${tournamentId}/challenges/eligibility`,

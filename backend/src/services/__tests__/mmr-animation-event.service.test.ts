@@ -85,6 +85,7 @@ mock.module("../websocket.service", () => ({ webSocketService: mockWs }));
 
 const mockNotificationService = {
   markMatchCreatedRead: mock((_userId: string, _matchIds: string[]) => Promise.resolve([] as string[])),
+  markDecidedChallengesRead: mock((_userId: string, _matchIds: string[]) => Promise.resolve([] as string[])),
 };
 mock.module("../notification.service", () => ({ notificationService: mockNotificationService }));
 
@@ -705,6 +706,7 @@ describe("persistCorrectionEvents", () => {
 describe("markViewed", () => {
   beforeEach(() => {
     clearMock(mockNotificationService.markMatchCreatedRead as any);
+    clearMock(mockNotificationService.markDecidedChallengesRead as any);
     clearMock(mockRuleFiringRepo.markSeen as any);
   });
 
@@ -720,6 +722,10 @@ describe("markViewed", () => {
 
     expect(mockAnimRepo.markViewed.mock.calls[0]).toEqual([["evt-1", "evt-2", "evt-foreign"], "player-1"]);
     expect(mockNotificationService.markMatchCreatedRead.mock.calls[0]).toEqual(["player-1", ["match-1", "match-2"]]);
+    expect(mockNotificationService.markDecidedChallengesRead.mock.calls[0]).toEqual([
+      "player-1",
+      ["match-1", "match-2"],
+    ]);
     // Only the events the viewer owns reach the rules-engine stats.
     expect(mockRuleFiringRepo.markSeen.mock.calls[0]).toEqual([["evt-1", "evt-2"], "recap"]);
   });

@@ -8,9 +8,11 @@ const testDb: PgliteDatabase<typeof schema> = await createTestDatabase();
 
 import { challengeService } from "../../challenge.service";
 import { matchService } from "../../match.service";
+import { notificationService } from "../../notification.service";
 import { notificationActionService } from "../../notification-action.service";
 import {
   appUsers,
+  challengeResults,
   challenges,
   matches,
   notifications,
@@ -186,6 +188,100 @@ describe("Challenge lifecycle (integration)", () => {
 
     const again = await send(ann, [bob]);
     expect((await challengeService.accept(again.id, bob)).status).toBe("active");
+  });
+
+  it("reads a challenge's notifications once it is opened, or once its deciding match is seen", async () => {
+    const unread = async (userId: string) =>
+      (await notificationService.getForUser(userId)).data.filter((n) => !n.isRead).map((n) => n.titleKey);
+    const sent = await send(ann, [bob]);
+    const other = await send(cid, [bob]);
+    expect(await notificationService.markChallengeRead(bob, sent.id)).toHaveLength(1);
+    // Cid's invitation is another challenge; Ann's, though read, still awaits its answer.
+    expect(await unread(bob)).toEqual(["notifications.CHALLENGE_RECEIVED_TITLE"]);
+    const { data } = await notificationService.getForUser(bob);
+    expect(data.every((n) => !n.actionResolved)).toBe(true);
+
+    await challengeService.accept(sent.id, bob);
+    await notificationService.markChallengeRead(bob, other.id);
+    expect(await unread(bob)).toEqual(["notifications.CHALLENGE_ACCEPTED_TITLE"]);
+
+    const played = { tournamentId: seasonId, status: "finalized" as const, playedAt: new Date() };
+    const [first, decider] = await testDb
+      .insert(matches)
+      .values([
+        { ...played, challengeId: sent.id },
+        { ...played, challengeId: sent.id },
+      ])
+      .returning();
+    await testDb
+      .update(challengeResults)
+      .set({ winnerSide: "A", deciderMatchId: decider.id })
+      .where(eq(challengeResults.challengeId, sent.id));
+    expect(await notificationService.markDecidedChallengesRead(bob, [first.id])).toEqual([]);
+    expect(await notificationService.markDecidedChallengesRead(bob, [first.id, decider.id])).toHaveLength(1);
+    expect(await unread(bob)).toEqual([]);
+    expect(await unread(ann)).toEqual(["notifications.CHALLENGE_ACCEPTED_TITLE"]);
+  });
+
+  describe("sent by an admin for other players", () => {
+    const sendFor = (actor: string, challengerId: string, opponentIds: string[], partnerId?: string) =>
+      challengeService.create(seasonId, actor, { challengerId, opponentIds, partnerId, format: "bo3", stake: 40 });
+    const pendingIds = (c: Awaited<ReturnType<typeof sendFor>>) =>
+      c.participants.filter((p) => p.response === "pending").map((p) => p.id);
+
+    it("asks everyone, the named challenger included, and uses the challenger's quota alone", async () => {
+      const sent = await sendFor(adminId, ann, [bob]);
+      expect([sent.status, sent.challengerId]).toEqual(["pending", ann]);
+      expect(pendingIds(sent).sort()).toEqual([ann, bob].sort());
+
+      const told = await testDb.select().from(notifications).where(eq(notifications.challengeId, sent.id));
+      expect(told.map((n) => n.userId).sort()).toEqual([ann, bob].sort());
+      for (const n of told) {
+        expect(n).toMatchObject({ titleKey: "notifications.CHALLENGE_PROPOSED_TITLE", requiresAction: true });
+        expect(n.translationParams).toMatchObject({ actorName: "Admin", challengerName: "Ann" });
+      }
+
+      expect((await challengeService.accept(sent.id, bob)).status).toBe("pending");
+      expect((await challengeService.accept(sent.id, ann)).status).toBe("active");
+      const used = async (id: string) => (await challengeService.getSummary(seasonId, id)).quota!.weeklyUsed;
+      expect([await used(ann), await used(bob), await used(adminId)]).toEqual([1, 0, 0]);
+      await expect(sendFor(adminId, ann, [cid])).rejects.toMatchObject({ code: "CHALLENGE_QUOTA_USED" });
+    });
+
+    it("counts an admin who plays in it as having accepted", async () => {
+      await testDb.update(appUsers).set({ role: "super_admin" }).where(eq(appUsers.id, dan));
+      try {
+        const sent = await sendFor(dan, ann, [cid, dan], bob);
+        expect(pendingIds(sent).sort()).toEqual([ann, bob, cid].sort());
+      } finally {
+        await testDb.update(appUsers).set({ role: "player" }).where(eq(appUsers.id, dan));
+      }
+    });
+
+    it("is refused to a player, when pricing it as when sending it", async () => {
+      const refused = { code: "CHALLENGE_NOT_ALLOWED" };
+      await expect(sendFor(cid, ann, [bob])).rejects.toMatchObject(refused);
+      await expect(challengeService.getEligibility(seasonId, cid, [bob], undefined, ann)).rejects.toMatchObject(
+        refused,
+      );
+      const { blockers } = await challengeService.getEligibility(seasonId, adminId, [bob], undefined, ann);
+      expect(blockers).toEqual([]);
+    });
+
+    it("can be declined by the named challenger, until they accept", async () => {
+      const sent = await sendFor(adminId, ann, [bob]);
+      expect((await challengeService.decline(sent.id, ann)).status).toBe("declined");
+
+      const again = await sendFor(adminId, ann, [bob]);
+      await challengeService.accept(again.id, ann);
+      await expect(challengeService.decline(again.id, ann)).rejects.toMatchObject({ code: "CHALLENGE_NOT_ALLOWED" });
+    });
+
+    it("can be cancelled while it waits for answers, which frees the challenger", async () => {
+      const sent = await sendFor(adminId, ann, [bob]);
+      expect((await challengeService.adminCancel(sent.id, adminId)).status).toBe("admin_cancelled");
+      expect((await send(ann, [bob])).status).toBe("pending");
+    });
   });
 
   it("lapses past the answer delay, on read and through the sweep", async () => {

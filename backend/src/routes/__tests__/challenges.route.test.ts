@@ -59,11 +59,14 @@ describe("challenge routes", () => {
   });
 
   it("splits the opponents of an eligibility check", async () => {
-    const res = await app.request(`/tournaments/${T}/challenges/eligibility?opponents=${C},${P}&partner=${P}`, {
-      headers: authed,
-    });
+    const res = await app.request(
+      `/tournaments/${T}/challenges/eligibility?opponents=${C},${P}&partner=${P}&challenger=${C}`,
+      {
+        headers: authed,
+      },
+    );
     expect(res.status).toBe(200);
-    expect(service.getEligibility).toHaveBeenCalledWith(T, "me", [C, P], P);
+    expect(service.getEligibility).toHaveBeenCalledWith(T, "me", [C, P], P, C);
   });
 
   it("sends a valid challenge and answers 201, and rejects an invalid one", async () => {

@@ -25,9 +25,16 @@
     </UFormField>
 
     <p v-if="selected" class="text-sm" data-test="challenge-preview">
-      {{ t('createChallengeView.ifYouWin') }}
+      {{
+        challengerName
+          ? t('createChallengeView.ifPlayerWins', { name: challengerName })
+          : t('createChallengeView.ifYouWin')
+      }}
       <span class="font-medium tabular-nums text-match-win">+{{ selected.stakeA }}</span>
-      · {{ t('createChallengeView.ifYouLose') }}
+      ·
+      {{
+        challengerName ? t('createChallengeView.ifPlayerLoses') : t('createChallengeView.ifYouLose')
+      }}
       <span class="font-medium tabular-nums text-match-loss">−{{ selected.stakeB }}</span>
       <span class="block text-xs text-muted">{{ t('createChallengeView.plusMatches') }}</span>
     </p>
@@ -65,6 +72,9 @@ const props = defineProps<{
   tournamentId: string
   opponentIds: string[]
   partnerId?: string
+  /** Set when an admin sends the challenge for someone else. */
+  challengerId?: string
+  challengerName?: string
 }>()
 
 const format = defineModel<ChallengeFormat>('format', { required: true })
@@ -95,13 +105,16 @@ async function refreshEligibility() {
     props.tournamentId,
     props.opponentIds,
     props.partnerId,
+    props.challengerId,
   )
   if (!formats.value.includes(format.value))
     format.value = formats.value.includes('bo3') ? 'bo3' : formats.value[0]
   if (!stakes.value.includes(stake.value)) stake.value = eligibility.value.defaultStake
 }
 
-watch(() => [props.opponentIds.join(','), props.partnerId], refreshEligibility, {
-  immediate: true,
-})
+watch(
+  () => [props.opponentIds.join(','), props.partnerId, props.challengerId],
+  refreshEligibility,
+  { immediate: true },
+)
 </script>

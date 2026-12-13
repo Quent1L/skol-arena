@@ -59,6 +59,22 @@
       </div>
     </div>
 
+    <!-- Outside the quota block: it is the named challenger's quota that counts, not the admin's. -->
+    <UButton
+      v-if="canManage"
+      icon="i-fa7-solid:user-plus"
+      color="neutral"
+      variant="outline"
+      :label="t('challengeList.createForOthers')"
+      :to="{
+        name: 'create-challenge',
+        params: { id: tournamentId },
+        query: { forOthers: '1' },
+      }"
+      class="justify-center sm:self-start"
+      data-test="challenge-create-for-others"
+    />
+
     <section v-if="toAnswer.length > 0" data-test="challenges-to-answer">
       <h3 class="mb-2 text-sm font-semibold text-highlighted">{{ t('challengeList.toAnswer') }}</h3>
       <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -139,6 +155,8 @@ const props = defineProps<{
   tournamentId: string
   /** The viewer can send challenges: offer one without going through a profile. */
   canCreate?: boolean
+  /** The viewer runs the tournament: offer to set up a challenge between other players. */
+  canManage?: boolean
   /** The viewer's counters, and what keeps them from sending a challenge now. */
   summary?: ChallengeSummary | null
 }>()

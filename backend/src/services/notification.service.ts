@@ -191,6 +191,23 @@ export const notificationService = {
     return ids;
   },
 
+  /**
+   * The player opened the challenge: its page says all its notifications did. An invitation
+   * still unanswered is read too, but stays undeletable and counted as waiting for an answer.
+   */
+  async markChallengeRead(userId: string, challengeId: string) {
+    const ids = await notificationRepository.markReadByChallenge(userId, challengeId);
+    notificationService.emitRead(userId, ids);
+    return ids;
+  },
+
+  /** The player saw, in an MMR reveal or recap, the matches that decided these challenges. */
+  async markDecidedChallengesRead(userId: string, matchIds: string[]) {
+    const ids = await notificationRepository.markReadByDecidedChallenges(userId, [...new Set(matchIds)]);
+    notificationService.emitRead(userId, ids);
+    return ids;
+  },
+
   /** The announcement's pop-up was dismissed: its copy in the feed is read too. */
   async markAnnouncementRead(userId: string, announcementId: string) {
     const ids = await notificationRepository.markReadByAnnouncement(announcementId, userId);

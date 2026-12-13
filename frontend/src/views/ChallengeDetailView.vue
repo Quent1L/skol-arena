@@ -198,8 +198,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { useDocumentVisibility } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import {
   WINS_TO_DECIDE,
@@ -211,6 +212,7 @@ import { challengeApi } from '@/composables/challenge/challenge.api'
 import { matchApi } from '@/composables/match/match.api'
 import MatchCard from '@/components/match/MatchCard.vue'
 import { onChallengesUpdated, useChallengeActions } from '@/composables/challenge/challenge.service'
+import { useNotificationService } from '@/composables/notification/notification.service'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useAuth } from '@/composables/useAuth'
 import { useViewport } from '@/composables/useViewport'
@@ -261,12 +263,16 @@ function pips(wins: number) {
 const me = computed(() => appUser.value?.id)
 const awaitsMe = computed(() => !!challenge.value && awaitsAnswerFrom(challenge.value, me.value))
 const canWithdraw = computed(
-  () => challenge.value?.status === 'pending' && challenge.value.challengerId === me.value,
+  () =>
+    challenge.value?.status === 'pending' &&
+    challenge.value.challengerId === me.value &&
+    !awaitsMe.value,
 )
 const canAdminCancel = computed(
   () =>
     !!challenge.value?.canManage &&
-    challenge.value.status === 'active' &&
+    ['pending', 'active'].includes(challenge.value.status) &&
+    !canWithdraw.value &&
     challenge.value.matches.every((m) => m.status === 'cancelled'),
 )
 
@@ -400,6 +406,14 @@ async function acceptFor(p: ChallengeParticipant) {
   const updated = await acceptOnBehalf(challenge.value!, p.id)
   if (updated) challenge.value = updated
 }
+
+// On screen, this page says all the challenge's notifications do, those that arrive live
+// included. In a background tab nothing was seen yet: they wait for the return.
+const { markChallengeRead } = useNotificationService()
+const visibility = useDocumentVisibility()
+watch([challenge, visibility], () => {
+  if (challenge.value && visibility.value === 'visible') void markChallengeRead(challenge.value.id)
+})
 
 onMounted(load)
 onChallengesUpdated(() => tournamentId.value, load)

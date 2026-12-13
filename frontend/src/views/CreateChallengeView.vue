@@ -54,23 +54,36 @@
       />
       <template v-else-if="me">
         <div v-show="step === 'players'">
+          <UFormField
+            v-if="forOthers"
+            class="pt-4"
+            :label="t('createChallengeView.challenger')"
+            :help="t('createChallengeView.challengerHelp')"
+          >
+            <USelectMenu
+              :model-value="challengerId"
+              :items="challengerOptions"
+              value-key="id"
+              label-key="displayName"
+              size="xl"
+              class="w-full"
+              :placeholder="t('createChallengeView.challengerPlaceholder')"
+              data-test="challenge-challenger"
+              @update:model-value="pickChallenger"
+            />
+          </UFormField>
           <ParticipantsStep
+            v-if="challengerId"
             v-model:all-player-ids="allPlayerIds"
             :tournament-id="tournamentId"
             :players="players"
-            :locked-ids="[me]"
+            :locked-ids="[challengerId]"
             :disabled-reasons="disabledReasons"
             :min-team-size="1"
             :max-team-size="allowDoubles ? 2 : 1"
             hide-navigation
           />
-          <p class="mt-4 text-sm text-muted">
-            {{
-              allowDoubles
-                ? t('createChallengeView.playersHint')
-                : t('createChallengeView.playersHint1v1')
-            }}
-          </p>
+          <p class="mt-4 text-sm text-muted">{{ playersHint }}</p>
           <UAlert
             v-if="uneven"
             class="mt-4"
@@ -101,6 +114,8 @@
           :tournament-id="tournamentId"
           :opponent-ids="opponentIds"
           :partner-id="partnerId"
+          :challenger-id="forOthers ? challengerId : undefined"
+          :challenger-name="forOthers && challengerId ? playerNames[challengerId] : undefined"
         />
       </template>
     </div>
@@ -176,6 +191,9 @@ const { run } = useChallengeActions()
 const tournamentId = route.params.id as string
 const presetOpponent = typeof route.query.opponentId === 'string' ? route.query.opponentId : null
 const me = computed(() => appUser.value?.id)
+/** An admin sets the challenge up between other players: they name the challenger. */
+const forOthers = route.query.forOthers === '1'
+const challengerId = ref(forOthers ? undefined : me.value)
 
 const loading = ref(true)
 const loadFailed = ref(false)
@@ -194,13 +212,23 @@ const { blockersById } = useChallengeAvailability(ref(tournamentId))
 const disabledReasons = computed(() =>
   Object.fromEntries(
     Object.entries(blockersById.value)
-      .filter(([id]) => id !== me.value)
+      .filter(([id]) => id !== challengerId.value)
       .map(([id, blockers]) => [id, t(`challengeBlocker.${blockers[0]}`)]),
   ),
 )
 const playerNames = computed(() =>
   Object.fromEntries(players.value.map((p) => [p.id, p.displayName])),
 )
+const challengerOptions = computed(() =>
+  players.value.map((p) => {
+    const blocker = blockersById.value[p.id]?.[0]
+    return blocker ? { ...p, description: t(`challengeBlocker.${blocker}`), disabled: true } : p
+  }),
+)
+const playersHint = computed(() => {
+  const key = forOthers ? 'othersHint' : 'playersHint'
+  return t(`createChallengeView.${key}${allowDoubles.value ? '' : '1v1'}`)
+})
 
 const isDoubles = computed(() => allPlayerIds.value.length === 4)
 const uneven = computed(
@@ -230,13 +258,17 @@ const steps = computed(() => [
 ])
 const stepIndex = computed(() => steps.value.findIndex((s) => s.value === step.value))
 
-/** My side is whichever holds me: the composition step may have moved anyone else. */
-const mySide = computed(() => {
-  if (!isDoubles.value) return [me.value!]
-  return sides.value.find((s) => s.playerIds?.includes(me.value!))?.playerIds ?? [me.value!]
+/** The challenger's side is whichever holds them: the composition step may have moved anyone else. */
+const challengerSide = computed(() => {
+  const id = challengerId.value
+  if (!id) return []
+  if (!isDoubles.value) return [id]
+  return sides.value.find((s) => s.playerIds?.includes(id))?.playerIds ?? [id]
 })
-const opponentIds = computed(() => allPlayerIds.value.filter((id) => !mySide.value.includes(id)))
-const partnerId = computed(() => mySide.value.find((id) => id !== me.value))
+const opponentIds = computed(() =>
+  allPlayerIds.value.filter((id) => !challengerSide.value.includes(id)),
+)
+const partnerId = computed(() => challengerSide.value.find((id) => id !== challengerId.value))
 
 const canAdvance = computed(() => {
   if (step.value === 'players')
@@ -247,6 +279,13 @@ const canAdvance = computed(() => {
 // A new roster is split again from scratch.
 watch(allPlayerIds, () => (sides.value = []))
 
+/** The new challenger takes the previous one's place; the other players stay picked. */
+function pickChallenger(id: string) {
+  const others = allPlayerIds.value.filter((p) => p !== id && p !== challengerId.value)
+  challengerId.value = id
+  allPlayerIds.value = [id, ...others]
+}
+
 async function load() {
   try {
     const [tournament, participants] = await Promise.all([
@@ -255,7 +294,7 @@ async function load() {
     ])
     allowDoubles.value = (tournament.maxTeamSize ?? 1) >= 2
     players.value = participants.map((p) => ({ id: p.userId, displayName: p.user.displayName }))
-    allPlayerIds.value = [me.value!, ...(presetOpponent ? [presetOpponent] : [])]
+    if (!forOthers) allPlayerIds.value = [me.value!, ...(presetOpponent ? [presetOpponent] : [])]
   } catch {
     loadFailed.value = true
   } finally {
@@ -268,6 +307,7 @@ async function send() {
   const created = await run(
     () =>
       challengeApi.create(tournamentId, {
+        challengerId: forOthers ? challengerId.value : undefined,
         opponentIds: opponentIds.value,
         partnerId: partnerId.value ?? null,
         format: format.value,

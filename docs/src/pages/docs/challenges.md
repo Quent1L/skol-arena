@@ -53,6 +53,17 @@ challenge uses their weekly one: accepting a challenge, as an opponent or as a p
 free. It is consumed when the challenge becomes active, not when it is sent, so a declined
 invitation costs nothing. Once it is used, the Challenges tab says when it comes back.
 
+### Setting up a challenge for other players
+
+A tournament admin can also send a challenge **between other players**, with **Set up a
+challenge for other players** in the Challenges tab. They name the **challenger**, then pick
+the opponent — or the partner and the two opponents — and the terms.
+
+- **Every** player has to accept, the named challenger included. An admin who plays in the
+  challenge has accepted by sending it.
+- The rules above apply unchanged. The weekly challenge used is the **named challenger's**,
+  once everyone has accepted: never the admin's, the partner's or the opponents'.
+
 ## Lifecycle
 
 ```
@@ -62,6 +73,8 @@ pending ──every player accepts──▶ active ──a side reaches the wins
    ├─ an invited player declines ─▶ declined
    ├─ the response delay runs out ─▶ lapsed
    └─ the challenger withdraws ────▶ withdrawn
+
+pending or active ──a tournament admin cancels──▶ cancelled
 ```
 
 - **Every** invited player must accept — both opponents in 2v2, and the challenger's partner
@@ -71,9 +84,9 @@ pending ──every player accepts──▶ active ──a side reaches the wins
   other invitations stay open, within the maximum in progress.
 - A tournament admin can **accept on behalf** of a player who agreed in person. The action
   is logged and the player is notified.
-- A tournament admin can **cancel an active challenge** as long as no match of the series
-  was entered — typically an acceptance made by mistake. The challenger gets
-  their weekly challenge back.
+- A tournament admin can **cancel a pending or active challenge** as long as no match of the
+  series was entered — typically one sent or accepted by mistake. It does not count as the
+  challenger's weekly challenge.
 - Invitations wait in the notification bell, where they can be answered directly. The
   Challenges tab of **Matches** lists those to answer first, then the player's own in
   progress, everyone else's, and the finished ones.

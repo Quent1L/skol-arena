@@ -132,6 +132,15 @@ describe('AwaitingResponseStrip', () => {
       )
     })
 
+    it('names the opponents to a challenger an admin picked', async () => {
+      service.listMatches.mockResolvedValue(page([]))
+      challenges.list.mockResolvedValue([{ ...challenge('c1'), challengerId: 't' }])
+      const wrapper = await mountStrip(['s1'])
+      expect(wrapper.find('[data-test="awaiting-challenge"]').text()).toContain(
+        'awaitingResponse.challengeAgainst',
+      )
+    })
+
     it('accepts once slid to the end, then reloads them', async () => {
       service.listMatches.mockResolvedValue(page([]))
       challenges.list.mockResolvedValueOnce([challenge('c1')]).mockResolvedValueOnce([])

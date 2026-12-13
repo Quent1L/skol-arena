@@ -117,6 +117,16 @@ export function useNotificationService() {
     }
   }
 
+  /** Opening a challenge reads its notifications. Never blocks the page. */
+  async function markChallengeRead(challengeId: string) {
+    try {
+      const { ids } = await notificationApi.markChallengeRead(challengeId)
+      markReadLocally(ids)
+    } catch {
+      // Best effort: the notifications simply stay unread.
+    }
+  }
+
   async function markActionCompleted(id: string) {
     const notif = notifications.value.find((n) => n.id === id)
     if (!notif || notif.actionCompleted) return
@@ -236,6 +246,7 @@ export function useNotificationService() {
     markRead,
     markReadLocally,
     markMatchRead,
+    markChallengeRead,
     markActionCompleted,
     open,
     deleteNotification,

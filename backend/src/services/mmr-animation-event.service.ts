@@ -558,13 +558,13 @@ export class MmrAnimationEventService {
   async markViewed(ids: string[], playerId: string, surface?: RuleFiringSurface) {
     const viewed = await mmrAnimationEventRepository.markViewed(ids, playerId);
     // Seeing the match's MMR outcome means the player knows they played it: the
-    // "added to a match" notification has nothing left to say.
-    await notificationService
-      .markMatchCreatedRead(
-        playerId,
-        viewed.map((e) => e.matchId),
-      )
-      .catch((err) => logger.error({ err }, "[Notification] auto-read after MMR reveal failed"));
+    // "added to a match" notification has nothing left to say. Nor do those of a challenge
+    // this match decided: its stake was part of that outcome.
+    const matchIds = viewed.map((e) => e.matchId);
+    await Promise.all([
+      notificationService.markMatchCreatedRead(playerId, matchIds),
+      notificationService.markDecidedChallengesRead(playerId, matchIds),
+    ]).catch((err) => logger.error({ err }, "[Notification] auto-read after MMR reveal failed"));
     if (!surface || viewed.length === 0) return;
     await ruleFiringRepository
       .markSeen(

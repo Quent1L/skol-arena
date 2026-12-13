@@ -234,6 +234,7 @@
   "awaitingResponse": {
     "title": "Waiting for you",
     "challengeFrom": "{names} challenges you | {names} challenge you",
+    "challengeAgainst": "Challenge against {names}",
     "expiresIn": "Expires in {left}",
     "slideToAcceptChallenge": "Slide to accept",
     "moreMatches": "+{n} more match to answer after these | +{n} more matches to answer after these"
@@ -450,7 +451,7 @@
     "confirm": {
       "cancel": {
         "title": "Cancel the challenge?",
-        "message": "No match was played: the challenge is cancelled and whoever sent it gets this week's challenge back."
+        "message": "No match was played: the challenge is cancelled and does not use the challenger's weekly challenge."
       },
       "acceptFor": {
         "title": "Accept on their behalf?",
@@ -481,6 +482,7 @@
     "noFinished": "No finished challenge yet.",
     "loadMore": "Show more",
     "create": "Start a challenge",
+    "createForOthers": "Set up a challenge for other players",
     "active": "Challenges in progress: {count}/{max}",
     "weeklyFree": "Your weekly challenge is available",
     "weeklyUsed": "Your weekly challenge is used",
@@ -651,6 +653,13 @@
     "stake": "Stake",
     "ifYouWin": "If you win:",
     "ifYouLose": "if you lose:",
+    "ifPlayerWins": "If {name} wins:",
+    "ifPlayerLoses": "in case of a loss:",
+    "challenger": "Challenger",
+    "challengerPlaceholder": "Pick who sends the challenge",
+    "challengerHelp": "It uses their weekly challenge, once everyone has accepted.",
+    "othersHint1v1": "Pick the challenger's opponent. Both players will have to accept.",
+    "othersHint": "Add 1 opponent for a 1v1, or 3 players for a 2v2. Every player will have to accept.",
     "plusMatches": "On top of the usual points of each match.",
     "message": "Message (optional)",
     "send": "Send the challenge",
@@ -1266,6 +1275,8 @@
     "FAIR_PLAY_ALERT_MESSAGE": "⚖️ {tournamentName}\n{playerName} received {count} 👎 fair-play votes over the last 30 days.",
     "CHALLENGE_RECEIVED_TITLE": "{challengerName} challenges you",
     "CHALLENGE_RECEIVED_MESSAGE": "{format} · stake {stake} in {tournamentName}. Accept or decline before it expires.",
+    "CHALLENGE_PROPOSED_TITLE": "{actorName} set up a challenge for you",
+    "CHALLENGE_PROPOSED_MESSAGE": "{challengerName}'s challenge · {format} · stake {stake} in {tournamentName}. Accept or decline before it expires.",
     "CHALLENGE_ACCEPTED_BY_ADMIN_TITLE": "Challenge accepted for you",
     "CHALLENGE_ACCEPTED_BY_ADMIN_MESSAGE": "{actorName} accepted {challengerName}'s challenge for you ({format}, stake {stake}).",
     "CHALLENGE_ACCEPTED_TITLE": "Challenge on",
@@ -1279,7 +1290,7 @@
     "CHALLENGE_WITHDRAWN_TITLE": "Challenge withdrawn",
     "CHALLENGE_WITHDRAWN_MESSAGE": "{challengerName} withdrew the challenge.",
     "CHALLENGE_ADMIN_CANCELLED_TITLE": "Challenge cancelled by an admin",
-    "CHALLENGE_ADMIN_CANCELLED_MESSAGE": "{actorName} cancelled {challengerName}'s challenge. They get this week's challenge back.",
+    "CHALLENGE_ADMIN_CANCELLED_MESSAGE": "{actorName} cancelled {challengerName}'s challenge. It does not use their weekly challenge.",
     "CHALLENGE_COMPLETED_TITLE": "Series over",
     "CHALLENGE_COMPLETED_MESSAGE": "{challengerName}'s challenge ({format}) is over. See the result.",
     "CHALLENGE_EXPIRED_TITLE": "Challenge expired",

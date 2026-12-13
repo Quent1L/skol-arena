@@ -8,6 +8,7 @@ import { logger } from "../utils/logger";
 
 export type ChallengeEvent =
   | "RECEIVED"
+  | "PROPOSED"
   | "ACCEPTED_BY_ADMIN"
   | "ACCEPTED"
   | "DECLINED"
@@ -45,7 +46,7 @@ export const challengeNotifier = {
   },
 
   build(challenge: ChallengeRow, userId: string, event: ChallengeEvent, params: Record<string, unknown>) {
-    const invitation = event === "RECEIVED";
+    const invitation = event === "RECEIVED" || event === "PROPOSED";
     const row: CreateNotification = {
       userId,
       type: invitation ? "CHALLENGE_RECEIVED" : "CHALLENGE_UPDATED",

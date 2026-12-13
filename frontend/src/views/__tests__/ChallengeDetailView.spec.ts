@@ -19,6 +19,11 @@ vi.mock('vue-router', async (importOriginal) => ({
 vi.mock('@/composables/useAppToast', () => ({ useAppToast: () => ({ add: vi.fn() }) }))
 vi.mock('@/composables/notification/notification.socket', () => ({ onWsEvent: () => () => {} }))
 
+const markChallengeRead = vi.hoisted(() => vi.fn(async () => {}))
+vi.mock('@/composables/notification/notification.service', () => ({
+  useNotificationService: () => ({ markChallengeRead }),
+}))
+
 const me = vi.hoisted(() => ({ value: 'bob' }))
 vi.mock('@/composables/useAuth', () => ({
   useAuth: () => ({ appUser: { value: { id: me.value } } }),
@@ -85,6 +90,17 @@ describe('ChallengeDetailView', () => {
     confirm.mockResolvedValue(true)
   })
 
+  it("reads the challenge's notifications, only once the page is on screen", async () => {
+    const state = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    await mountView(detail())
+    expect(markChallengeRead).not.toHaveBeenCalled()
+    state.mockReturnValue('visible')
+    document.dispatchEvent(new Event('visibilitychange'))
+    await flushPromises()
+    expect(markChallengeRead).toHaveBeenCalledExactlyOnceWith('c1')
+    state.mockRestore()
+  })
+
   it('lets an invited player accept or decline', async () => {
     const wrapper = await mountView(detail(pending()))
     api.accept.mockResolvedValue(detail())
@@ -124,6 +140,21 @@ describe('ChallengeDetailView', () => {
     )
     await click(wrapper, 'challengeActions.cancel')
     expect(api.cancel).toHaveBeenCalledWith('c1')
+  })
+
+  it('lets an admin cancel a challenge still waiting for answers', async () => {
+    const wrapper = await mountView(detail({ ...pending(), canManage: true }), 'admin')
+    await click(wrapper, 'challengeActions.cancel')
+    expect(api.cancel).toHaveBeenCalledWith('c1')
+  })
+
+  it('asks a challenger named by an admin to answer, not to withdraw', async () => {
+    const participants = ['A', 'B'].map((side, i) =>
+      makeParticipant(['ann', 'bob'][i], side as 'A' | 'B', { response: 'pending' }),
+    )
+    const wrapper = await mountView(detail({ ...pending(), participants }), 'ann')
+    expect(buttonLabels(wrapper)).toContain('challengeActions.decline')
+    expect(wrapper.find('[role="slider"]').exists()).toBe(false)
   })
 
   it("shows the odds from the viewer's side, and the challenger's to a spectator", async () => {

@@ -127,6 +127,8 @@ export const defaultStakeError = {
 
 export const createChallengeSchema = z
   .object({
+    /** Who challenges; left out, the caller. Only a tournament admin may name someone else. */
+    challengerId: z.uuid().nullish(),
     /** One opponent in 1v1, two in 2v2. */
     opponentIds: z.array(z.uuid()).min(1).max(2),
     /** The challenger's teammate, 2v2 only. */
@@ -145,6 +147,8 @@ export const challengeEligibilityQuerySchema = z.object({
     .regex(/^[0-9a-f-]{36}(,[0-9a-f-]{36}){0,1}$/i)
     .optional(),
   partner: z.uuid().optional(),
+  /** Who would challenge; left out, the caller. Only a tournament admin may name someone else. */
+  challenger: z.uuid().optional(),
 });
 
 export const challengeListQuerySchema = z.object({

@@ -234,6 +234,7 @@
   "awaitingResponse": {
     "title": "À valider",
     "challengeFrom": "{names} te défie | {names} te défient",
+    "challengeAgainst": "Défi contre {names}",
     "expiresIn": "Expire dans {left}",
     "slideToAcceptChallenge": "Glisser pour relever",
     "moreMatches": "+{n} autre match à valider après ceux-ci | +{n} autres matchs à valider après ceux-ci"
@@ -450,7 +451,7 @@
     "confirm": {
       "cancel": {
         "title": "Annuler le défi ?",
-        "message": "Aucun match n'a été joué : le défi est annulé et le défi de la semaine est rendu à celui qui l'a lancé."
+        "message": "Aucun match n'a été joué : le défi est annulé et ne compte pas comme le défi de la semaine du challenger."
       },
       "acceptFor": {
         "title": "Accepter à sa place ?",
@@ -481,6 +482,7 @@
     "noFinished": "Aucun défi terminé pour l'instant.",
     "loadMore": "Voir plus",
     "create": "Lancer un défi",
+    "createForOthers": "Créer un défi pour d'autres joueurs",
     "active": "Défis en cours : {count}/{max}",
     "weeklyFree": "Ton défi de la semaine est disponible",
     "weeklyUsed": "Ton défi de la semaine est utilisé",
@@ -651,6 +653,13 @@
     "stake": "Mise",
     "ifYouWin": "Si tu gagnes :",
     "ifYouLose": "si tu perds :",
+    "ifPlayerWins": "Si {name} gagne :",
+    "ifPlayerLoses": "en cas de défaite :",
+    "challenger": "Challenger",
+    "challengerPlaceholder": "Choisis qui lance le défi",
+    "challengerHelp": "C'est son défi de la semaine qui sera utilisé, une fois le défi accepté par tous.",
+    "othersHint1v1": "Choisis l'adversaire du challenger. Les deux joueurs devront accepter.",
+    "othersHint": "Ajoute 1 adversaire pour un 1v1, ou 3 joueurs pour un 2v2. Tous les joueurs devront accepter.",
     "plusMatches": "En plus des points habituels de chaque match.",
     "message": "Message (facultatif)",
     "send": "Envoyer le défi",
@@ -1266,6 +1275,8 @@
     "FAIR_PLAY_ALERT_MESSAGE": "⚖️ {tournamentName}\n{playerName} a reçu {count} votes fair-play 👎 sur les 30 derniers jours.",
     "CHALLENGE_RECEIVED_TITLE": "{challengerName} te défie",
     "CHALLENGE_RECEIVED_MESSAGE": "{format} · mise {stake} dans {tournamentName}. Accepte ou refuse avant l'expiration.",
+    "CHALLENGE_PROPOSED_TITLE": "{actorName} te propose un défi",
+    "CHALLENGE_PROPOSED_MESSAGE": "Défi de {challengerName} · {format} · mise {stake} dans {tournamentName}. Accepte ou refuse avant l'expiration.",
     "CHALLENGE_ACCEPTED_BY_ADMIN_TITLE": "Défi accepté pour toi",
     "CHALLENGE_ACCEPTED_BY_ADMIN_MESSAGE": "{actorName} a accepté pour toi le défi de {challengerName} ({format}, mise {stake}).",
     "CHALLENGE_ACCEPTED_TITLE": "Défi lancé",
@@ -1279,7 +1290,7 @@
     "CHALLENGE_WITHDRAWN_TITLE": "Défi retiré",
     "CHALLENGE_WITHDRAWN_MESSAGE": "{challengerName} a retiré son défi.",
     "CHALLENGE_ADMIN_CANCELLED_TITLE": "Défi annulé par un admin",
-    "CHALLENGE_ADMIN_CANCELLED_MESSAGE": "{actorName} a annulé le défi de {challengerName}. Son défi de la semaine lui est rendu.",
+    "CHALLENGE_ADMIN_CANCELLED_MESSAGE": "{actorName} a annulé le défi de {challengerName}. Il ne compte pas comme son défi de la semaine.",
     "CHALLENGE_COMPLETED_TITLE": "Série terminée",
     "CHALLENGE_COMPLETED_MESSAGE": "Le défi de {challengerName} ({format}) est terminé. Découvre le résultat.",
     "CHALLENGE_EXPIRED_TITLE": "Défi expiré",

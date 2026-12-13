@@ -49,8 +49,14 @@ function serve(pages: Partial<Record<ChallengeListQuery['section'], unknown[]>>,
   }))
 }
 
-async function mountList(canCreate = false, summary: ChallengeSummary | null = null) {
-  const wrapper = mountWithUi(ChallengeList, { props: { tournamentId: 't1', canCreate, summary } })
+async function mountList(
+  canCreate = false,
+  summary: ChallengeSummary | null = null,
+  canManage = false,
+) {
+  const wrapper = mountWithUi(ChallengeList, {
+    props: { tournamentId: 't1', canCreate, summary, canManage },
+  })
   await flushPromises()
   return wrapper
 }
@@ -179,6 +185,18 @@ describe('ChallengeList', () => {
     expect(notice.text()).toContain('challengeList.weeklyUsed')
     expect(notice.text()).toMatch(/lundi 14 décembre/)
     expect(wrapper.find('[data-test="challenge-create"]').exists()).toBe(false)
+  })
+
+  it('lets an admin set one up for others, even with their own weekly challenge spent', async () => {
+    serve({})
+    const wrapper = await mountList(true, summaryWith('quota_used', 1), true)
+    expect(linkTo(wrapper, 'challenge-create-for-others')).toEqual({
+      name: 'create-challenge',
+      params: { id: 't1' },
+      query: { forOthers: '1' },
+    })
+    const player = await mountList(true)
+    expect(player.find('[data-test="challenge-create-for-others"]').exists()).toBe(false)
   })
 
   it('shows my quota, and why I cannot challenge when something else blocks me', async () => {

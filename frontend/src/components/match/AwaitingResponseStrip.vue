@@ -185,8 +185,12 @@ const challengerOf = (challenge: ClientChallenge) =>
   challenge.participants.find((p) => p.id === challenge.challengerId)
 
 function challengerLine(challenge: ClientChallenge) {
-  const players = playersOf(challenge, challengerOf(challenge)?.side ?? 'A')
+  const side = challengerOf(challenge)?.side ?? 'A'
+  // A partner, or a challenger an admin named: nobody is challenging them.
+  const onChallengerSide = viewerSide(challenge, appUser.value?.id) === side
+  const players = playersOf(challenge, onChallengerSide ? (side === 'A' ? 'B' : 'A') : side)
   const names = players.map((p) => firstName(p.displayName)).join(' & ')
+  if (onChallengerSide) return t('awaitingResponse.challengeAgainst', { names })
   return t('awaitingResponse.challengeFrom', { names }, players.length)
 }
 

@@ -67,9 +67,11 @@ challenges.get(
   }),
   validate("query", challengeEligibilityQuerySchema),
   async (c) => {
-    const { opponents, partner } = c.req.valid("query");
+    const { opponents, partner, challenger } = c.req.valid("query");
     const opponentIds = (opponents ?? "").split(",").filter(Boolean);
-    return c.json(await challengeService.getEligibility(c.req.param("id")!, c.get("appUserId"), opponentIds, partner));
+    return c.json(
+      await challengeService.getEligibility(c.req.param("id")!, c.get("appUserId"), opponentIds, partner, challenger),
+    );
   },
 );
 
@@ -91,7 +93,7 @@ challenges.post(
   "/tournaments/:id/challenges",
   requireAuth,
   idParam,
-  describe({ ...WRITE, summary: "Send a challenge" }),
+  describe({ ...WRITE, summary: "Send a challenge, or propose one between other players (tournament admin)" }),
   validate("json", createChallengeSchema),
   async (c) => c.json(await challengeService.create(c.req.param("id")!, c.get("appUserId"), c.req.valid("json")), 201),
 );
@@ -143,7 +145,7 @@ challenges.post(
   "/challenges/:id/cancel",
   requireAuth,
   idParam,
-  describe({ ...WRITE, summary: "Cancel an accepted challenge with no match entered (tournament admin)" }),
+  describe({ ...WRITE, summary: "Cancel a pending or accepted challenge with no match entered (tournament admin)" }),
   async (c) => c.json(await challengeService.adminCancel(c.req.param("id")!, c.get("appUserId"))),
 );
 

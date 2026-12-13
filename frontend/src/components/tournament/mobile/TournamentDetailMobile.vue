@@ -139,6 +139,7 @@
               <ChallengeList
                 :tournament-id="store.tournamentId"
                 :can-create="store.canChallenge"
+                :can-manage="store.canManageTournament"
                 :summary="store.challengeSummary"
               />
             </div>

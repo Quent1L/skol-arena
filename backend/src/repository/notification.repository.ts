@@ -1,6 +1,6 @@
 import { eq, and, or, lt, desc, inArray, notInArray, sql, type SQLWrapper } from "drizzle-orm";
 import { db } from "../config/database";
-import { notifications, notificationStatus } from "../db/schema";
+import { challengeResults, notifications, notificationStatus } from "../db/schema";
 import { CreateNotification } from "@skol-arena/shared";
 
 /** Deletes the given notifications (status rows cascade) and hands the rows back. */
@@ -344,6 +344,26 @@ export const notificationRepository = {
           eq(notifications.requiresAction, false),
         ),
       );
+    return markUnreadAmong(userId, source);
+  },
+
+  /** Marks read everything the user was told about this challenge; returns the ids changed. */
+  async markReadByChallenge(userId: string, challengeId: string): Promise<string[]> {
+    const source = db
+      .select({ id: notifications.id })
+      .from(notifications)
+      .where(eq(notifications.challengeId, challengeId));
+    return markUnreadAmong(userId, source);
+  },
+
+  /** Same, for every challenge one of these matches decided. */
+  async markReadByDecidedChallenges(userId: string, matchIds: string[]): Promise<string[]> {
+    if (matchIds.length === 0) return [];
+    const source = db
+      .select({ id: notifications.id })
+      .from(notifications)
+      .innerJoin(challengeResults, eq(challengeResults.challengeId, notifications.challengeId))
+      .where(inArray(challengeResults.deciderMatchId, matchIds));
     return markUnreadAmong(userId, source);
   },
 

@@ -124,11 +124,13 @@ export const challengeService = {
     userId: string,
     opponentIds: string[],
     partnerId?: string,
+    onBehalfOf?: string,
   ): Promise<ChallengeEligibility> {
     await tournamentService.assertCanAccess(tournamentId, userId);
+    const challengerId = await resolveChallenger(tournamentId, userId, onBehalfOf);
     const season = await requireSeason(tournamentId);
-    const sides = { A: partnerId ? [userId, partnerId] : [userId], B: opponentIds };
-    const blockers = await findBlockers(db, season, sides, new Date(), { challengerId: userId });
+    const sides = { A: partnerId ? [challengerId, partnerId] : [challengerId], B: opponentIds };
+    const blockers = await findBlockers(db, season, sides, new Date(), { challengerId });
     return { blockers, terms: await this.priceAll(season, sides), defaultStake: season.config.challengeDefaultStake };
   },
 
@@ -148,23 +150,25 @@ export const challengeService = {
 
   async create(tournamentId: string, userId: string, input: CreateChallengeInput): Promise<ChallengeDetail> {
     await tournamentService.assertCanAccess(tournamentId, userId);
+    const challengerId = await resolveChallenger(tournamentId, userId, input.challengerId);
     const season = await requireSeason(tournamentId);
     assertTermsAllowed(season, input);
-    const sides = { A: input.partnerId ? [userId, input.partnerId] : [userId], B: input.opponentIds };
+    const sides = { A: input.partnerId ? [challengerId, input.partnerId] : [challengerId], B: input.opponentIds };
     const now = new Date();
 
     const challenge = await db.transaction(async (tx) => {
       await challengeRepository.lockTournament(tx, tournamentId);
-      throwIfBlocked(await findBlockers(tx, season, sides, now, { challengerId: userId }));
+      throwIfBlocked(await findBlockers(tx, season, sides, now, { challengerId }));
       const terms = await priceSides(tx, season.tournamentId, sides, input);
-      return await challengeRepository.insert(tx, { ...newChallengeRow(season, userId, input, now), ...terms }, [
+      return await challengeRepository.insert(tx, { ...newChallengeRow(season, challengerId, input, now), ...terms }, [
         ...sides.A.map((id) => ({ playerId: id, side: "A" as const, response: responseOf(id, userId) })),
-        ...sides.B.map((id) => ({ playerId: id, side: "B" as const, response: "pending" as const })),
+        ...sides.B.map((id) => ({ playerId: id, side: "B" as const, response: responseOf(id, userId) })),
       ]);
     });
 
     const invitees = [...sides.A, ...sides.B].filter((id) => id !== userId);
-    await challengeNotifier.notify(challenge, invitees, "RECEIVED");
+    const event = challengerId === userId ? "RECEIVED" : "PROPOSED";
+    await challengeNotifier.notify(challenge, invitees, event, { actorId: userId });
     challengeNotifier.broadcast(tournamentId);
     return await this.getDetail(challenge.id, userId);
   },
@@ -245,7 +249,11 @@ export const challengeService = {
   async decline(id: string, userId: string): Promise<ChallengeDetail> {
     const found = await requireChallenge(id);
     const now = new Date();
-    if (found.challenge.challengerId === userId) throw new ForbiddenError(ErrorCode.CHALLENGE_NOT_ALLOWED);
+    // A challenger named by an admin has not agreed yet: until then they may decline like anyone else.
+    const isSender = found.participants.some(
+      (p) => p.playerId === userId && userId === found.challenge.challengerId && p.response === "accepted",
+    );
+    if (isSender) throw new ForbiddenError(ErrorCode.CHALLENGE_NOT_ALLOWED);
     await db.transaction(async (tx) => {
       await challengeRepository.lockTournament(tx, found.challenge.tournamentId);
       assertAwaitingAnswer((await challengeRepository.getById(id, tx))!, userId, now);
@@ -264,23 +272,26 @@ export const challengeService = {
     if (found.challenge.challengerId !== userId) throw new ForbiddenError(ErrorCode.CHALLENGE_NOT_ALLOWED);
     await this.close(found, "withdrawn", userId, (c, now) => isLivePending(c, now), ErrorCode.CHALLENGE_NOT_PENDING);
     await challengeNotifier.notify(found.challenge, challengeNotifier.others(found.participants, userId), "WITHDRAWN");
+    challengeNotifier.broadcast(found.challenge.tournamentId);
     return await this.getDetail(id, userId);
   },
 
-  /** Undoes an acceptance made in error, as long as no match of the series was entered. */
+  /** Undoes an invitation or an acceptance made in error, as long as no match of the series was entered. */
   async adminCancel(id: string, adminId: string): Promise<ChallengeDetail> {
     const found = await requireChallenge(id);
     await assertCanManage(found.challenge.tournamentId, adminId);
     const linked = await challengeRepository.getLinkedMatches(id, found.challenge.challengerId);
     if (linked.some((m) => m.status !== "cancelled")) throw new ConflictError(ErrorCode.CHALLENGE_NOT_CANCELLABLE);
     const cancellable = (c: ChallengeRow, now: Date) =>
-      deriveStatus(c, found.result, now, found.awaitsResult) === "active";
+      ["pending", "active"].includes(deriveStatus(c, found.result, now, found.awaitsResult));
     await this.close(found, "admin_cancelled", adminId, cancellable, ErrorCode.CHALLENGE_NOT_CANCELLABLE);
     const players = found.participants.map((p) => p.playerId);
     await challengeNotifier.notify(found.challenge, players, "ADMIN_CANCELLED", { actorId: adminId });
+    challengeNotifier.broadcast(found.challenge.tournamentId);
     return await this.getDetail(id, adminId);
   },
 
+  /** The caller notifies, then broadcasts: an open page refetches with its notification already there. */
   async close(
     found: ChallengeWithParticipants,
     status: "withdrawn" | "admin_cancelled",
@@ -295,7 +306,6 @@ export const challengeService = {
       if (!allowed(fresh.challenge, now)) throw new ConflictError(error);
       await challengeRepository.update(tx, found.challenge.id, { status, closedAt: now, closedBy: actorId });
     });
-    challengeNotifier.broadcast(found.challenge.tournamentId);
   },
 
   /**
@@ -385,8 +395,9 @@ function assertTermsAllowed(season: ChallengeSeason, input: CreateChallengeInput
   }
 }
 
-function responseOf(playerId: string, challengerId: string): "accepted" | "pending" {
-  return playerId === challengerId ? "accepted" : "pending";
+/** Sending a challenge is agreeing to it: everyone else still has to answer. */
+function responseOf(playerId: string, senderId: string): "accepted" | "pending" {
+  return playerId === senderId ? "accepted" : "pending";
 }
 
 /**
@@ -400,10 +411,10 @@ async function priceSides(tx: Tx, seasonId: string, sides: ChallengeSides, input
   return { stakeA, stakeB, winProbabilityA };
 }
 
-function newChallengeRow(season: ChallengeSeason, userId: string, input: CreateChallengeInput, now: Date) {
+function newChallengeRow(season: ChallengeSeason, challengerId: string, input: CreateChallengeInput, now: Date) {
   return {
     tournamentId: season.tournamentId,
-    challengerId: userId,
+    challengerId,
     format: input.format,
     stake: input.stake,
     shieldMinGain: season.config.challengeShieldMinGain,
@@ -425,6 +436,13 @@ async function assertCanManage(tournamentId: string, userId: string): Promise<vo
   if (!(await tournamentService.canManageTournament(tournamentId, userId))) {
     throw new ForbiddenError(ErrorCode.CHALLENGE_NOT_ALLOWED);
   }
+}
+
+/** The caller, unless a tournament admin sends the challenge for someone else. */
+async function resolveChallenger(tournamentId: string, userId: string, onBehalfOf?: string | null): Promise<string> {
+  if (!onBehalfOf || onBehalfOf === userId) return userId;
+  await assertCanManage(tournamentId, userId);
+  return onBehalfOf;
 }
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];

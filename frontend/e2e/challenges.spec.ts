@@ -171,6 +171,57 @@ test.describe('a challenge series', () => {
     expect(finalized.ok(), await finalized.text()).toBe(true)
   }
 
+  test('an admin sets one up for two players, who both have to accept', async ({ browser }) => {
+    const phone = await browser.newContext({
+      storageState: ADMIN_STATE,
+      baseURL: 'http://localhost:5173',
+      locale: 'fr-FR',
+      serviceWorkers: 'block',
+      screen: { width: 390, height: 500 },
+      viewport: { width: 390, height: 500 },
+    })
+    const page = await phone.newPage()
+    await page.goto(`/tournaments/${seasonId}/matches?matchesSub=challenges`)
+    await page.locator('[data-test="challenge-create-for-others"]').click()
+
+    await page.locator('[data-test="challenge-challenger"]').click()
+    await page.getByRole('option', { name: USERS.player1.displayName }).click()
+    await page.getByRole('button', { name: 'Ajouter des joueurs' }).click()
+    const picker = page.getByRole('dialog')
+    await picker.getByText(USERS.player2.displayName).click()
+    await picker.getByRole('button', { name: 'Terminer' }).click()
+    await page.locator('[data-test="challenge-next"]').click()
+    await expect(page.locator('[data-test="challenge-preview"]')).toContainText(
+      USERS.player1.displayName,
+    )
+    await page.locator('[data-test="challenge-send"]').click()
+    await expect(page.locator('[data-test="challenge-status"]')).toContainText('En attente')
+    const id = page.url().split('/').pop()!
+
+    // Scrolled under the sticky title bar, an avatar must not paint over it.
+    const covered = await page.evaluate(() => {
+      const bar = document.querySelector('[data-test="challenge-status"]')!.closest('.sticky')!
+      const avatar = document.querySelector('[data-test="challenge-detail"] .isolate')!
+      const barBox = bar.getBoundingClientRect()
+      window.scrollBy(0, avatar.getBoundingClientRect().top - barBox.top)
+      const box = avatar.getBoundingClientRect()
+      const hit = document.elementFromPoint(
+        box.left + box.width / 2,
+        bar.getBoundingClientRect().top + 10,
+      )
+      return { overlaps: box.top < bar.getBoundingClientRect().bottom, onTop: bar.contains(hit) }
+    })
+    expect(covered).toEqual({ overlaps: true, onTop: true })
+
+    const status = async (res: Promise<{ json(): Promise<unknown> }>) =>
+      ((await (await res).json()) as { status: string }).status
+    expect(await status(player2.post(`/api/challenges/${id}/accept`))).toBe('pending')
+    expect(await status(player1.post(`/api/challenges/${id}/accept`))).toBe('active')
+    // Gives the weekly challenge back to Player One for the series below.
+    expect(await status(admin.post(`/api/challenges/${id}/cancel`))).toBe('admin_cancelled')
+    await phone.close()
+  })
+
   test('two linked wins settle a Bo3 and the winner sees it completed', async ({ page }) => {
     const sent = await player1.post(`/api/tournaments/${seasonId}/challenges`, {
       data: { opponentIds: [USERS.player2.appUserId], format: 'bo3', stake: 40 },

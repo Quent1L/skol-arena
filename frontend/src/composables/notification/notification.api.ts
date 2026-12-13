@@ -61,6 +61,13 @@ export const notificationApi = {
     )
     return res.data
   },
+  /** The challenge was opened: its notifications are read. Returns their ids. */
+  async markChallengeRead(challengeId: string): Promise<{ ids: string[] }> {
+    const res = await http.post<{ ids: string[] }>(
+      `${BASE_URL}/me/notifications/challenges/${challengeId}/read`,
+    )
+    return res.data
+  },
   async markActionCompleted(id: string): Promise<void> {
     await http.post(`${BASE_URL}/me/notifications/${id}/action-completed`)
   },
