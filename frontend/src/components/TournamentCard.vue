@@ -45,7 +45,7 @@
       <!-- Ranked: the tier is what a player climbs, the position only backs it up -->
       <template v-else-if="standing.kind === 'rank' && standing.tier">
         <p
-          class="font-headline flex min-w-0 items-center gap-3 text-2xl leading-none font-extrabold text-highlighted"
+          class="font-headline flex min-w-0 items-center gap-3 text-2xl font-extrabold text-highlighted"
           data-testid="standing-tier"
         >
           <span
