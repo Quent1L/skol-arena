@@ -38,9 +38,14 @@ test.describe('anonymous', () => {
     await page.goto('/')
     await expect(page.getByRole('button', { name: 'Menu utilisateur' })).toBeVisible()
     await page.getByRole('button', { name: 'Menu utilisateur' }).click()
+    await page.evaluate(() => Object.assign(window, { __sameDocument: true }))
     const signOut = page.waitForResponse((r) => r.url().includes('/sign-out'))
     await page.getByText('Se déconnecter').click()
     await signOut
+
+    // A real page load, not a route change: nothing in memory reaches the next account
+    await page.waitForURL(/\/login/)
+    expect(await page.evaluate(() => '__sameDocument' in window)).toBe(false)
 
     // The session is properly invalidated: a protected route redirects
     await page.goto('/')

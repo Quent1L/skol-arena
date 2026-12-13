@@ -200,7 +200,6 @@ async function submitCode() {
 async function logout() {
   try {
     await authLogout()
-    router.push('/login')
   } catch (err) {
     console.error('Erreur lors de la déconnexion:', err)
   }

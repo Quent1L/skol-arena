@@ -12,6 +12,12 @@ export function markLeaving(): void {
   leaving = true
 }
 
+/** Full navigation inside the app: unlike the router, it drops everything held in memory. */
+export function reloadOnto(path: string): void {
+  markLeaving()
+  window.location.replace(path)
+}
+
 export function isLeaving(): boolean {
   return leaving
 }
