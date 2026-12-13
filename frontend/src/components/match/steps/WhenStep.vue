@@ -165,12 +165,18 @@ function dateForKey(key: QuickKey): Date | null {
   return null
 }
 
+/** Before the tournament starts, its first day is the closest date a match can have. */
+function upcomingStart(): Date | null {
+  return props.minDate && props.minDate > new Date() ? props.minDate : null
+}
+
 function selectQuick(key: QuickKey) {
   selectedQuick.value = key
   if (key !== 'custom') {
     playedAtModel.value = dateForKey(key)
     customDate.value = null
   } else {
+    customDate.value ??= upcomingStart()
     playedAtModel.value = customDate.value
   }
 }
@@ -223,9 +229,9 @@ function triggerNext() {
 
 defineExpose({ triggerNext })
 
-// Every shortcut out of reach (a tournament that has ended): open on the date picker.
+// Every shortcut out of reach (a tournament not started, or ended): open on the date picker.
 if (!playedAtModel.value && quickCards.value.every((c) => c.key === 'custom' || c.unavailable)) {
-  selectedQuick.value = 'custom'
+  selectQuick('custom')
 }
 
 watch(

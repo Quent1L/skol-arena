@@ -136,6 +136,19 @@ describe('WhenStep — shortcuts out of reach', () => {
     expect(wrapper.find('#when-custom-date').exists()).toBe(true)
   })
 
+  it('opens on the first day of a tournament that has not started', async () => {
+    const minDate = new Date(2099, 0, 1)
+    const wrapper = mountStep({ minDate, maxDate: new Date(2099, 1, 1) })
+    await flushPromises()
+    expect(emitted(wrapper, 'update:playedAt')).toEqual([[minDate]])
+    expect(wrapper.findComponent({ name: 'InputDate' }).props('modelValue')).toMatchObject({
+      year: 2099,
+      month: 1,
+      day: 1,
+    })
+    expect(nextButton(wrapper)!.attributes('disabled')).toBeUndefined()
+  })
+
   it('keeps every shortcut in a tournament under way', () => {
     const wrapper = mountStep({ minDate: new Date(2020, 0, 1), maxDate: new Date(2099, 0, 1) })
     expect(wrapper.findAll('.grid button[disabled]')).toHaveLength(0)
