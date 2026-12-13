@@ -4,10 +4,10 @@
   <div
     ref="rootRef"
     class="liquid-glass pointer-events-none absolute inset-0 rounded-[inherit]"
-    :style="refraction"
+    :style="glassStyle"
     aria-hidden="true"
   >
-    <svg v-if="refraction" class="absolute size-0">
+    <svg v-if="refracts" class="absolute size-0">
       <filter
         :id="filterId"
         filterUnits="userSpaceOnUse"
@@ -41,6 +41,7 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
 import { useElementSize } from '@vueuse/core'
+import { useGlassEffect } from '@/composables/ui/useGlassEffect'
 
 /** How far, in px, the rim bends what is behind it. */
 const REFRACTION = 56
@@ -69,11 +70,22 @@ const displacementMap = computed(() => {
   return `data:image/svg+xml,${encodeURIComponent(svg)}`
 })
 
-const refraction = computed(() =>
-  canRefract && width.value > 2 * RIM && height.value > 2 * RIM
-    ? { backdropFilter: `url(#${filterId}) blur(3px) var(--glass-light)` }
-    : undefined,
+const { enabled, opacity } = useGlassEffect()
+
+const refracts = computed(
+  () => enabled.value && canRefract && width.value > 2 * RIM && height.value > 2 * RIM,
 )
+
+// Off means no filter at all: the blur is what costs frames on a slow phone, not the tint.
+const backdropFilter = computed(() => {
+  if (!enabled.value) return 'none'
+  return refracts.value ? `url(#${filterId}) blur(3px) var(--glass-light)` : undefined
+})
+
+const glassStyle = computed(() => ({
+  '--glass-user-opacity': `${opacity.value}%`,
+  backdropFilter: backdropFilter.value,
+}))
 </script>
 
 <style scoped>
@@ -81,7 +93,11 @@ const refraction = computed(() =>
   /* Smoked: a near-black tint, over colours pushed up so they still come through it. */
   --glass-light: saturate(2.2) brightness(1.5);
 
-  background: color-mix(in srgb, #080a10 var(--glass-opacity, 62%), transparent);
+  background: color-mix(
+    in srgb,
+    #080a10 var(--glass-opacity, var(--glass-user-opacity)),
+    transparent
+  );
   backdrop-filter: blur(6px) var(--glass-light);
   /* Light caught by the rim, brighter at the top, then the lift off the page. */
   box-shadow:
@@ -95,6 +111,8 @@ const refraction = computed(() =>
 @media (prefers-reduced-transparency: reduce) {
   .liquid-glass {
     --glass-opacity: 100%;
+    /* Over the inline style: nothing shows through, so nothing is worth filtering. */
+    backdrop-filter: none !important;
   }
 }
 </style>

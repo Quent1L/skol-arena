@@ -2124,6 +2124,10 @@
     "appearance": {
       "darkMode": "Mode sombre",
       "darkModeDesc": "Activer le thème sombre pour l'interface",
+      "glass": "Effet de verre",
+      "glassDesc": "La barre du bas laisse deviner la page derrière elle. Désactivez-le si le défilement saccade sur votre téléphone.",
+      "glassPreview": "Aperçu",
+      "glassTransparency": "Transparence",
       "title": "Apparence"
     },
     "application": {

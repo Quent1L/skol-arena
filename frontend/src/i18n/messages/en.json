@@ -2124,6 +2124,10 @@
     "appearance": {
       "darkMode": "Dark mode",
       "darkModeDesc": "Enable the dark theme for the interface",
+      "glass": "Glass effect",
+      "glassDesc": "The bottom bar lets the page show through. Turn it off if scrolling stutters on your phone.",
+      "glassPreview": "Preview",
+      "glassTransparency": "Transparency",
       "title": "Appearance"
     },
     "application": {

@@ -71,6 +71,7 @@ declare module 'vue' {
     FontAwesomeIconPicker: typeof import('./src/components/forms/FontAwesomeIconPicker.vue')['default']
     GeneralInfoSection: typeof import('./src/components/forms/sections/GeneralInfoSection.vue')['default']
     GenerateBracketDialog: typeof import('./src/components/bracket/GenerateBracketDialog.vue')['default']
+    GlassEffectSettings: typeof import('./src/components/settings/GlassEffectSettings.vue')['default']
     H2HRivalries: typeof import('./src/components/player/H2HRivalries.vue')['default']
     InactivePlayersList: typeof import('./src/components/ranked/InactivePlayersList.vue')['default']
     InfoTooltip: typeof import('./src/components/InfoTooltip.vue')['default']

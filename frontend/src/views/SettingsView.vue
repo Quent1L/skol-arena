@@ -31,6 +31,16 @@
           </div>
         </SettingsSection>
 
+        <!-- Appearance: the glass only exists on the mobile bottom nav -->
+        <SettingsSection
+          v-if="isMobile"
+          :title="t('settings.appearance.title')"
+          icon="fas fa-palette"
+          data-testid="appearance-section"
+        >
+          <GlassEffectSettings />
+        </SettingsSection>
+
         <!-- Profile picture: saved on its own, separately from the profile form -->
         <SettingsSection v-if="appUser" :title="t('settings.avatar.title')" icon="fas fa-camera">
           <p class="text-sm text-muted mb-4">{{ t('settings.avatar.description') }}</p>
@@ -494,11 +504,14 @@ import { useInvitationService } from '@/composables/invitation/invitation.servic
 import { useDebounceFn } from '@vueuse/core'
 import AvatarEditor from '@/components/avatar/AvatarEditor.vue'
 import PasswordInput from '@/components/forms/PasswordInput.vue'
+import GlassEffectSettings from '@/components/settings/GlassEffectSettings.vue'
 import SettingsSection from '@/components/settings/SettingsSection.vue'
 import { useAppToast } from '@/composables/useAppToast'
+import { useViewport } from '@/composables/useViewport'
 
 const { t } = useI18n()
 const toast = useAppToast()
+const { isMobile } = useViewport()
 const { currentLocale, availableLocales } = useLocale()
 const currentLocaleFlag = computed(
   () => availableLocales.find((l) => l.code === currentLocale.value)?.flag,
