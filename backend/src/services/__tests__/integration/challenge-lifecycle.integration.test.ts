@@ -142,9 +142,16 @@ describe("Challenge lifecycle (integration)", () => {
       expect([summary.quota!.weeklyUsed, summary.blockers]).toEqual([0, []]);
     }
     // Ann can no longer send, but can still be challenged and accept.
-    const { players } = await challengeService.getAvailability(seasonId, cid);
+    const { players, challengers } = await challengeService.getAvailability(seasonId, cid);
     expect(players).toEqual([{ id: eve, blockers: ["in_placement"] }]);
+    expect(challengers).toEqual([{ id: ann, blockers: ["quota_used"] }]);
     const received = await send(bob, [ann]);
+    expect((await challengeService.getAvailability(seasonId, cid)).challengers).toEqual(
+      expect.arrayContaining([
+        { id: ann, blockers: ["quota_used"] },
+        { id: bob, blockers: ["pending_sent"] },
+      ]),
+    );
     expect((await challengeService.accept(received.id, ann)).status).toBe("active");
   });
 
@@ -402,6 +409,26 @@ describe("Challenge lifecycle (integration)", () => {
 
     const refused = outcomes.filter((o) => o.status === "rejected");
     expect(refused.map((o) => o.reason.code)).toEqual(["CHALLENGE_TOO_MANY_ACTIVE"]);
+  });
+
+  it("counts the challenges a player agreed to, even while they wait for someone else", async () => {
+    const first = await send(ann, [bob, dan], cid);
+    const second = await send(dan, [bob, ann], cid);
+    for (const { id } of [first, second]) await challengeService.accept(id, bob);
+    expect((await challengeService.getDetail(second.id, bob)).status).toBe("pending");
+
+    expect((await challengeService.getSummary(seasonId, bob)).quota!.active).toBe(2);
+    const { players } = await challengeService.getAvailability(seasonId, ann);
+    expect(players).toContainEqual({ id: bob, blockers: ["too_many_active"] });
+    await expect(send(cid, [bob])).rejects.toMatchObject({ code: "CHALLENGE_TOO_MANY_ACTIVE" });
+
+    // The challenge being accepted does not count against those who already agreed to it.
+    for (const id of [cid, dan]) await challengeService.accept(first.id, id);
+    expect((await challengeService.getDetail(first.id, bob)).status).toBe("active");
+
+    // Closed before everyone answered, an invitation gives its place back.
+    await challengeService.decline(second.id, ann);
+    expect((await challengeService.getSummary(seasonId, bob)).quota!.active).toBe(1);
   });
 
   it("asks the invited players to answer, and stops asking once they did", async () => {

@@ -13,7 +13,13 @@ vi.mock('vue-router', async (importOriginal) => ({
   useRouter: () => ({ replace, back: vi.fn() }),
 }))
 vi.mock('@/composables/useAppToast', () => ({ useAppToast: () => ({ add: vi.fn() }) }))
-vi.mock('@/composables/notification/notification.socket', () => ({ onWsEvent: () => () => {} }))
+const ws = vi.hoisted(() => ({ handler: undefined as ((data: unknown) => void) | undefined }))
+vi.mock('@/composables/notification/notification.socket', () => ({
+  onWsEvent: (_event: string, handler: (data: unknown) => void) => {
+    ws.handler = handler
+    return () => {}
+  },
+}))
 vi.mock('@/composables/useAuth', () => ({ useAuth: () => ({ appUser: { value: { id: 'ann' } } }) }))
 vi.mock('@/composables/tournament/tournament.api', () => ({
   tournamentApi: { getById: vi.fn(async () => ({ maxTeamSize: 2 })) },
@@ -35,7 +41,12 @@ vi.mock('@/composables/challenge/challenge.api', () => ({ challengeApi: api }))
 const stub = (name: string, props: string[]) =>
   defineComponent({ name, props, template: '<div />' })
 const stubs = {
-  ParticipantsStep: stub('ParticipantsStep', ['allPlayerIds', 'lockedIds', 'disabledReasons']),
+  ParticipantsStep: stub('ParticipantsStep', [
+    'allPlayerIds',
+    'players',
+    'lockedIds',
+    'disabledReasons',
+  ]),
   CompositionStep: stub('CompositionStep', ['sides', 'allPlayerIds']),
   ChallengeTermsStep: stub('ChallengeTermsStep', [
     'opponentIds',
@@ -62,6 +73,7 @@ describe('CreateChallengeView', () => {
         { id: 'cid', blockers: ['too_many_active'] },
         { id: 'ann', blockers: ['too_many_active'] },
       ],
+      challengers: [],
     })
     api.create.mockResolvedValue({ id: 'c9' })
   })
@@ -121,33 +133,73 @@ describe('CreateChallengeView', () => {
     expect(terms.props('partnerId')).toBe('dan')
   })
 
-  it('for others: an admin names the challenger, then can swap them', async () => {
-    route.query = { forOthers: '1' }
-    const wrapper = await mountView()
-    const participants = () => wrapper.findComponent({ name: 'ParticipantsStep' })
-    expect(participants().exists()).toBe(false)
-    expect(button(wrapper, 'challenge-next').attributes('disabled')).toBeDefined()
+  describe('for others', () => {
+    beforeEach(() => (route.query = { forOthers: '1' }))
 
-    const select = wrapper.findComponent({ name: 'SelectMenu' })
-    const blocked = (select.props('items') as { id: string; disabled?: boolean }[]).filter(
-      (p) => p.disabled,
-    )
-    expect(blocked.map((p) => p.id)).toEqual(['ann', 'cid'])
-    await select.vm.$emit('update:modelValue', 'bob')
-    await participants().vm.$emit('update:allPlayerIds', ['bob', 'cid'])
-    await select.vm.$emit('update:modelValue', 'dan')
-    expect(participants().props('allPlayerIds')).toEqual(['dan', 'cid'])
-    expect(participants().props('lockedIds')).toEqual(['dan'])
+    async function mountWith(ids: string[], challengers: string[] = []) {
+      api.availability.mockResolvedValue({
+        players: [],
+        challengers: challengers.map((id) => ({ id, blockers: ['quota_used'] })),
+      })
+      const wrapper = await mountView()
+      await wrapper.findComponent({ name: 'ParticipantsStep' }).vm.$emit('update:allPlayerIds', ids)
+      return wrapper
+    }
+    const termsOf = (wrapper: Awaited<ReturnType<typeof mountView>>) =>
+      wrapper.findComponent({ name: 'ChallengeTermsStep' })
 
-    await button(wrapper, 'challenge-next').trigger('click')
-    const terms = wrapper.findComponent({ name: 'ChallengeTermsStep' })
-    expect(terms.props('challengerId')).toBe('dan')
-    await terms.vm.$emit('update:sendable', true)
-    await button(wrapper, 'challenge-send').trigger('click')
-    await flushPromises()
-    expect(api.create).toHaveBeenCalledWith(
-      't1',
-      expect.objectContaining({ challengerId: 'dan', opponentIds: ['cid'], partnerId: null }),
-    )
+    it('says who cannot be the challenger, without barring them, and locks nobody', async () => {
+      const step = (await mountWith([], ['bob'])).findComponent({ name: 'ParticipantsStep' })
+      const players = step.props('players') as { id: string; subtitle?: string }[]
+      expect(players.filter((p) => p.subtitle)).toEqual([
+        { id: 'bob', displayName: 'bob', subtitle: 'challengeBlocker.quota_used' },
+      ])
+      expect(step.props('disabledReasons')).toEqual({})
+      expect(step.props('lockedIds')).toBeUndefined()
+    })
+
+    it('asks for the challenger when several players can be, and sends in their name', async () => {
+      const wrapper = await mountWith(['bob', 'cid'])
+      await button(wrapper, 'challenge-next').trigger('click')
+      expect(termsOf(wrapper).exists()).toBe(false)
+      expect(button(wrapper, 'challenge-next').attributes('disabled')).toBeDefined()
+
+      await wrapper.findComponent({ name: 'RadioGroup' }).vm.$emit('update:modelValue', 'cid')
+      await button(wrapper, 'challenge-next').trigger('click')
+      expect(termsOf(wrapper).props('challengerId')).toBe('cid')
+      await termsOf(wrapper).vm.$emit('update:sendable', true)
+      await button(wrapper, 'challenge-send').trigger('click')
+      await flushPromises()
+      expect(api.create).toHaveBeenCalledWith(
+        't1',
+        expect.objectContaining({ challengerId: 'cid', opponentIds: ['bob'], partnerId: null }),
+      )
+    })
+
+    it('skips that step when only one player can be the challenger', async () => {
+      const wrapper = await mountWith(['bob', 'cid'], ['bob'])
+      await button(wrapper, 'challenge-next').trigger('click')
+      expect(termsOf(wrapper).props('challengerId')).toBe('cid')
+      expect(termsOf(wrapper).props('opponentIds')).toEqual(['bob'])
+    })
+
+    it('stops at the players when none of them can be the challenger', async () => {
+      const wrapper = await mountWith(['bob', 'cid'], ['bob', 'cid'])
+      expect(button(wrapper, 'challenge-no-challenger').exists()).toBe(true)
+      expect(button(wrapper, 'challenge-next').attributes('disabled')).toBeDefined()
+    })
+
+    it('goes back to the players when the challenger can no longer send one', async () => {
+      const wrapper = await mountWith(['bob', 'cid'], ['bob'])
+      await button(wrapper, 'challenge-next').trigger('click')
+      api.availability.mockResolvedValue({
+        players: [],
+        challengers: ['bob', 'cid'].map((id) => ({ id, blockers: ['quota_used'] })),
+      })
+      ws.handler?.({ tournamentId: 't1' })
+      await flushPromises()
+      expect(termsOf(wrapper).exists()).toBe(false)
+      expect(button(wrapper, 'challenge-no-challenger').exists()).toBe(true)
+    })
   })
 })

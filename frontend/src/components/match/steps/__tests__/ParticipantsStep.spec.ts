@@ -138,6 +138,15 @@ describe('ParticipantsStep — picking', () => {
     expect(updates).toEqual([])
   })
 
+  it('says a subtitle in the menu without barring the pick', async () => {
+    const players = [{ id: 'b', displayName: 'Bob', subtitle: 'Weekly one used' }]
+    const { vm, updates } = mountStep({ players })
+    expect(vm.menuItems[0].description).toBe('Weekly one used')
+    expect(vm.menuItems[0].disabled).toBeUndefined()
+    vm.addPlayer(players[0])
+    expect(updates).toEqual([['b']])
+  })
+
   it('keeps a locked player selected: no remove button, out of the picker', async () => {
     const { wrapper, vm } = mountStep({ allPlayerIds: ['a', 'b'], lockedIds: ['a'] })
     await flushPromises()

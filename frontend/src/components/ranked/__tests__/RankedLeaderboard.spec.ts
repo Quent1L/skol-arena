@@ -63,6 +63,8 @@ describe('RankedLeaderboard', () => {
     const flags = wrapper.findAll('[data-test="challenge-unavailable"]')
     expect(flags).toHaveLength(1)
     expect(flags[0].attributes('aria-label')).toBe('challengeBlocker.too_many_active')
+    // Next to the number of matches played.
+    expect(flags[0].element.parentElement?.textContent).toContain('rankedLeaderboard.match')
     expect(mountBoard().find('[data-test="challenge-unavailable"]').exists()).toBe(false)
   })
 

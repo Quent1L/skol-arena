@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, gte, inArray, lt, not, isNull, lte, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, lt, not, isNull, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import {
   WINS_TO_DECIDE,
   type ChallengeResponse,
@@ -147,24 +147,43 @@ export const challengeRepository = {
     return new Set(rows.map((r) => `${r.challengeId}:${r.playerId}`));
   },
 
-  /** How many challenges sent by this player were accepted in the given quota week; received ones are free. */
-  async countQuotaUsed(ex: Executor, tournamentId: string, challengerId: string, week: string): Promise<number> {
-    const [row] = await ex
-      .select({ n: sql<number>`count(*)` })
+  /** How many challenges sent by each player were accepted in the given quota week; received ones are free. */
+  async countQuotaUsed(
+    ex: Executor,
+    tournamentId: string,
+    playerIds: string[],
+    week: string,
+  ): Promise<Map<string, number>> {
+    const rows = await ex
+      .select({ playerId: challenges.challengerId, n: sql<number>`count(*)` })
       .from(challenges)
       .where(
         and(
           eq(challenges.tournamentId, tournamentId),
-          eq(challenges.challengerId, challengerId),
+          inArray(challenges.challengerId, playerIds),
           eq(challenges.status, "accepted"),
           eq(challenges.quotaWeek, week),
         ),
-      );
-    return Number(row.n);
+      )
+      .groupBy(challenges.challengerId);
+    return new Map(rows.map((r) => [r.playerId, Number(r.n)]));
   },
 
-  async countActive(ex: Executor, tournamentId: string, playerIds: string[], now: Date) {
-    return await countByPlayer(ex, playerIds, and(eq(challenges.tournamentId, tournamentId), isActive(now)));
+  /**
+   * Challenges each player is committed to: the active ones, and the live invitations they
+   * agreed to that still wait for someone else. `excludeId` leaves out the one being accepted.
+   */
+  async countCommitted(ex: Executor, tournamentId: string, playerIds: string[], now: Date, excludeId?: string) {
+    const agreed = and(isLivePending(now), eq(challengeParticipants.response, "accepted"));
+    return await countByPlayer(
+      ex,
+      playerIds,
+      and(
+        eq(challenges.tournamentId, tournamentId),
+        or(isActive(now), agreed),
+        excludeId ? ne(challenges.id, excludeId) : undefined,
+      ),
+    );
   },
 
   /** Live pending and active challenges involving any of the players, with their sides. */
@@ -187,15 +206,15 @@ export const challengeRepository = {
     );
   },
 
-  async hasPendingSent(ex: Executor, tournamentId: string, challengerId: string, now: Date): Promise<boolean> {
-    const [row] = await ex
-      .select({ id: challenges.id })
+  /** Which of these players have a sent challenge still waiting for answers. */
+  async getPendingSenders(ex: Executor, tournamentId: string, playerIds: string[], now: Date): Promise<Set<string>> {
+    const rows = await ex
+      .selectDistinct({ playerId: challenges.challengerId })
       .from(challenges)
       .where(
-        and(eq(challenges.tournamentId, tournamentId), eq(challenges.challengerId, challengerId), isLivePending(now)),
-      )
-      .limit(1);
-    return !!row;
+        and(eq(challenges.tournamentId, tournamentId), inArray(challenges.challengerId, playerIds), isLivePending(now)),
+      );
+    return new Set(rows.map((r) => r.playerId));
   },
 
   /** Season matches played so far by each player; a player with no row has played none. */

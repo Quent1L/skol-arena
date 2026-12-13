@@ -54,30 +54,11 @@
       />
       <template v-else-if="me">
         <div v-show="step === 'players'">
-          <UFormField
-            v-if="forOthers"
-            class="pt-4"
-            :label="t('createChallengeView.challenger')"
-            :help="t('createChallengeView.challengerHelp')"
-          >
-            <USelectMenu
-              :model-value="challengerId"
-              :items="challengerOptions"
-              value-key="id"
-              label-key="displayName"
-              size="xl"
-              class="w-full"
-              :placeholder="t('createChallengeView.challengerPlaceholder')"
-              data-test="challenge-challenger"
-              @update:model-value="pickChallenger"
-            />
-          </UFormField>
           <ParticipantsStep
-            v-if="challengerId"
             v-model:all-player-ids="allPlayerIds"
             :tournament-id="tournamentId"
-            :players="players"
-            :locked-ids="[challengerId]"
+            :players="pickerPlayers"
+            :locked-ids="forOthers ? undefined : [me]"
             :disabled-reasons="disabledReasons"
             :min-team-size="1"
             :max-team-size="allowDoubles ? 2 : 1"
@@ -89,10 +70,40 @@
             class="mt-4"
             color="warning"
             variant="subtle"
-            :title="t('createChallengeView.unevenSides')"
+            :title="t(`createChallengeView.${forOthers ? 'othersUnevenSides' : 'unevenSides'}`)"
             data-test="challenge-uneven"
           />
+          <UAlert
+            v-else-if="noChallenger"
+            class="mt-4"
+            color="warning"
+            variant="subtle"
+            :title="t('createChallengeView.noChallenger')"
+            data-test="challenge-no-challenger"
+          />
         </div>
+
+        <UFormField
+          v-if="step === 'challenger'"
+          class="pt-4"
+          :label="t('createChallengeView.challenger')"
+          :help="t('createChallengeView.challengerHelp')"
+        >
+          <URadioGroup
+            v-model="pickedChallengerId"
+            :items="challengerItems"
+            variant="card"
+            size="xl"
+            data-test="challenge-challenger"
+          >
+            <template #label="{ item }">
+              <span class="flex items-center gap-2">
+                <PlayerAvatar :name="item.label" :player-id="item.value" size="sm" />
+                {{ item.label }}
+              </span>
+            </template>
+          </URadioGroup>
+        </UFormField>
 
         <CompositionStep
           v-if="step === 'composition'"
@@ -166,6 +177,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { ChallengeFormat, MatchSideInput } from '@skol-arena/shared/types/index'
 import PageTitleBar from '@/components/ui/PageTitleBar.vue'
+import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import ParticipantsStep from '@/components/match/steps/ParticipantsStep.vue'
 import CompositionStep from '@/components/match/steps/CompositionStep.vue'
 import ChallengeTermsStep from '@/components/challenge/ChallengeTermsStep.vue'
@@ -179,7 +191,7 @@ import { tournamentApi } from '@/composables/tournament/tournament.api'
 import { useAuth } from '@/composables/useAuth'
 import { useViewport } from '@/composables/useViewport'
 
-type Step = 'players' | 'composition' | 'terms'
+type Step = 'players' | 'challenger' | 'composition' | 'terms'
 
 const route = useRoute()
 const router = useRouter()
@@ -191,9 +203,9 @@ const { run } = useChallengeActions()
 const tournamentId = route.params.id as string
 const presetOpponent = typeof route.query.opponentId === 'string' ? route.query.opponentId : null
 const me = computed(() => appUser.value?.id)
-/** An admin sets the challenge up between other players: they name the challenger. */
+/** An admin sets the challenge up between other players: one of them is the challenger. */
 const forOthers = route.query.forOthers === '1'
-const challengerId = ref(forOthers ? undefined : me.value)
+const pickedChallengerId = ref<string>()
 
 const loading = ref(true)
 const loadFailed = ref(false)
@@ -208,23 +220,47 @@ const message = ref('')
 const sendable = ref(false)
 const sending = ref(false)
 
-const { blockersById } = useChallengeAvailability(ref(tournamentId))
+const { blockersById, challengerBlockersById } = useChallengeAvailability(ref(tournamentId))
 const disabledReasons = computed(() =>
   Object.fromEntries(
     Object.entries(blockersById.value)
-      .filter(([id]) => id !== challengerId.value)
+      .filter(([id]) => forOthers || id !== me.value)
       .map(([id, blockers]) => [id, t(`challengeBlocker.${blockers[0]}`)]),
   ),
 )
 const playerNames = computed(() =>
   Object.fromEntries(players.value.map((p) => [p.id, p.displayName])),
 )
-const challengerOptions = computed(() =>
-  players.value.map((p) => {
-    const blocker = blockersById.value[p.id]?.[0]
-    return blocker ? { ...p, description: t(`challengeBlocker.${blocker}`), disabled: true } : p
-  }),
+/** Why this player cannot be the challenger. They can still be an opponent or a partner. */
+function challengerReason(id: string): string | undefined {
+  const blocker = challengerBlockersById.value[id]?.[0]
+  return blocker && t(`challengeBlocker.${blocker}`)
+}
+const pickerPlayers = computed(() =>
+  forOthers
+    ? players.value.map((p) => ({ ...p, subtitle: challengerReason(p.id) }))
+    : players.value,
 )
+const possibleChallengers = computed(() =>
+  allPlayerIds.value.filter((id) => !challengerBlockersById.value[id]),
+)
+const noChallenger = computed(
+  () => forOthers && allPlayerIds.value.length > 1 && possibleChallengers.value.length === 0,
+)
+const challengerItems = computed(() =>
+  allPlayerIds.value.map((id) => ({
+    value: id,
+    label: playerNames.value[id] ?? id,
+    description: challengerReason(id),
+    disabled: !!challengerBlockersById.value[id],
+  })),
+)
+/** Me, or for an admin the only player who can send a challenge, else the one they picked. */
+const challengerId = computed(() => {
+  if (!forOthers) return me.value
+  if (possibleChallengers.value.length === 1) return possibleChallengers.value[0]
+  return possibleChallengers.value.find((id) => id === pickedChallengerId.value)
+})
 const playersHint = computed(() => {
   const key = forOthers ? 'othersHint' : 'playersHint'
   return t(`createChallengeView.${key}${allowDoubles.value ? '' : '1v1'}`)
@@ -241,6 +277,15 @@ const steps = computed(() => [
     icon: 'i-fa7-solid:users',
     label: t('createChallengeView.stepPlayers'),
   },
+  ...(forOthers && possibleChallengers.value.length > 1
+    ? [
+        {
+          value: 'challenger' as const,
+          icon: 'i-fa7-solid:user-check',
+          label: t('createChallengeView.challenger'),
+        },
+      ]
+    : []),
   ...(isDoubles.value
     ? [
         {
@@ -272,19 +317,25 @@ const partnerId = computed(() => challengerSide.value.find((id) => id !== challe
 
 const canAdvance = computed(() => {
   if (step.value === 'players')
-    return [2, 4].includes(allPlayerIds.value.length) && (allowDoubles.value || !isDoubles.value)
+    return (
+      [2, 4].includes(allPlayerIds.value.length) &&
+      (allowDoubles.value || !isDoubles.value) &&
+      !noChallenger.value
+    )
+  if (step.value === 'challenger') return !!challengerId.value
   return sides.value.length === 2 && sides.value.every((s) => s.playerIds?.length === 2)
 })
 
 // A new roster is split again from scratch.
 watch(allPlayerIds, () => (sides.value = []))
 
-/** The new challenger takes the previous one's place; the other players stay picked. */
-function pickChallenger(id: string) {
-  const others = allPlayerIds.value.filter((p) => p !== id && p !== challengerId.value)
-  challengerId.value = id
-  allPlayerIds.value = [id, ...others]
-}
+// Availability is live: a challenger who can no longer send one must not leave the admin as
+// the sender. Sending the challenge also spends it, hence the exception.
+watch([stepIndex, challengerId, sending], () => {
+  if (sending.value) return
+  const needsChallenger = step.value === 'composition' || step.value === 'terms'
+  if (stepIndex.value < 0 || (needsChallenger && !challengerId.value)) step.value = 'players'
+})
 
 async function load() {
   try {

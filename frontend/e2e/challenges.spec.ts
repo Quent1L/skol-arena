@@ -184,12 +184,17 @@ test.describe('a challenge series', () => {
     await page.goto(`/tournaments/${seasonId}/matches?matchesSub=challenges`)
     await page.locator('[data-test="challenge-create-for-others"]').click()
 
-    await page.locator('[data-test="challenge-challenger"]').click()
-    await page.getByRole('option', { name: USERS.player1.displayName }).click()
     await page.getByRole('button', { name: 'Ajouter des joueurs' }).click()
     const picker = page.getByRole('dialog')
+    await picker.getByText(USERS.player1.displayName).click()
     await picker.getByText(USERS.player2.displayName).click()
     await picker.getByRole('button', { name: 'Terminer' }).click()
+    await page.locator('[data-test="challenge-next"]').click()
+    // Both can send a challenge: the admin says whose it is.
+    await page
+      .locator('[data-test="challenge-challenger"]')
+      .getByText(USERS.player1.displayName)
+      .click()
     await page.locator('[data-test="challenge-next"]').click()
     await expect(page.locator('[data-test="challenge-preview"]')).toContainText(
       USERS.player1.displayName,

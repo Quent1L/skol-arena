@@ -271,7 +271,7 @@ export const challengeSummarySchema = z
         weeklyMax: z.number().int(),
         /** When the weekly quota comes back: next Monday 00:00 in the app timezone. */
         weeklyResetsAt: z.date(),
-        /** Challenges in progress, against the season's cap. */
+        /** Challenges in progress or agreed to and waiting for others, against the season's cap. */
         active: z.number().int(),
         maxActive: z.number().int(),
       })
@@ -280,10 +280,14 @@ export const challengeSummarySchema = z
   .meta({ id: "ChallengeSummary" });
 export type ChallengeSummary = z.infer<typeof challengeSummarySchema>;
 
-/** Every participant a new challenge cannot include right now, and why. */
+const blockedPlayersSchema = z.array(z.object({ id: z.string(), blockers: z.array(challengeBlockerSchema).min(1) }));
+
 export const challengeAvailabilitySchema = z
   .object({
-    players: z.array(z.object({ id: z.string(), blockers: z.array(challengeBlockerSchema).min(1) })),
+    /** Every participant a new challenge cannot include right now, and why. */
+    players: blockedPlayersSchema,
+    /** Every participant who cannot send one right now, and why: they can still be challenged. */
+    challengers: blockedPlayersSchema,
   })
   .meta({ id: "ChallengeAvailability" });
 export type ChallengeAvailability = z.infer<typeof challengeAvailabilitySchema>;

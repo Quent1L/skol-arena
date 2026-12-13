@@ -43,7 +43,8 @@ export function useChallengeSummary(tournamentId: Ref<string | null | undefined>
 
 /**
  * Who cannot be put in a new challenge right now (too many in progress, still in
- * placement), keyed by player id. Empty while unknown.
+ * placement), and who cannot send one (weekly one used, one awaiting answers), keyed by
+ * player id. Empty while unknown.
  */
 export function useChallengeAvailability(tournamentId: Ref<string | null | undefined>) {
   const availability = ref<ChallengeAvailability | null>(null)
@@ -57,13 +58,14 @@ export function useChallengeAvailability(tournamentId: Ref<string | null | undef
     }
   }
 
-  const blockersById = computed<Record<string, ChallengeBlocker[]>>(() =>
-    Object.fromEntries((availability.value?.players ?? []).map((p) => [p.id, p.blockers])),
-  )
+  const byId = (list: ChallengeAvailability['players'] = []): Record<string, ChallengeBlocker[]> =>
+    Object.fromEntries(list.map((p) => [p.id, p.blockers]))
+  const blockersById = computed(() => byId(availability.value?.players))
+  const challengerBlockersById = computed(() => byId(availability.value?.challengers))
 
   watch(tournamentId, refresh, { immediate: true })
   onChallengesUpdated(() => tournamentId.value ?? '', refresh)
-  return { blockersById, refresh }
+  return { blockersById, challengerBlockersById, refresh }
 }
 
 type Action = 'accept' | 'decline' | 'withdraw' | 'cancel'

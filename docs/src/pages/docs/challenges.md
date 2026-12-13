@@ -39,14 +39,18 @@ The two sides must be **even and distinct**: one against one, or two against two
 different players. Then every player involved must pass these rules, checked when the
 challenge is sent and again at each acceptance:
 
-| Rule                              | Blocks when…                                                              |
-| --------------------------------- | ------------------------------------------------------------------------- |
-| **Participant**                   | the player is not registered in the season.                               |
-| **Placement done**                | the player has played fewer matches than the season's placement matches.  |
-| **Max in progress**               | the player already has as many challenges under way as the season allows. |
-| **No duplicate**                  | a pending or active challenge already opposes exactly these two sides.    |
-| **One sent a week** (challenger)  | a challenge the challenger sent was already accepted this calendar week.  |
-| **One pending sent** (challenger) | the challenger already has a sent challenge waiting for answers.          |
+| Rule                              | Blocks when…                                                                |
+| --------------------------------- | --------------------------------------------------------------------------- |
+| **Participant**                   | the player is not registered in the season.                                 |
+| **Placement done**                | the player has played fewer matches than the season's placement matches.    |
+| **Max in progress**               | the player is already committed to as many challenges as the season allows. |
+| **No duplicate**                  | a pending or active challenge already opposes exactly these two sides.      |
+| **One sent a week** (challenger)  | a challenge the challenger sent was already accepted this calendar week.    |
+| **One pending sent** (challenger) | the challenger already has a sent challenge waiting for answers.            |
+
+A challenge counts towards a player's maximum as soon as **they** have agreed to it — by
+accepting or by sending it — even while it waits for the other players. It stops counting if
+it is declined, withdrawn, cancelled or lapses.
 
 The week starts on **Monday at 00:00 in the app's timezone**. Only the player who sends a
 challenge uses their weekly one: accepting a challenge, as an opponent or as a partner, is
@@ -56,8 +60,10 @@ invitation costs nothing. Once it is used, the Challenges tab says when it comes
 ### Setting up a challenge for other players
 
 A tournament admin can also send a challenge **between other players**, with **Set up a
-challenge for other players** in the Challenges tab. They name the **challenger**, then pick
-the opponent — or the partner and the two opponents — and the terms.
+challenge for other players** in the Challenges tab. They pick the two or four players first:
+the list says who has already used their weekly challenge or has one waiting for answers. Those
+players can take part, but at least one player must still be able to send a challenge. The admin
+then names the **challenger** — a step skipped when only one player can be — and the terms.
 
 - **Every** player has to accept, the named challenger included. An admin who plays in the
   challenge has accepted by sending it.

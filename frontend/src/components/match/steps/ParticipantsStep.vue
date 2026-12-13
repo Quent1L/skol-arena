@@ -44,6 +44,7 @@
           v-for="playerId in allPlayerIdsModel"
           :key="playerId"
           class="flex items-center pl-3 py-2 rounded-md bg-surface-container-low border border-outline-variant min-w-0"
+          :class="{ 'pr-3': lockedIds?.includes(playerId) }"
         >
           <PlayerAvatar :name="getPlayerName(playerId)" :player-id="playerId" size="sm" />
           <span class="text-sm truncate flex-1 ml-2">{{ getPlayerName(playerId) }}</span>
@@ -119,6 +120,8 @@ import PlayerPickerDialog from '@/components/match/mobile/PlayerPickerDialog.vue
 interface Player {
   id: string
   displayName: string
+  /** Said under the name in the list, without barring the pick. */
+  subtitle?: string
 }
 
 interface Props {
@@ -196,10 +199,12 @@ const pickablePlayers = computed(() =>
   allPlayers.value.filter((p) => !props.lockedIds?.includes(p.id)),
 )
 
-const menuItems = computed(() =>
+const menuItems = computed<(Player & { description?: string; disabled?: boolean })[]>(() =>
   filteredPlayers.value.map((p) => {
     const reason = props.disabledReasons?.[p.id]
-    return reason ? { ...p, description: reason, disabled: true } : p
+    return reason
+      ? { ...p, description: reason, disabled: true }
+      : { ...p, description: p.subtitle }
   }),
 )
 

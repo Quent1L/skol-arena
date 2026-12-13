@@ -105,8 +105,23 @@
                     >
                   </div>
                   <div class="flex items-center justify-between">
-                    <div class="flex text-[11px] text-toned w-full">
+                    <div class="flex items-center gap-1.5 text-[11px] text-toned w-full">
                       {{ getPlayedMatchLabel(player) }}
+                      <!-- The challenge icon struck through: no more challenges for now. -->
+                      <span
+                        v-if="challengeBlockerOf(player)"
+                        class="relative inline-flex size-4 shrink-0"
+                        :title="t(`challengeBlocker.${challengeBlockerOf(player)}`)"
+                        :aria-label="t(`challengeBlocker.${challengeBlockerOf(player)}`)"
+                        role="img"
+                        data-test="challenge-unavailable"
+                      >
+                        <UIcon name="i-fa7-solid:khanda" class="size-full text-muted" />
+                        <UIcon
+                          name="i-fa7-solid:slash"
+                          class="absolute inset-0 size-full text-error"
+                        />
+                      </span>
                     </div>
                     <div class="flex items-center justify-end w-full mt-1">
                       <RecentFormBadges
@@ -130,16 +145,6 @@
                     />
                   </div>
                 </div>
-
-                <UIcon
-                  v-if="challengeBlockerOf(player)"
-                  name="i-fa7-solid:shield-halved"
-                  class="size-3.5 shrink-0 text-muted"
-                  :title="t(`challengeBlocker.${challengeBlockerOf(player)}`)"
-                  :aria-label="t(`challengeBlocker.${challengeBlockerOf(player)}`)"
-                  role="img"
-                  data-test="challenge-unavailable"
-                />
 
                 <!-- LP / MMR + streak. Streaks describe the player's state right now, so
                  they are meaningless next to a season-wide aggregate. -->

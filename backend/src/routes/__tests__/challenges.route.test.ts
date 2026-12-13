@@ -4,7 +4,7 @@ import { Hono } from "hono";
 
 const service = {
   getSummary: mock(async (): Promise<any> => ({ enabled: true })),
-  getAvailability: mock(async (): Promise<any> => ({ players: [] })),
+  getAvailability: mock(async (): Promise<any> => ({ players: [], challengers: [] })),
   getEligibility: mock(async (): Promise<any> => ({ blockers: [], terms: [], defaultStake: 40 })),
   list: mock(async (): Promise<any> => ({ data: [], hasMore: false })),
   create: mock(async (): Promise<any> => ({ id: "c1" })),

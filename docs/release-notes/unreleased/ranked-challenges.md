@@ -15,8 +15,10 @@ the wins of each side shown as dots, along with how many challenges you have in 
 challenge of the week is used, the page says so and tells you when you get a new one.
 
 Picking the players works like entering a match: the same player list, and the same team
-split for a 2v2. Players who cannot be challenged right now are greyed out with the reason,
-and the ranking marks them with a small shield. From a challenge, **Record a match** opens
+split for a 2v2. Players who cannot be challenged right now are greyed out with the reason:
+once someone has agreed to the maximum number of challenges, nobody can send them another. The
+ranking shows a struck-through challenge icon next to their number of matches.
+From a challenge, **Record a match** opens
 the match form with its sides already set: just give the date and the result.
 If the date falls outside the challenge, you are told the match will not count for it, and you
 can still record it as a regular match. A challenge's page lists the matches of

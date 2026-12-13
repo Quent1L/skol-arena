@@ -52,6 +52,14 @@ function throwIfBlocked(entries: BlockerEntry[]): void {
   if (first) throw new ConflictError(BLOCKER_ERRORS[first.blocker], { playerIds: first.playerIds });
 }
 
+function groupByPlayer(entries: BlockerEntry[]): ChallengeAvailability["players"] {
+  const byPlayer = new Map<string, ChallengeBlocker[]>();
+  for (const { blocker, playerIds } of entries) {
+    for (const id of playerIds) byPlayer.set(id, [...(byPlayer.get(id) ?? []), blocker]);
+  }
+  return [...byPlayer].map(([id, blockers]) => ({ id, blockers }));
+}
+
 /** The season's challenge rules, or null when the tournament is not a ranked season. */
 async function loadSeason(tournamentId: string): Promise<ChallengeSeason | null> {
   const config = await rankedSeasonRepository.getConfigByTournamentId(tournamentId);
@@ -88,15 +96,15 @@ export const challengeService = {
     const now = new Date();
     const entries = [
       ...(await findPlayerBlockers(db, season, [userId], now)),
-      ...(await findChallengerBlockers(db, season, userId, now)),
+      ...(await findChallengerBlockers(db, season, [userId], now)),
     ];
     const toAnswerCount = await challengeRepository.countToAnswer(tournamentId, userId, now);
     const [weeklyUsed, active] = await Promise.all([
-      challengeRepository.countQuotaUsed(db, tournamentId, userId, startOfWeekInZone(now)),
-      challengeRepository.countActive(db, tournamentId, [userId], now),
+      challengeRepository.countQuotaUsed(db, tournamentId, [userId], startOfWeekInZone(now)),
+      challengeRepository.countCommitted(db, tournamentId, [userId], now),
     ]);
     const quota = {
-      weeklyUsed,
+      weeklyUsed: weeklyUsed.get(userId) ?? 0,
       weeklyMax: CHALLENGE_WEEKLY_QUOTA,
       weeklyResetsAt: nextWeekStartInZone(now),
       active: active.get(userId) ?? 0,
@@ -105,18 +113,18 @@ export const challengeService = {
     return { enabled: true, toAnswerCount, blockers: entries.map((e) => e.blocker), quota };
   },
 
-  /** Participants who cannot be in a new challenge right now: the leaderboard and picker gray them out. */
+  /** Who cannot be in a new challenge right now, or cannot send one: the leaderboard and pickers say so. */
   async getAvailability(tournamentId: string, userId: string): Promise<ChallengeAvailability> {
     await tournamentService.assertCanAccess(tournamentId, userId);
     const season = await loadSeason(tournamentId);
-    if (!season?.config.challengeEnabled) return { players: [] };
+    if (!season?.config.challengeEnabled) return { players: [], challengers: [] };
     const ids = await challengeRepository.listActiveParticipantIds(db, tournamentId);
-    if (ids.length === 0) return { players: [] };
-    const byPlayer = new Map<string, ChallengeBlocker[]>();
-    for (const { blocker, playerIds } of await findPlayerBlockers(db, season, ids, new Date())) {
-      for (const id of playerIds) byPlayer.set(id, [...(byPlayer.get(id) ?? []), blocker]);
-    }
-    return { players: [...byPlayer].map(([id, blockers]) => ({ id, blockers })) };
+    if (ids.length === 0) return { players: [], challengers: [] };
+    const now = new Date();
+    return {
+      players: groupByPlayer(await findPlayerBlockers(db, season, ids, now)),
+      challengers: groupByPlayer(await findChallengerBlockers(db, season, ids, now)),
+    };
   },
 
   async getEligibility(
