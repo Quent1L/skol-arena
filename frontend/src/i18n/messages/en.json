@@ -2393,6 +2393,10 @@
       "soon": "Soon",
       "startsIn": "Starts in {days}d"
     },
+    "stage": {
+      "current": "Your current round",
+      "eliminated": "Eliminated"
+    },
     "status": {
       "draft": "Draft",
       "finished": "Finished",

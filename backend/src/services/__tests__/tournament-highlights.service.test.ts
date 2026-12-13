@@ -1,5 +1,5 @@
 import { describe, it, expect } from "bun:test";
-import { placeOf, rankedPlaceOf } from "../tournament-highlights.service";
+import { bracketPlaceOf, placeOf, rankedPlaceOf } from "../tournament-highlights.service";
 
 const row = (id: string, matchesPlayed: number, losses = 0, inactive?: boolean) => ({
   id,
@@ -41,5 +41,47 @@ describe("rankedPlaceOf", () => {
     expect(rankedPlaceOf(rows, 3, "me").rank).toBe(1);
     expect(rankedPlaceOf(rows, 3, "rookie")).toEqual({ rank: null, matchesPlayed: 0, losses: 0, mmr: null });
     expect(rankedPlaceOf(rows, 3, "gone").rank).toBeNull();
+  });
+});
+
+describe("bracketPlaceOf", () => {
+  type Match = Parameters<typeof bracketPlaceOf>[0][number];
+  const match = (over: Partial<Match>): Match => ({
+    status: "finalized",
+    rank: 2,
+    winnerToMatchId: "next",
+    bracketType: "winners",
+    roundName: "Round",
+    roundNameKey: "ROUND",
+    translationParams: { round: 1 },
+    ...over,
+  });
+
+  it("has nothing to say before the draw", () => {
+    expect(bracketPlaceOf([])).toBeNull();
+  });
+
+  it("keeps a player alive in the losers bracket after a first defeat", () => {
+    const path = [
+      match({}),
+      match({ bracketType: "losers", status: "scheduled", rank: null, roundNameKey: "LOSERS_ROUND" }),
+    ];
+    expect(bracketPlaceOf(path)?.bracketStage).toMatchObject({
+      status: "playing",
+      round: { roundNameKey: "LOSERS_ROUND" },
+    });
+    expect(bracketPlaceOf([path[0]!, { ...path[1]!, status: "finalized", rank: 2 }])?.bracketStage?.status).toBe(
+      "eliminated",
+    );
+  });
+
+  it("stays in the round while its result awaits validation", () => {
+    expect(bracketPlaceOf([match({ status: "reported" })])?.bracketStage?.status).toBe("playing");
+  });
+
+  it("gives third and fourth place from the bronze match", () => {
+    const bronze = (rank: number) => [match({}), match({ bracketType: "bronze", winnerToMatchId: null, rank })];
+    expect(bracketPlaceOf(bronze(1))).toMatchObject({ rank: 3, bracketStage: null });
+    expect(bracketPlaceOf(bronze(2))).toMatchObject({ rank: 4, bracketStage: null });
   });
 });

@@ -10,6 +10,8 @@ const testDb: PgliteDatabase<typeof schema> = await createTestDatabase();
 import { ParticipantRepository } from "../../../repository/participant.repository";
 import { MmrAnimationEventRepository } from "../../../repository/mmr-animation-event.repository";
 import { tournamentHighlightsService } from "../../tournament-highlights.service";
+import { bracketRepository } from "../../../repository/bracket.repository";
+import { bracketService } from "../../bracket.service";
 import { makeSeeder } from "../helpers/db-seed";
 
 const participants = new ParticipantRepository();
@@ -95,6 +97,104 @@ describe("tournament highlights queries (integration)", () => {
     expect(second).toMatchObject({ rank: 2, teamCount: 2, losses: 1 });
     // Registered, but in no team yet: no place to show.
     expect((await tournamentHighlightsService.getForPlayer(eve!))[0]).toMatchObject({ rank: null, matchesPlayed: 0 });
+  });
+
+  it("follows a player through a bracket, up to their final place", async () => {
+    const admin = await seed.createUser("Admin");
+    const cup = await seed.createTournament(admin, { mode: "bracket" });
+    const players = await Promise.all(["P1", "P2", "P3", "P4"].map((n) => seed.createUser(n)));
+    for (const id of players) await join(cup, id);
+    const at = async (playerId: string) => (await tournamentHighlightsService.getForPlayer(playerId))[0];
+    expect(await at(players[0]!)).toBeUndefined();
+
+    // Drawn by hand: generateBracket() reads outside its transaction, which the single
+    // connection of the test database cannot serve.
+    const config = await bracketRepository.createConfig({
+      tournamentId: cup,
+      bracketType: "single_elimination",
+      seedingType: "random",
+      totalParticipants: 4,
+      roundsCount: 2,
+      hasBronzeMatch: false,
+    });
+    const [semis, final] = await bracketRepository.createRounds(
+      ["SEMI_FINALS", "FINAL"].map((key, i) => ({
+        bracketConfigId: config!.id,
+        roundNumber: i,
+        roundName: key,
+        roundNameKey: key,
+        translationParams: null,
+        bracketType: "winners" as const,
+        matchesCount: 2 - i,
+      })),
+    );
+    const addMatch = async (
+      bracketRoundId: string,
+      matchNumber: number,
+      playerIds: string[],
+      winnerToMatchId?: string,
+    ) => {
+      const [match] = await testDb
+        .insert(schema.matches)
+        .values({ tournamentId: cup, status: "scheduled", playedAt: new Date() })
+        .returning();
+      for (const [i, id] of playerIds.entries()) {
+        const entryId = await seed.createEntry(cup, [id]);
+        await testDb.insert(schema.matchSides).values({ matchId: match!.id, entryId, position: i + 1 });
+      }
+      await bracketRepository.createMatchMetadata({
+        matchId: match!.id,
+        bracketRoundId,
+        matchNumber,
+        winnerToMatchId,
+        isByeMatch: false,
+      });
+      return match!.id;
+    };
+    const finalMatch = await addMatch(final!.id, 0, []);
+    await addMatch(semis!.id, 0, players.slice(0, 2), finalMatch);
+    await addMatch(semis!.id, 1, players.slice(2), finalMatch);
+
+    expect(await at(players[0]!)).toMatchObject({
+      rank: null,
+      matchesPlayed: 0,
+      bracketStage: { status: "playing", round: { roundNameKey: "SEMI_FINALS" } },
+    });
+
+    /** Plays every match of a round, side 1 winning; returns [winner, loser] of each. */
+    const playRound = async (key: string) => {
+      const data = await bracketService.getBracketData(cup);
+      const results: [string, string][] = [];
+      for (const { match } of data!.matches.filter((m) => m.round.roundNameKey === key)) {
+        for (const side of match.sides) {
+          await testDb.update(schema.matchSides).set({ rank: side.position }).where(eq(schema.matchSides.id, side.id));
+        }
+        await testDb
+          .update(schema.matches)
+          .set({ status: "finalized", winnerSide: "A" })
+          .where(eq(schema.matches.id, match.id));
+        await bracketService.advanceWinnerToNextRound(match.id);
+        await bracketService.advanceLoserToNextRound(match.id);
+        const idAt = (position: number) =>
+          match.sides.find((s) => s.position === position)!.entry!.players[0]!.playerId;
+        results.push([idAt(1), idAt(2)]);
+      }
+      return results;
+    };
+
+    const [[semiWinner, semiLoser]] = (await playRound("SEMI_FINALS")) as [[string, string]];
+    expect((await at(semiWinner))?.bracketStage).toMatchObject({
+      status: "playing",
+      round: { roundNameKey: "FINAL" },
+    });
+    expect((await at(semiLoser))?.bracketStage).toMatchObject({
+      status: "eliminated",
+      round: { roundNameKey: "SEMI_FINALS" },
+    });
+
+    const [[winner, runnerUp]] = (await playRound("FINAL")) as [[string, string]];
+    expect(await at(winner)).toMatchObject({ rank: 1, matchesPlayed: 2, losses: 0, bracketStage: null });
+    expect(await at(runnerUp)).toMatchObject({ rank: 2, losses: 1, bracketStage: null });
   });
 
   it("counts per season the matches whose rating change is still unseen", async () => {

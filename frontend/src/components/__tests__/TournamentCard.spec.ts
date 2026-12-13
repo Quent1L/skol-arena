@@ -123,6 +123,7 @@ describe('TournamentCard', () => {
             unseenMatches: 0,
             rank: 4,
             teamCount: null,
+            bracketStage: null,
             matchesPlayed: 5,
             losses: 2,
             mmr: null,
@@ -154,6 +155,15 @@ describe('TournamentCard', () => {
       expect(line({ teamCount: 6 })).toContain('tournamentCard.standing.outOfTeams#6')
     })
 
+    it('names the round of a bracket, or the one the player went out in', () => {
+      const round = { roundName: 'Semi-finals', roundNameKey: null }
+      const stage = (status: string) => line({ rank: null, bracketStage: { status, round } })
+      expect(stage('playing')).toContain('Semi-finals')
+      expect(stage('playing')).toContain('tournamentCard.stage.current')
+      expect(stage('eliminated')).toContain('tournamentCard.stage.eliminated')
+      expect(stage('eliminated')).toContain('Semi-finals')
+    })
+
     it('leads a ranked card with the tier, the position under it', () => {
       const tier = (level: number, name: string, minMmr: number) => ({
         id: name,
@@ -179,6 +189,7 @@ describe('TournamentCard', () => {
             tournamentId: 't1',
             unseenMatches: 3,
             teamCount: null,
+            bracketStage: null,
             rank: 2,
             matchesPlayed: 9,
             losses: 4,

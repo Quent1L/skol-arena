@@ -88,6 +88,26 @@
         </div>
       </template>
 
+      <!-- Bracket: the round the player is in, or where their run ended -->
+      <div v-else-if="standing.kind === 'stage'" class="flex min-w-0 items-center gap-3">
+        <span
+          class="flex size-10 shrink-0 items-center justify-center rounded-xl text-lg"
+          :class="standing.iconClass"
+          aria-hidden="true"
+        >
+          <i :class="standing.icon"></i>
+        </span>
+        <div class="min-w-0">
+          <p
+            class="font-headline truncate text-xl leading-tight font-extrabold"
+            :class="standing.titleClass"
+          >
+            {{ standing.title }}
+          </p>
+          <p class="truncate text-sm text-muted">{{ standing.text }}</p>
+        </div>
+      </div>
+
       <p v-else class="self-center text-sm text-muted">{{ standing.text }}</p>
     </div>
 
@@ -130,7 +150,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { ClientTournamentSummary, TournamentHighlight } from '@skol-arena/shared/types/index'
+import type {
+  BracketStage,
+  ClientTournamentSummary,
+  TournamentHighlight,
+} from '@skol-arena/shared/types/index'
 import { MODE_STYLE } from '@/utils/mode-style'
 import { eventRoute } from '@/utils/event-route'
 import { getSubRank, getTierForMmr } from '@/composables/ranked/tier-math'
@@ -138,7 +162,7 @@ import { getTierIconClass, getTierIconTileClass } from '@/composables/ranked/tie
 import { useServerLabels } from '@/i18n/serverLabels'
 
 const { t, locale } = useI18n()
-const { tierLabel } = useServerLabels()
+const { tierLabel, roundName } = useServerLabels()
 
 interface Props {
   tournament: ClientTournamentSummary
@@ -212,6 +236,14 @@ function ordinalSuffix(n: number): string {
 type Standing =
   | { kind: 'unseen' | 'plain'; text: string }
   | {
+      kind: 'stage'
+      title: string
+      text: string
+      icon: string
+      iconClass: string
+      titleClass: string
+    }
+  | {
       kind: 'rank'
       rank: number
       suffix: string
@@ -234,6 +266,7 @@ const standing = computed<Standing>(() => {
     }
   }
   if (h?.rank) return rankStanding(h, h.rank)
+  if (h?.bracketStage) return stageStanding(h.bracketStage)
   if (h && !isEnded.value) {
     return { kind: 'plain', text: t('tournamentCard.standing.notRanked') }
   }
@@ -250,6 +283,27 @@ function tierOf({ mmr, tiers }: TournamentHighlight) {
     label: tierLabel(tier, getSubRank(mmr, tier, tiers)),
     iconClass: getTierIconTileClass(tier),
     icon: getTierIconClass(tier),
+  }
+}
+
+function stageStanding({ status, round }: BracketStage): Standing {
+  if (status === 'eliminated') {
+    return {
+      kind: 'stage',
+      title: t('tournamentCard.stage.eliminated'),
+      text: roundName(round),
+      icon: 'fa fa-xmark',
+      iconClass: 'bg-surface-container-highest text-muted',
+      titleClass: 'text-muted',
+    }
+  }
+  return {
+    kind: 'stage',
+    title: roundName(round),
+    text: t('tournamentCard.stage.current'),
+    icon: MODE_STYLE.bracket.icon,
+    iconClass: 'bg-mode-bracket-container text-on-mode-bracket-container',
+    titleClass: 'text-highlighted',
   }
 }
 
