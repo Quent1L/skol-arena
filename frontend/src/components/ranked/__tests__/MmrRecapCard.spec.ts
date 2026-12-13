@@ -55,6 +55,13 @@ afterEach(() => {
 })
 
 describe('MmrRecapCard', () => {
+  it('keeps the page behind from scrolling until it closes', () => {
+    const wrapper = mountCard([ev()])
+    expect(document.body.style.overflow).toBe('hidden')
+    wrapper.unmount()
+    expect(document.body.style.overflow).toBe('')
+  })
+
   it('net total = sum of displayDelta (falls back to mmrDelta when null)', () => {
     mountCard([
       ev({ reason: 'recalculated', mmrDelta: 18, displayDelta: 3 }),

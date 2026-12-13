@@ -1,4 +1,5 @@
 import { computed, onMounted, onUnmounted, ref, watch, type WatchSource } from 'vue'
+import { useScrollLock } from '@vueuse/core'
 
 /**
  * Full-screen moments currently on screen: an MMR recap, a badge reveal, a rewind…
@@ -27,12 +28,18 @@ export function acquireScreen(): () => void {
   return hold()
 }
 
-/** For a component that is on screen exactly while it is mounted. */
+/**
+ * For a full-screen component on screen exactly while it is mounted. The page behind must not
+ * scroll under it.
+ */
 export function holdScreen(): void {
   let release: (() => void) | null = null
+  const pageLocked = useScrollLock(document.body)
   onMounted(() => {
     release = hold()
+    pageLocked.value = true
   })
+  // The lock lifts by itself with the component's scope.
   onUnmounted(() => release?.())
 }
 
