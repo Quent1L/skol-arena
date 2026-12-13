@@ -5,20 +5,15 @@
     leave-active-class="transition duration-200 ease-in motion-reduce:transition-opacity"
     leave-to-class="translate-y-2 scale-[0.97] opacity-0 motion-reduce:translate-y-0 motion-reduce:scale-100"
   >
-    <!-- Same surface as the app's cards (slate, no visible border); the violet icon chip
-         sets it apart from the neutral system toasts — it asks, it does not inform.
+    <!-- Lighter surface and a shadow, an exception to the flat cards: it floats over lists
+         of those same cards and would blend into them otherwise.
          Bottom-right and able to hold buttons: the app toaster is top-right and
          useAppToast drops non-error toasts on phones. -->
     <div
       v-if="visible && current"
       ref="cardRef"
-      class="vote-prompt fixed inset-x-4 touch-none z-50 flex origin-bottom gap-3 overflow-hidden rounded-xl border border-outline-variant bg-surface-container-low p-4 sm:left-auto sm:right-4 sm:w-96 sm:origin-bottom-right"
-      :class="{
-        'above-nav': hasBottomNav,
-        // Room for the countdown bar; the one-line thanks sits level with the icon.
-        'pb-5': step !== 'thanks',
-        'items-center': step === 'thanks',
-      }"
+      class="vote-prompt fixed inset-x-4 touch-none z-50 flex origin-bottom flex-col gap-2 overflow-hidden rounded-xl border border-primary/35 bg-surface-container-high p-3 shadow-xl shadow-background/80 sm:left-auto sm:right-4 sm:w-96 sm:origin-bottom-right"
+      :class="{ 'above-nav': hasBottomNav, 'pt-4': step !== 'thanks' }"
       :style="swipeStyle"
       role="dialog"
       :aria-label="t('votePrompt.label')"
@@ -28,33 +23,66 @@
       @mouseenter="hovered = true"
       @mouseleave="hovered = false"
     >
-      <div class="grid size-9 shrink-0 place-items-center rounded-lg bg-mode-ranked-container">
-        <UIcon
-          :name="step === 'thanks' ? 'i-fa7-solid:circle-check' : 'i-fa7-solid:check-to-slot'"
-          class="size-4 text-primary"
-        />
-      </div>
+      <!-- Flush with the top edge: the card's overflow clips it to the rounded corners. -->
+      <UProgress
+        v-if="step !== 'thanks' && !engaged"
+        :model-value="(remaining / duration) * 100"
+        size="sm"
+        class="absolute inset-x-0 top-0 motion-reduce:opacity-40"
+        :ui="{
+          base: 'rounded-none bg-surface-container-highest',
+          indicator: 'rounded-none motion-reduce:transition-none',
+        }"
+        data-testid="vote-prompt-progress"
+      />
 
-      <div class="flex w-0 flex-1 flex-col gap-2">
-        <!-- Right after entering a match, this card replaces the "match saved" toast. -->
-        <p
-          v-if="current.source === 'entry' && step !== 'thanks'"
-          class="flex items-center gap-1.5 pr-6 text-sm text-muted"
-          data-testid="vote-prompt-saved"
-        >
-          <UIcon name="i-fa7-solid:check" class="size-3.5 text-success" />
-          {{ t('votePrompt.matchSaved') }}
-        </p>
+      <output v-if="step === 'thanks'" class="block text-sm font-medium text-highlighted">{{
+        t('votePrompt.thanks')
+      }}</output>
+
+      <template v-else>
+        <div class="flex items-center justify-between gap-2">
+          <!-- Right after entering a match, this card replaces the "match saved" toast. -->
+          <p
+            v-if="justSaved"
+            class="flex items-center gap-1.5 text-xs font-semibold text-success"
+            data-testid="vote-prompt-saved"
+          >
+            <UIcon name="i-fa7-solid:circle-check" class="size-3.5" />
+            {{ t('votePrompt.matchSaved') }}
+          </p>
+          <p v-else class="font-headline font-bold text-highlighted">{{ question }}</p>
+
+          <div class="flex shrink-0 items-center gap-1">
+            <span
+              v-if="hasTwoSteps"
+              class="rounded-full bg-surface-container-highest px-2 py-0.5 text-xs font-semibold tabular-nums text-default"
+              data-testid="vote-prompt-step"
+              >{{ step === 'mvp' ? 1 : 2 }}/2</span
+            >
+            <UButton
+              icon="i-fa7-solid:xmark"
+              color="neutral"
+              variant="ghost"
+              size="md"
+              :aria-label="t('common.close')"
+              data-testid="vote-prompt-close"
+              @click="end('dismissed')"
+            />
+          </div>
+        </div>
+
+        <p v-if="justSaved" class="font-headline font-bold text-highlighted">{{ question }}</p>
 
         <template v-if="step === 'mvp'">
-          <p class="pr-6 text-sm font-medium text-highlighted">{{ t('votePrompt.mvpQuestion') }}</p>
-          <div class="flex flex-wrap items-center gap-1.5">
+          <div class="flex flex-wrap gap-2">
             <UButton
               v-for="id in prompt.mvpCandidateIds"
               :key="id"
               color="neutral"
               variant="outline"
               size="md"
+              class="rounded-full bg-surface-container-low py-2 pl-3 pr-4"
               :disabled="busy"
               :data-testid="`vote-prompt-mvp-${id}`"
               @click="pickMvp(id)"
@@ -64,69 +92,43 @@
               </template>
               {{ nameOf(id) }}
             </UButton>
-            <UButton
-              :label="t('votePrompt.skip')"
-              variant="link"
-              color="neutral"
-              size="sm"
-              data-testid="vote-prompt-skip"
-              @click="skipMvp"
-            />
           </div>
+          <UButton
+            :label="t('votePrompt.skip')"
+            trailing-icon="i-fa7-solid:arrow-right"
+            variant="link"
+            color="neutral"
+            size="sm"
+            class="self-end"
+            data-testid="vote-prompt-skip"
+            @click="skipMvp"
+          />
         </template>
 
-        <template v-else-if="step === 'fairPlay'">
-          <p class="pr-6 text-sm font-medium text-highlighted">{{ fairPlayQuestion }}</p>
-          <!-- One line: the 👍 and the way to the full vote are the same choice. -->
-          <div class="flex items-center gap-1.5">
-            <UButton
-              icon="i-fa7-solid:thumbs-up"
-              :label="t('matchVotes.fairPlay.up')"
-              size="md"
-              :disabled="busy"
-              data-testid="vote-prompt-thumbs-up"
-              @click="thumbsUp"
-            />
-            <UButton
-              :label="t('votePrompt.moreOptions')"
-              trailing-icon="i-fa7-solid:arrow-right"
-              variant="link"
-              color="neutral"
-              size="sm"
-              class="shrink-0 whitespace-nowrap"
-              :to="`/matches/${prompt.matchId}#fair-play`"
-              data-testid="vote-prompt-more"
-              @click="end('skipped')"
-            />
-          </div>
-        </template>
-
-        <output v-else class="block text-sm font-medium text-highlighted">{{
-          t('votePrompt.thanks')
-        }}</output>
-      </div>
-
-      <!-- The thanks step closes on its own within a second or two. -->
-      <UButton
-        v-if="step !== 'thanks'"
-        icon="i-fa7-solid:xmark"
-        color="neutral"
-        variant="link"
-        size="md"
-        class="absolute right-2 top-2"
-        :aria-label="t('common.close')"
-        data-testid="vote-prompt-close"
-        @click="end('dismissed')"
-      />
-
-      <UProgress
-        v-if="step !== 'thanks' && !engaged"
-        :model-value="(remaining / duration) * 100"
-        size="2xs"
-        class="absolute inset-x-4 bottom-1.5 motion-reduce:opacity-40"
-        :ui="{ base: 'bg-surface-container-high', indicator: 'motion-reduce:transition-none' }"
-        data-testid="vote-prompt-progress"
-      />
+        <!-- One line: the 👍 and the way to the full vote are the same choice. -->
+        <div v-else class="flex flex-wrap items-center justify-between gap-2">
+          <UButton
+            icon="i-fa7-solid:thumbs-up"
+            :label="t('matchVotes.fairPlay.up')"
+            size="md"
+            class="rounded-full"
+            :disabled="busy"
+            data-testid="vote-prompt-thumbs-up"
+            @click="thumbsUp"
+          />
+          <UButton
+            :label="t('votePrompt.moreOptions')"
+            trailing-icon="i-fa7-solid:arrow-right"
+            variant="link"
+            color="neutral"
+            size="sm"
+            class="shrink-0 whitespace-nowrap"
+            :to="`/matches/${prompt.matchId}#fair-play`"
+            data-testid="vote-prompt-more"
+            @click="end('skipped')"
+          />
+        </div>
+      </template>
     </div>
   </Transition>
 </template>
@@ -203,6 +205,14 @@ const fairPlayQuestion = computed(() =>
   prompt.value.fairPlayTargetIds.length > 1
     ? t('votePrompt.fairPlayTeamQuestion')
     : t('votePrompt.fairPlayQuestion', { name: nameOf(prompt.value.fairPlayTargetIds[0] ?? '') }),
+)
+
+const question = computed(() =>
+  step.value === 'mvp' ? t('votePrompt.mvpQuestion') : fairPlayQuestion.value,
+)
+const justSaved = computed(() => current.value?.source === 'entry')
+const hasTwoSteps = computed(
+  () => prompt.value.mvpCandidateIds.length > 0 && prompt.value.fairPlayTargetIds.length > 0,
 )
 
 // ── Inactivity ──────────────────────────────────────────────────────────

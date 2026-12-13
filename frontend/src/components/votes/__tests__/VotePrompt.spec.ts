@@ -121,6 +121,17 @@ describe('VotePrompt', () => {
     expect(wrapper.html()).not.toContain('thumbs-down')
   })
 
+  it('numbers the steps only when there are two of them', async () => {
+    const wrapper = await mountPrompt(prompt())
+    expect(wrapper.get('[data-testid="vote-prompt-step"]').text()).toBe('1/2')
+    await wrapper.get('[data-testid="vote-prompt-skip"]').trigger('click')
+    expect(wrapper.get('[data-testid="vote-prompt-step"]').text()).toBe('2/2')
+
+    useVotePrompt().close()
+    const single = await mountPrompt(prompt({ mvpCandidateIds: [] }))
+    expect(single.find('[data-testid="vote-prompt-step"]').exists()).toBe(false)
+  })
+
   it('goes MVP → fair-play 👍 for the whole team → thanks', async () => {
     const wrapper = await mountPrompt(prompt())
     await wrapper.get('[data-testid="vote-prompt-mvp-julie"]').trigger('click')

@@ -3326,7 +3326,7 @@
   "votePrompt": {
     "label": "Vote on your last match",
     "mvpQuestion": "Pick the MVP of your last match",
-    "skip": "Skip →",
+    "skip": "Skip",
     "fairPlayQuestion": "A word on {name}'s fair-play?",
     "fairPlayTeamQuestion": "A word on the other team's fair-play?",
     "thanks": "Thanks ✓",
