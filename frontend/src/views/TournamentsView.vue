@@ -1,30 +1,27 @@
 <template>
   <div class="mx-auto w-full max-w-7xl space-y-8 px-4 py-5 md:px-6 md:py-8">
     <!-- Greeting -->
-    <div class="flex items-start justify-between gap-3">
-      <div class="min-w-0">
-        <h1
-          class="font-headline flex items-center gap-2.5 text-2xl font-bold text-highlighted sm:text-[28px] sm:leading-[34px]"
+    <div class="flex items-center justify-between gap-3">
+      <h1
+        class="font-headline flex min-w-0 items-center gap-2.5 text-2xl font-bold text-highlighted sm:text-[28px] sm:leading-[34px]"
+      >
+        <!-- Only the solid Font Awesome set ships with the app: the outlined hand is drawn. -->
+        <svg
+          class="wave-hand size-7 shrink-0 text-gold"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
         >
-          <!-- Only the solid Font Awesome set ships with the app: the outlined hand is drawn. -->
-          <svg
-            class="wave-hand size-7 shrink-0 text-gold"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path
-              d="M18.5 11.5V6.5a1.5 1.5 0 0 0-3 0v4V4.5a1.5 1.5 0 0 0-3 0v6v-5a1.5 1.5 0 0 0-3 0v7l-1.9-1.9a1.5 1.5 0 0 0-2.2 2.1l3.8 4.5A5 5 0 0 0 13 19h1.5a4.5 4.5 0 0 0 4.5-4.5v-3a1.5 1.5 0 0 0-1.5-1.5"
-            />
-          </svg>
-          <span class="min-w-0 wrap-break-word">{{ greeting }}</span>
-        </h1>
-        <p class="mt-1 text-sm text-muted">{{ t(`tournamentsView.taglines.${taglineKey}`) }}</p>
-      </div>
+          <path
+            d="M18.5 11.5V6.5a1.5 1.5 0 0 0-3 0v4V4.5a1.5 1.5 0 0 0-3 0v6v-5a1.5 1.5 0 0 0-3 0v7l-1.9-1.9a1.5 1.5 0 0 0-2.2 2.1l3.8 4.5A5 5 0 0 0 13 19h1.5a4.5 4.5 0 0 0 4.5-4.5v-3a1.5 1.5 0 0 0-1.5-1.5"
+          />
+        </svg>
+        <span class="truncate">{{ greeting }}</span>
+      </h1>
       <UButton
         v-if="canManageTournaments"
         icon="i-fa7-solid:gear"
@@ -236,8 +233,8 @@ import type { ClientTournamentSummary } from '@skol-arena/shared'
 const RECENTLY_FINISHED_DAYS = 7
 const GRACE_PERIOD_MS = RECENTLY_FINISHED_DAYS * 86_400_000
 
-const GREETING_KEYS = ['salut', 'hey', 're', 'welcomeBack', 'goodToSeeYou'] as const
-const TAGLINE_KEYS = ['rematch', 'climb', 'challenge', 'quickGame', 'goodSession'] as const
+// Short ones only: the greeting has to hold on one line on a phone.
+const GREETING_KEYS = ['salut', 'hey', 're'] as const
 
 const { t } = useI18n()
 const { tournaments, loading, error, listTournaments } = useTournamentService()
@@ -268,7 +265,6 @@ const firstName = computed(() => {
 const pick = <T,>(keys: readonly T[]) =>
   keys[crypto.getRandomValues(new Uint32Array(1))[0]! % keys.length]!
 const greetingKey = pick(GREETING_KEYS)
-const taglineKey = pick(TAGLINE_KEYS)
 const greeting = computed(() =>
   t(`tournamentsView.greetings.${greetingKey}`, { name: firstName.value }),
 )

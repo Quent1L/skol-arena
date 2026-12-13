@@ -2698,21 +2698,12 @@
       "reset": "Reset"
     },
     "greetings": {
-      "goodToSeeYou": "Good to see you, {name}!",
       "hey": "Hey {name}!",
-      "re": "Back again, {name}!",
-      "salut": "Hi {name}!",
-      "welcomeBack": "Welcome back, {name}!"
+      "re": "Hello {name}!",
+      "salut": "Hi {name}!"
     },
     "myEvents": {
       "title": "My events"
-    },
-    "taglines": {
-      "rematch": "The tables are waiting. Ready for a rematch?",
-      "climb": "On your way to the top of the standings.",
-      "challenge": "Who dares to challenge you today?",
-      "quickGame": "A quick game before the next break?",
-      "goodSession": "Enjoy your session on Skol!"
     },
     "tags": {
       "bracket": "Bracket",
