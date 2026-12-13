@@ -228,6 +228,7 @@
 </template>
 
 <script setup lang="ts">
+import { CHART_AREA, CHART_LINE } from '@/utils/chart-colors'
 import { computed, onMounted, onBeforeUnmount, provide, ref, nextTick, watch } from 'vue'
 import { STAT_ROWS_ARE_PLAYERS } from '@/utils/player-link'
 import VoteOfTheWeek from '@/components/votes/VoteOfTheWeek.vue'
@@ -317,8 +318,8 @@ const momentumChartData = computed(() => {
       {
         label: t('tournamentStatsTab.chartLabel'),
         data: stats.momentum.map((d) => d.matchCount),
-        borderColor: '#ac8eff',
-        backgroundColor: 'rgba(172, 142, 255, 0.15)',
+        borderColor: CHART_LINE,
+        backgroundColor: CHART_AREA,
         fill: true,
       },
     ],

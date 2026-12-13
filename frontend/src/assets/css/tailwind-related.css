@@ -90,6 +90,10 @@
   --color-match-win: #1fe39a;
   --color-match-loss: #ff7b8a;
   --color-match-neutral: var(--color-slate-400);
+  /* `text-match-*` are light tints, `bg-match-*` saturated fills: the tints look washed out
+     on bars and dots. utils/chart-colors.ts repeats the fills for the charts. */
+  --background-color-match-win: #00bc7d;
+  --background-color-match-loss: #fb2c36;
 }
 
 /* Tailwind v4's preflight resets buttons to `cursor: default`, and Nuxt UI's button

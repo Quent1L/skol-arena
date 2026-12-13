@@ -277,6 +277,7 @@
 </template>
 
 <script setup lang="ts">
+import { CHART_AREA, CHART_LINE, CHART_LOSS, CHART_WIN } from '@/utils/chart-colors'
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppChart from '@/components/charts/AppChart.vue'
@@ -457,19 +458,23 @@ const chartPoints = computed(() => {
 
 const chartStartIndex = computed(() => allChartPoints.value.length - chartPoints.value.length)
 
+const pointColors = computed(() =>
+  chartPoints.value.map((e) => (e.mmrDelta >= 0 ? CHART_WIN : CHART_LOSS)),
+)
+
 const chartData = computed(() => ({
   labels: chartPoints.value.map((_, i) => `M${chartStartIndex.value + i + 1}`),
   datasets: [
     {
       label: t('playerMmrProfile.mmrLabel'),
       data: chartPoints.value.map((e) => e.mmrAfter),
-      pointBackgroundColor: chartPoints.value.map((e) => (e.mmrDelta >= 0 ? '#1fe39a' : '#ff7b8a')),
-      pointBorderColor: chartPoints.value.map((e) => (e.mmrDelta >= 0 ? '#1fe39a' : '#ff7b8a')),
+      pointBackgroundColor: pointColors.value,
+      pointBorderColor: pointColors.value,
       pointRadius: 5,
-      borderColor: '#ac8eff',
+      borderColor: CHART_LINE,
       borderWidth: 2,
       fill: true,
-      backgroundColor: 'rgba(172, 142, 255, 0.2)',
+      backgroundColor: CHART_AREA,
       tension: 0.3,
     },
   ],

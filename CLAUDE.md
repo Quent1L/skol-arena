@@ -89,6 +89,8 @@ The frontend uses Nuxt UI v4 in Vue/Vite mode (`@nuxt/ui/vite`).
   depend on it
 - `text-primary` is a light lilac, `bg-primary` the saturated violet: text on a primary fill
   is `text-on-primary-container`, not `text-inverted`
+- Same split for results: `text-match-win`/`text-match-loss` are light tints, the `bg-`
+  forms saturated fills. Charts take the fills from `utils/chart-colors.ts`
 - Fonts: Mulish for headings (`font-headline`), Instrument Sans for text, Source Code Pro
   (`font-mono`) for scores and ranks
 - A tournament mode's icon and colour come from `utils/mode-style.ts`, a tier's from

@@ -50,6 +50,7 @@
 </template>
 
 <script setup lang="ts">
+import { CHART_AREA, CHART_LINE } from '@/utils/chart-colors'
 import { computed, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppChart from '@/components/charts/AppChart.vue'
@@ -102,9 +103,9 @@ const chartData = computed(() => ({
   datasets: [
     {
       data: series.value,
-      borderColor: '#ac8eff',
+      borderColor: CHART_LINE,
       borderWidth: 2,
-      backgroundColor: 'rgba(172, 142, 255, 0.15)',
+      backgroundColor: CHART_AREA,
       fill: true,
       tension: 0.3,
       pointRadius: 0,

@@ -18,7 +18,12 @@
     <div class="track-wrap" :class="{ 'is-complete': completed, 'is-instant': isSnapping }">
       <div class="track">
         <div class="fill base" :style="baseStyle"></div>
-        <div v-if="!provisional" class="fill delta" :style="deltaStyle"></div>
+        <div
+          v-if="!provisional"
+          class="fill delta"
+          :class="isGain ? 'bg-match-win' : 'bg-match-loss'"
+          :style="deltaStyle"
+        ></div>
         <span
           v-for="tick in tickPositions"
           :key="tick"
@@ -45,8 +50,6 @@ import { useServerLabels } from '@/i18n/serverLabels'
  */
 const EASING = 'cubic-bezier(0.33, 1, 0.68, 1)'
 
-const GAIN = '#1fe39a'
-const LOSS = '#ff7b8a'
 const PROVISIONAL_STRIPES = 'repeating-linear-gradient(45deg, #64748b 0px 4px, #475569 4px 8px)'
 
 const props = withDefaults(
@@ -137,7 +140,6 @@ const deltaStyle = computed((): CSSProperties => {
   return {
     left: `${left}%`,
     width: `${width}%`,
-    background: isGain.value ? GAIN : LOSS,
     transition: transition.value,
   }
 })
