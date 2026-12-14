@@ -239,6 +239,7 @@ function awaitPending(pending: Promise<unknown>, viaKey: boolean) {
 
 function commit(viaKey: boolean) {
   clearTimeout(timer)
+  navigator.vibrate?.(10)
   x.set(travel.value)
   let out: void | Promise<unknown>
   try {
