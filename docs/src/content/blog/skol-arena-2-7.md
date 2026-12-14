@@ -173,10 +173,15 @@ Now
 
 - Changing the players of a match when you edit it now works.
 - A scheduled match no longer shows 0-0.
+- A match always counts with the end-of-match type you picked: the list now shows only the
+  types of the competition. A super admin can add a new type to a competition already under
+  way by applying the discipline's changes to it.
 - A bracket follows the result you just entered, and no longer loads forever.
 - The bottom bar no longer hides the end of the page in a phone browser.
 - A tournament past its last day says it has ended.
 - Signing out clears everything, so the next player starts clean.
+- When a super admin applies a discipline's changes, the message now names any competition
+  that could not be updated.
 
 ## Running your own instance?
 
