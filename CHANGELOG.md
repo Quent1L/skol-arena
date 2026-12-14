@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.8.0](https://github.com/Quent1L/skol-arena/compare/2.7.0...2.8.0) (2026-12-14)
+
+### ✨ New Features
+
+* **nav:** stop the glass bar flashing and split its settings ([3a98ed2](https://github.com/Quent1L/skol-arena/commit/3a98ed253eb4cd3dc4e9774fdf169deabaf278aa))
+
+### 🐛 Bug Fixes
+
+* **match:** show which player is the MVP on match cards ([395a4f8](https://github.com/Quent1L/skol-arena/commit/395a4f83e029f4fa342168fb634f0491d0b7f998))
+
 ## [2.7.0](https://github.com/Quent1L/skol-arena/compare/2.6.1...2.7.0) (2026-12-14)
 
 ### ✨ New Features
