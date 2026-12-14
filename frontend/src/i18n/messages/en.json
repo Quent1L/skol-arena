@@ -2126,8 +2126,6 @@
     "appearance": {
       "darkMode": "Dark mode",
       "darkModeDesc": "Enable the dark theme for the interface",
-      "lens": "Glass effect",
-      "lensDesc": "The edges of the bar bend the page like a lens. Turn this off first if scrolling stutters.",
       "preview": "Preview",
       "title": "Mobile navigation bar",
       "transparency": "Transparency",

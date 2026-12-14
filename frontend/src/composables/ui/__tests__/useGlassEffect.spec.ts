@@ -13,7 +13,6 @@ describe('useGlassEffect', () => {
   it('starts enabled, at the default transparency', async () => {
     const glass = await load()
     expect(glass.enabled.value).toBe(true)
-    expect(glass.lens.value).toBe(true)
     expect(glass.opacity.value).toBe(72)
   })
 
@@ -21,12 +20,10 @@ describe('useGlassEffect', () => {
     const glass = await load()
     glass.transparency.value = 20
     glass.enabled.value = false
-    glass.lens.value = false
     await nextTick()
 
     const reloaded = await load()
     expect(reloaded.enabled.value).toBe(false)
-    expect(reloaded.lens.value).toBe(false)
     expect(reloaded.opacity.value).toBe(100)
     expect(reloaded.transparency.value).toBe(20)
   })
