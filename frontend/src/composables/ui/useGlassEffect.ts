@@ -2,7 +2,7 @@ import { computed } from 'vue'
 import { useLocalStorage } from '@vueuse/core'
 
 /** Bounds of the transparency, in %: past the upper one the labels get hard to read. */
-export const GLASS_TRANSPARENCY = { min: 10, max: 60, step: 2, default: 38 } as const
+export const GLASS_TRANSPARENCY = { min: 10, max: 60, step: 2, default: 28 } as const
 
 // Module level: the settings page and every glass surface share the same state.
 const enabled = useLocalStorage('skol.glass.enabled', true)

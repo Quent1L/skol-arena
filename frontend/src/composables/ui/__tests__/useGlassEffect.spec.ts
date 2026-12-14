@@ -13,7 +13,7 @@ describe('useGlassEffect', () => {
   it('starts enabled, at the default transparency', async () => {
     const glass = await load()
     expect(glass.enabled.value).toBe(true)
-    expect(glass.opacity.value).toBe(62)
+    expect(glass.opacity.value).toBe(72)
   })
 
   it('remembers both choices', async () => {
@@ -29,7 +29,7 @@ describe('useGlassEffect', () => {
   })
 
   it.each([
-    ['garbage', 38],
+    ['garbage', 28],
     ['0', 10],
     ['100', 60],
   ])('turns a stored "%s" into %i', async (stored, expected) => {

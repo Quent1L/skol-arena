@@ -79,7 +79,7 @@ const refracts = computed(
 // Off means no filter at all: the blur is what costs frames on a slow phone, not the tint.
 const backdropFilter = computed(() => {
   if (!enabled.value) return 'none'
-  return refracts.value ? `url(#${filterId}) blur(3px) var(--glass-light)` : undefined
+  return refracts.value ? `url(#${filterId}) blur(8px) var(--glass-light)` : undefined
 })
 
 const glassStyle = computed(() => ({
@@ -90,15 +90,16 @@ const glassStyle = computed(() => ({
 
 <style scoped>
 .liquid-glass {
-  /* Smoked: a near-black tint, over colours pushed up so they still come through it. */
-  --glass-light: saturate(2.2) brightness(1.5);
+  /* Smoked: a near-black tint, over colours pushed up so they still come through it, and a
+     blur wide enough that text scrolling behind never reads through the labels. */
+  --glass-light: saturate(1.6) brightness(1.1);
 
   background: color-mix(
     in srgb,
     #080a10 var(--glass-opacity, var(--glass-user-opacity)),
     transparent
   );
-  backdrop-filter: blur(6px) var(--glass-light);
+  backdrop-filter: blur(8px) var(--glass-light);
   /* Light caught by the rim, brighter at the top, then the lift off the page. */
   box-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 0.16),
