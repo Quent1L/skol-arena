@@ -1,7 +1,7 @@
 ---
 layout: ../../layouts/DocsLayout.astro
-title: Deployment
-description: Docker image, Docker Compose setup, first boot, and platform notes.
+title: Deploy with Docker Compose
+description: Deploy Skol Arena on your own server with Docker Compose, from the first boot to backups, upgrades and demo data.
 ---
 
 ## Docker image

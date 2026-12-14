@@ -1,7 +1,7 @@
 ---
 layout: ../../layouts/DocsLayout.astro
-title: Self-Hosting
-description: Run Skol Arena on your own infrastructure with Docker.
+title: Self-Host Your Tournament Platform
+description: Run Skol Arena, the open-source tournament and bracket software, on your own server with Docker and PostgreSQL.
 ---
 
 Skol Arena ships as a single Docker image containing the API, the built frontend,
