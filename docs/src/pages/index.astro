@@ -19,8 +19,12 @@ import bracketDesktop from '../assets/screenshots/bracket-desktop.png'
 import bracketMobile from '../assets/screenshots/bracket-mobile.png'
 import matchDesktop from '../assets/screenshots/match-desktop.png'
 import matchMobile from '../assets/screenshots/match-mobile.png'
+import kartMatch from '../assets/blog/2-7/kart-match.png'
 import playerDesktop from '../assets/screenshots/player-desktop.png'
 import playerMobile from '../assets/screenshots/player-mobile.png'
+import seasonStatsDesktop from '../assets/screenshots/season-stats-desktop.png'
+import tournamentsDesktop from '../assets/screenshots/tournaments-desktop.png'
+import tournamentsMobile from '../assets/screenshots/tournaments-mobile.png'
 
 const entry = async (id: string) => {
   const found = await getEntry('showcase', id)
@@ -59,38 +63,43 @@ const playerActions = [
   },
   {
     title: 'Confirm, contest, or cancel',
-    body: 'The opposing side confirms to finalize early, or contests it — which stops the timer and opens the discussion on the match, where the reporter corrects it or an organizer steps in.',
+    body: 'The opposing side confirms to finalize early, or contests it. Contesting stops the timer and opens a discussion on the match, where the reporter corrects the score or an organizer steps in.',
   },
   {
     title: 'Admin controls when you need them',
-    body: 'Tournament admins and delegated co-admins can edit, finalize, or delete any match. The competition just does not stall waiting on them.',
+    body: 'Tournament admins and delegated co-admins can edit, finalize, or delete any match.',
   },
 ]
 
+/** Each one is shown by the part of a real capture that proves it. */
 const differentiators = [
   {
-    title: 'Brackets seeded from your season',
-    body: 'A final bracket can be drawn at random or seeded straight from a finished championship’s standings, so the season you just played decides the matchups.',
-  },
-  {
-    title: 'Mobile-first for real-world play',
-    body: 'Dedicated mobile screens, not a shrunken desktop layout, plus an installable PWA. Report a result or check standings from the venue in seconds.',
-  },
-  {
-    title: 'Championships that fit real schedules',
-    body: 'No obligation for everyone to play everyone. Cap match volume, run the season over weeks, and let availability decide who plays who.',
+    title: 'Duels, teams, or up to eight sides',
+    body: 'Play 1v1, 2v2 with fixed or flexible teams, or a 1v1v1 kart race ranked by finishing order. Championships and ranked seasons take up to eight sides per match; brackets stay duels.',
+    shot: kartMatch,
+    // The first three drivers of the race, down to the gap above the fourth.
+    region: { x: 0.0308, y: 0.1635, w: 0.9385, h: 0.4865 },
+    width: 310,
+    alt: 'The podium of a kart race: three drivers in finishing order, with their score and rating change',
+    class: 'md:col-span-2 md:grid md:grid-cols-2 md:items-center',
   },
   {
     title: 'Guardrails that keep standings credible',
-    body: 'Per-tournament validation modes, a trust score that resets on dispute, and championship caps on matches per player, repeat opponents, and repeat partners.',
+    body: 'Pick how a result gets validated, per tournament. Reliable reporters build a trust score that a dispute resets.',
+    shot: matchDesktop,
+    region: { x: 0.2007, y: 0.4495, w: 0.357, h: 0.325 },
+    width: 320,
+    alt: 'A result waiting for confirmation by an opponent within two days, with the choice to accept or dispute it',
+    class: '',
   },
   {
-    title: 'Match formats beyond 1v1',
-    body: 'Solo play, static rosters that stay together all season, or flex teams grouped per match, with configurable minimum and maximum team sizes.',
-  },
-  {
-    title: 'Scoring rules that follow your discipline',
-    body: 'Define the games you play once, then set their outcome types, point weights, and MMR multipliers. A forfeit does not have to move anyone’s rating.',
+    title: 'Scoring that follows your discipline',
+    body: 'Give every outcome its own points and MMR multiplier. A forfeit does not have to move anyone’s rating.',
+    shot: seasonStatsDesktop,
+    region: { x: 0.262, y: 0.603, w: 0.3, h: 0.248 },
+    width: 320,
+    alt: 'How the matches of a season ended: forfeits, standard wins and overtime wins',
+    class: '',
   },
 ]
 
@@ -121,29 +130,25 @@ const audiences = [
 >
   <!-- Hero: what it is, then the bracket on the wall and the same one in a player's hand -->
   <section class="animate-fade-up mx-auto max-w-6xl px-6 pt-14 sm:pt-16">
-    <div class="grid items-end gap-x-16 gap-y-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-      <div>
-        {/* The brand tagline, read from SITE so it cannot drift from the footer. A kicker
-            rather than the h1: the h1 is what Pagefind shows as this page's search
-            result, so it has to say what the product is. */}
-        <p class="mb-4 font-semibold text-primary">{SITE.tagline}</p>
-        <h1 class="text-4xl leading-[1.08] font-bold tracking-[-0.02em] text-balance text-white sm:text-[3.25rem]">
-          {hero.data.title}
-        </h1>
+    {/* The brand tagline, read from SITE so it cannot drift from the footer. A kicker
+        rather than the h1: the h1 is what Pagefind shows as this page's search
+        result, so it has to say what the product is. */}
+    <p class="mb-4 font-semibold text-primary">{SITE.tagline}</p>
+    <h1 class="max-w-4xl text-4xl leading-[1.08] font-bold tracking-[-0.02em] text-pretty text-white sm:text-[3.25rem] sm:text-balance">
+      {hero.data.title}
+    </h1>
+    <div class="mt-6 flex flex-col gap-x-16 gap-y-6 lg:flex-row lg:items-end lg:justify-between">
+      <div class="max-w-[58ch] text-lg leading-relaxed text-slate-300">
+        <hero.Content />
       </div>
-      <div>
-        <div class="max-w-[52ch] text-lg leading-relaxed text-slate-300">
-          <hero.Content />
-        </div>
-        <div class="mt-6 flex flex-wrap gap-3">
-          <a href="/docs" class="btn btn-primary">
-            Get started
-          </a>
-          <a href={SITE.repo} target="_blank" rel="noreferrer" class="btn btn-secondary">
-            <Icon name="github" class="h-[18px] w-[18px]" />
-            View the source
-          </a>
-        </div>
+      <div class="flex shrink-0 flex-wrap gap-3">
+        <a href="/docs" class="btn btn-primary">
+          Get started
+        </a>
+        <a href={SITE.repo} target="_blank" rel="noreferrer" class="btn btn-secondary">
+          <Icon name="github" class="h-[18px] w-[18px]" />
+          View the source
+        </a>
       </div>
     </div>
 
@@ -284,34 +289,59 @@ const audiences = [
     />
   </section>
 
-  <!-- What sets it apart, as a reference list rather than another card grid -->
+  <!-- What sets it apart, each claim next to the screen that backs it -->
   <section class="border-t border-outline-variant">
     <div class="mx-auto max-w-6xl px-6 py-20">
       <SectionHeading title="Built for communities that need more than a standard tournament tool" />
-      <ul class="mt-10 grid gap-x-16 gap-y-8 sm:grid-cols-2">
+      <div class="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {differentiators.map((item) => (
-          <li>
-            <p class="font-semibold text-white">{item.title}</p>
-            <p class="mt-1.5 text-slate-300">{item.body}</p>
-          </li>
+          <article
+            class={`flex flex-col gap-6 rounded-xl border border-outline-variant bg-surface-container-low p-6 ${item.class}`}
+          >
+            <div>
+              <h3 class="text-lg font-bold text-white">{item.title}</h3>
+              <p class="mt-1.5 max-w-[62ch] text-slate-300">{item.body}</p>
+            </div>
+            <AppWindow
+              class="mt-auto"
+              src={item.shot}
+              alt={item.alt}
+              region={item.region}
+              width={item.width}
+            />
+          </article>
         ))}
-      </ul>
+        <article class="flex flex-col gap-6 rounded-xl border border-outline-variant bg-surface-container p-6 md:col-span-2 md:flex-row md:items-center md:justify-between lg:col-span-1 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:flex-col lg:items-stretch">
+          <div>
+            <h3 class="text-lg font-bold text-white">Mobile-first for real-world play</h3>
+            <p class="mt-1.5 max-w-[62ch] text-slate-300">
+              Dedicated phone screens and an installable app. Report a result or check the standings
+              from the venue, in seconds.
+            </p>
+          </div>
+          <DeviceShot
+            class="shrink-0 lg:my-auto"
+            desktop={tournamentsDesktop}
+            mobile={tournamentsMobile}
+            alt="A player's home screen: a challenge to accept, a result to confirm, and the competitions they play in"
+            width={280}
+          />
+        </article>
+      </div>
     </div>
   </section>
 
   <!-- Who runs it -->
-  <section class="border-t border-outline-variant">
-    <div class="mx-auto grid max-w-6xl gap-x-16 gap-y-8 px-6 py-20 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
-      <SectionHeading title="Who it is for" />
-      <dl class="divide-y divide-outline-variant">
-        {audiences.map((item) => (
-          <div class="grid gap-x-8 gap-y-1 py-4 first:pt-1 sm:grid-cols-[14rem_1fr]">
-            <dt class="font-semibold text-white">{item.title}</dt>
-            <dd class="text-slate-300">{item.desc}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
+  <section class="mx-auto max-w-6xl px-6 pb-20">
+    <SectionHeading title="Who it is for" />
+    <dl class="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+      {audiences.map((item) => (
+        <div>
+          <dt class="font-semibold text-white">{item.title}</dt>
+          <dd class="mt-1.5 text-slate-300">{item.desc}</dd>
+        </div>
+      ))}
+    </dl>
   </section>
 
   <!-- FAQ -->
@@ -334,11 +364,11 @@ const audiences = [
           docker pull quent1l/skol-arena:latest
         </code>
         <div class="mt-4 flex flex-wrap gap-3">
-          <a href="/docs/deployment" class="btn btn-primary">
+          <a href="/docs" class="btn btn-primary">
             Get started
           </a>
-          <a href="/docs" class="btn btn-secondary">
-            Read the docs
+          <a href="/docs/deployment#demo-data" class="btn btn-secondary">
+            Try the demo
           </a>
         </div>
       </div>

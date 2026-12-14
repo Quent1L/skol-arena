@@ -1,6 +1,6 @@
 ---
 title: Fair-play and MVP votes
-summary: After each match, players rate their opponents and name the MVP — standings and MMR stay untouched.
+summary: After each match, players rate their opponents and name the MVP. Standings and MMR stay untouched.
 order: 1
 icon: users
 pillar: championship
@@ -11,8 +11,8 @@ the way people play, never the result: no vote ever moves the standings or a rat
 
 ### Fair-play
 
-Right after a match, a small prompt offers a 👍 for each opponent in two taps — ignore it
-and it goes away. A 👎 takes a reason (bad faith, attitude, lateness…) and stays anonymous.
+Right after a match, a small prompt offers a thumbs up for each opponent in two taps. Ignore
+it and it goes away. A thumbs down takes a reason (bad faith, attitude, lateness…) and stays anonymous.
 Organizers get an alert when a player collects too many in a month, and only they can see
 who cast them.
 

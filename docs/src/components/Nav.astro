@@ -66,6 +66,7 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWit
             <li>
               <a
                 href={link.href}
+                aria-current={isActive(link.href) ? 'page' : undefined}
                 class={`block rounded-lg px-3 py-2 ${isActive(link.href) ? 'bg-surface-container text-white' : 'text-slate-300 hover:bg-surface-container'}`}
               >
                 {link.label}

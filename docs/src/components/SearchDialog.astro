@@ -142,7 +142,7 @@ import Icon from './Icon.astro'
 
       await loadPagefind()
       if (!pagefind) {
-        resultsEl.innerHTML = message('Search index unavailable — run <code>bun run build</code>.')
+        resultsEl.innerHTML = message('Search index unavailable. Run <code>bun run build</code>.')
         return
       }
 

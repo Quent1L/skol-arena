@@ -5,5 +5,4 @@ order: 0
 ---
 
 Run tournament brackets, championships and ranked ladders on your own server. Players
-create matches, report scores and contest the ones that are wrong, straight from their
-phones. You set the rules and keep every override, over a history that never resets.
+report scores and settle disputes from their phones.

@@ -1,6 +1,6 @@
 ---
 title: A discussion on every match
-summary: Contesting a result opens a thread instead of a dead end — players and organizers settle it in place.
+summary: 'Contesting a result opens a thread instead of a dead end: players and organizers settle it in place.'
 order: 2
 icon: chat
 pillar: platform

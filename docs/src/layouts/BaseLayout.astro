@@ -1,4 +1,5 @@
 ---
+import { Font } from 'astro:assets'
 import Nav from '../components/Nav.astro'
 import Icon from '../components/Icon.astro'
 import Seo from '../components/Seo.astro'
@@ -44,14 +45,11 @@ const repoUrl = SITE.repo
       noindex={noindex}
       jsonLd={jsonLd}
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Mulish:wght@600;700&family=Source+Code+Pro:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
+    <Font cssVariable="--font-instrument-sans" preload={[{ subset: 'latin' }]} />
+    <Font cssVariable="--font-mulish" preload={[{ subset: 'latin' }]} />
+    <Font cssVariable="--font-source-code-pro" />
   </head>
-  <body class="min-h-screen text-slate-100">
+  <body class="min-h-dvh text-slate-100">
     <Nav />
     <main data-pagefind-body>
       <slot />

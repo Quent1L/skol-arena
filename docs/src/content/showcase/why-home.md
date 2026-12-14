@@ -5,14 +5,10 @@ order: 0
 ---
 
 Most tournament tools are built around a single event. One organizer sets everything up,
-players show up, scores get entered, the event ends — and the history resets before the
+players show up, scores get entered, the event ends, and the history resets before the
 next one.
 
 Skol Arena is designed for communities that keep competing. Players play when they are
 available, build a record over time, take part in seasons, and eventually meet in a final
-bracket. Profiles, match history and standings stay put; a new ranked season is the one
-thing you choose to reset — or carry over.
-
-That is the difference: clubs, gaming communities, companies, campuses and local groups
-get a competition that stays flexible and credible day after day, instead of a bracket
-that is thrown away every time.
+bracket. Profiles, match history and standings stay put. A new ranked season is the one
+thing you choose to reset or carry over.

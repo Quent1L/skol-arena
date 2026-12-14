@@ -1,6 +1,6 @@
 ---
 title: Organizations
-summary: Scope a tournament to a group — only its members can see it.
+summary: 'Scope a tournament to a group: only its members can see it.'
 order: 12
 icon: building
 pillar: platform

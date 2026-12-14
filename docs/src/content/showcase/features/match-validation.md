@@ -7,6 +7,6 @@ pillar: platform
 docs: /docs/matches#validation-modes
 ---
 
-Four validation modes — none, auto after a delay, strict confirmation, or admin-only — plus a
+Four validation modes (none, auto after a delay, strict confirmation, or admin-only) plus a
 trust score that fast-tracks reliable reporters and resets when someone disputes them. A
 contested match never resolves on a timer.

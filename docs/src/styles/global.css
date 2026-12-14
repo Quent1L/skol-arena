@@ -2,11 +2,12 @@
 @plugin '@tailwindcss/typography';
 
 /* The app's own tokens (frontend/src/assets/css/tailwind-related.css), same names and
-   same values: the site has to look like the product it shows. */
+   same values: the site has to look like the product it shows. The font families are the
+   ones declared in astro.config.mjs, which Astro downloads and serves itself. */
 @theme {
-  --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Mulish', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'Source Code Pro', ui-monospace, monospace;
+  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-mulish), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-source-code-pro), ui-monospace, monospace;
 
   /* Depth is a tonal step plus a 1px outline: no shadow, gradient or glow. */
   --color-background: #0b0e1a;
@@ -57,7 +58,12 @@ h4 {
   white-space: nowrap;
   transition:
     background-color 150ms,
-    border-color 150ms;
+    border-color 150ms,
+    transform 150ms;
+
+  &:active {
+    transform: translateY(1px);
+  }
 }
 
 @utility btn-primary {
