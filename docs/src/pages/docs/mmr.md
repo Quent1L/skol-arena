@@ -106,6 +106,39 @@ difference is withheld from the winners' pot instead of appearing from nowhere. 
 it only ever comes up at the very bottom of a ladder — a player below the match's effective
 K — but it is what makes the invariant exact rather than nearly exact.
 
+## Matches of three sides or more
+
+A season can allow matches with more than two sides — 1v1v1, 2v2v2, four players around a
+kart race. Such a match records a **placement** for every side (1 for first, tied sides
+sharing a place) rather than a single winner, and the MMR reads it as **every duel it
+contains**: each pair of sides is priced exactly like a two-side match of its own, the side
+that finished ahead winning it and a shared place counting as a draw.
+
+A player's delta is the **average of their N − 1 duels**, all priced on the MMR everyone
+brought into the match. Averaging rather than summing is what keeps a 1v1v1 inside the
+risk of a duel: the winner of a three-player match between equals gains what a duel win is
+worth (+16 at K-factor 32), the last loses what a duel loss costs (−16), and the middle one,
+who won one duel and lost the other, does not move.
+
+A few details follow from that:
+
+- Everything a duel uses still applies inside each one: the expected score, the effective K
+  (score gap, MMR multiplier), the split between teammates and the MMR floor, which each
+  duel settles as a two-side match does.
+- The placement multiplier applies once, to the averaged delta.
+- The averages are rounded **together**, by the largest-remainder method: every player gets
+  their average rounded down, and the leftover points go to those who lost the most in
+  that rounding. Rounding each average on its own would mint or burn a point whenever the
+  remainders do not cancel out — the more sides, the more often. Rounded together, the
+  match adds up to exactly zero.
+
+A match with exactly two sides goes through the two-side calculation untouched: allowing
+more sides changes nothing for the duels of the season.
+
+The player's own record follows the placement: **alone in first place is a win, a shared
+first place a draw, any other place a loss** — a second place out of four counts as a loss
+in the win/loss streaks and the match history, even though it can earn MMR.
+
 ## Sharing between teammates
 
 The team interaction mode is the only calculation lever carried by the discipline. It
@@ -165,11 +198,11 @@ compensation. The mode only redistributes around that figure.
 Three situations compute MMR, and all three call the same engine with the same ruleset.
 They differ **only in the MMR snapshot** they are given:
 
-| Path                    | When                                       | Snapshot                                |
-| ----------------------- | ------------------------------------------ | --------------------------------------- |
-| Official                | Match finalised, cancelled or recalculated | Match history, then current MMR         |
-| Per-match preview       | Match reported, before validation          | Current MMR                             |
-| Provisional leaderboard | Non-finalised matches, cached              | Current MMR, advanced match after match |
+| Path              | When                                       | Snapshot                                |
+| ----------------- | ------------------------------------------ | --------------------------------------- |
+| Official          | Match finalised, cancelled or recalculated | Match history, then current MMR         |
+| Per-match preview | Match reported, before validation          | Current MMR                             |
+| Live leaderboard  | Non-finalised matches, cached              | Current MMR, advanced match after match |
 
 Team averages, MMR multiplier, team interaction mode, the doubled placement delta and the
 counts-for-MMR short-circuit behave identically on all three. In other words: **the delta
@@ -217,6 +250,17 @@ The deterministic replay processes each match exactly once in order (by date, th
 keeping per-player state in memory and making a **single engine call per match**, so every
 participant is valued on the same pre-match snapshot.
 
+While an accepted [challenge](/docs/challenges) could be affected, a finalization,
+cancellation or correction replays the whole season instead of cascading: a challenge's
+stake is settled from its whole series, which a per-player walk cannot rebuild.
+
+## Challenges
+
+A season can let players challenge each other to a best of 1, 3 or 5 with an MMR stake. The
+stake is split by each side's odds, frozen when the challenge is sent, and added on top of
+the deciding match's own delta — a separate `challenge` and `shield` line in the history.
+Its rules and its arithmetic have [their own page](/docs/challenges).
+
 ## Worked examples
 
 Baseline: K-factor 32, two players at 1000, MMR multiplier 1, placement over.
@@ -231,6 +275,8 @@ Baseline: K-factor 32, two players at 1000, MMR multiplier 1, placement over.
 | 1v1, counts-for-MMR off        | 0                | 0 / 0         |
 | 1v1, 900 beats 1400            | 32               | +30 / −30     |
 | 1v1, draw 1000 against 1400    | 32               | +13 / −13     |
+| 1v1v1, finishing order a, b, c | 32 per duel      | +16 / 0 / −16 |
+| 1v1v1, a and b tied first      | 32 per duel      | +8 / +8 / −16 |
 
 A draw is a real Elo result: the underdog gains MMR, the favourite loses some.
 
@@ -240,7 +286,8 @@ A draw is a real Elo result: the underdog gains MMR, the favourite loses some.
 Σ delta(side A) + Σ delta(side B) = 0
 ```
 
-Exact, with one deliberate exception:
+For a match of three sides or more, read it as the sum over every side. It is exact, with
+one deliberate exception:
 
 1. **Placement.** A player in placement has their delta doubled after the split, so a
    rookie converges twice as fast without their opponents risking double. The injection is

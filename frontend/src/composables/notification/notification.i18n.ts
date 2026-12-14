@@ -1,4 +1,5 @@
 import { useI18n } from 'vue-i18n'
+import { compactMatchFormatString } from '@skol-arena/shared/types/index'
 import type { RawNotification } from './notification.api'
 
 /**
@@ -14,6 +15,8 @@ const PLAYER_NAME_PARAMS = [
   'disputerName',
   'proposerName',
   'authorName',
+  'challengerName',
+  'actorName',
 ]
 
 type Params = Record<string, unknown> | null | undefined
@@ -50,6 +53,11 @@ export function useNotificationText() {
 
     if ('matchDate' in params) {
       resolved.matchDate = formatMatchDate(params.matchDate)
+    }
+    if ('matchFormat' in params) {
+      resolved.matchFormat = compactMatchFormatString(params.matchFormat, (count) =>
+        t('matchFormat.sideCount', { count }),
+      )
     }
     if ('teammates' in params && !params.teammates) {
       resolved.teammates = t('notifications.NO_TEAMMATES')

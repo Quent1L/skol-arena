@@ -1,5 +1,7 @@
 /// <reference types="vite/client" />
 import { createRouter, createWebHistory } from 'vue-router'
+import { isTournamentTab } from '@/views/tournament/tabs/tab-names'
+import { installTitleMorph, titleMorphActive } from '@/utils/title-morph'
 import type { RouteRecordRaw } from 'vue-router'
 import { requireAuth, requireSettingsAccess, redirectIfAuthenticated } from './guards'
 import {
@@ -154,6 +156,13 @@ const routes: RouteRecordRaw[] = [
         name: 'tournament-tab',
         component: () => import('@/views/tournament/tabs/TournamentTabView.vue'),
         meta: { hideBreadcrumb: true },
+        // A mistyped or outdated tab lands on the tournament rather than on a blank page.
+        beforeEnter: (to) =>
+          isTournamentTab(to.params.tab) || {
+            name: 'tournament-detail',
+            params: { id: to.params.id },
+            query: to.query,
+          },
       },
     ],
   },
@@ -164,6 +173,28 @@ const routes: RouteRecordRaw[] = [
     beforeEnter: requireAuth,
     meta: {
       title: t('routes.fairPlayAdmin'),
+      hideBreadcrumb: true,
+      requiresAuth: true,
+    },
+  },
+  {
+    path: '/tournaments/:id/challenges/new',
+    name: 'create-challenge',
+    component: () => import('@/views/CreateChallengeView.vue'),
+    beforeEnter: requireAuth,
+    meta: {
+      title: t('routes.createChallenge'),
+      hideBreadcrumb: true,
+      requiresAuth: true,
+    },
+  },
+  {
+    path: '/tournaments/:id/challenges/:challengeId',
+    name: 'challenge-detail',
+    component: () => import('@/views/ChallengeDetailView.vue'),
+    beforeEnter: requireAuth,
+    meta: {
+      title: t('routes.challengeDetail'),
       hideBreadcrumb: true,
       requiresAuth: true,
     },
@@ -255,6 +286,16 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/DragDropDebugView.vue'),
     meta: { title: 'Debug DnD', hideBreadcrumb: true },
   },
+  ...(import.meta.env.DEV
+    ? [
+        {
+          path: '/debug/bracket',
+          name: 'debug-bracket',
+          component: () => import('@/views/BracketDebugView.vue'),
+          meta: { title: 'Debug bracket', hideBreadcrumb: true },
+        },
+      ]
+    : []),
   /** all ERROR */
   {
     path: '/:pathMatch(.*)*',
@@ -271,10 +312,17 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
   // Back/forward lands where the reader left the page. The wait lets the out-in page
-  // transition (0.4s, AppWrapper.vue) take the old page off first.
-  scrollBehavior: (_to, _from, savedPosition) =>
-    savedPosition ? new Promise((resolve) => setTimeout(() => resolve(savedPosition), 400)) : false,
+  // transition (0.4s, AppWrapper.vue) take the old page off first. A title morph has no
+  // such fade and settles the scroll at once: the new title must be where it lands.
+  scrollBehavior: (_to, _from, savedPosition) => {
+    if (titleMorphActive.value) return savedPosition ?? { top: 0 }
+    return savedPosition
+      ? new Promise((resolve) => setTimeout(() => resolve(savedPosition), 400))
+      : false
+  },
 })
+
+installTitleMorph(router)
 
 router.beforeEach((to) => {
   if (to.name === 'offline') return true

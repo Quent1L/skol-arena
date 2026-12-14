@@ -41,6 +41,7 @@ function record(seasonId: string, over: Partial<CareerPlayerMmrRef> = {}): Caree
 }
 
 const noPlacements = new Map<string, number>();
+const noneBeaten = new Map<string, number>();
 
 describe("buildPlayerCareer", () => {
   it("joins the aggregates, the season metadata and the closing record", () => {
@@ -50,6 +51,7 @@ describe("buildPlayerCareer", () => {
       [tier("s1", 1, 700), tier("s1", 2, 1100)],
       [record("s1")],
       new Map([["s1", 5]]),
+      new Map([["s1", 6.5]]),
     );
 
     expect(career).toHaveLength(1);
@@ -63,6 +65,7 @@ describe("buildPlayerCareer", () => {
       finalMmr: 1150,
       matchesPlayed: 10,
       wins: 6,
+      beaten: 6.5,
       losses: 3,
       draws: 1,
       placementMatches: 5,
@@ -78,6 +81,7 @@ describe("buildPlayerCareer", () => {
       [tier("s1", 1, 700), tier("s2", 1, 900), tier("s2", 2, 1400)],
       [],
       noPlacements,
+      noneBeaten,
     );
 
     expect(career.find((s) => s.seasonId === "s1")!.tiers.map((t) => t.minMmr)).toEqual([700]);
@@ -91,6 +95,7 @@ describe("buildPlayerCareer", () => {
       [],
       [record("s1")],
       new Map([["s1", 5]]),
+      noneBeaten,
     );
 
     expect(career).toHaveLength(1);
@@ -104,18 +109,19 @@ describe("buildPlayerCareer", () => {
       [],
       [record("s1")],
       noPlacements,
+      noneBeaten,
     );
 
     expect(career[0]).toMatchObject({ placementMatches: 0, placementsComplete: true });
   });
 
   it("keeps a season whose ladder was never configured", () => {
-    const career = buildPlayerCareer([stat("s1")], [season("s1")], [], [record("s1")], noPlacements);
+    const career = buildPlayerCareer([stat("s1")], [season("s1")], [], [record("s1")], noPlacements, noneBeaten);
     expect(career[0].tiers).toEqual([]);
   });
 
   it("falls back to the entry MMR when the season left no player_mmr row", () => {
-    const career = buildPlayerCareer([stat("s1")], [season("s1")], [], [], noPlacements);
+    const career = buildPlayerCareer([stat("s1")], [season("s1")], [], [], noPlacements, noneBeaten);
     expect(career[0]).toMatchObject({ finalMmr: 1000, wins: 0, losses: 0, draws: 0 });
   });
 
@@ -126,6 +132,7 @@ describe("buildPlayerCareer", () => {
       [],
       [record("s1")],
       noPlacements,
+      noneBeaten,
     );
 
     expect(career).toHaveLength(1);
@@ -133,7 +140,14 @@ describe("buildPlayerCareer", () => {
   });
 
   it("drops an aggregate whose season no longer exists", () => {
-    const career = buildPlayerCareer([stat("s1"), stat("gone")], [season("s1")], [], [record("s1")], noPlacements);
+    const career = buildPlayerCareer(
+      [stat("s1"), stat("gone")],
+      [season("s1")],
+      [],
+      [record("s1")],
+      noPlacements,
+      noneBeaten,
+    );
 
     expect(career.map((s) => s.seasonId)).toEqual(["s1"]);
   });
@@ -145,12 +159,13 @@ describe("buildPlayerCareer", () => {
       [],
       [record("s2", { currentMmr: 9999 })],
       noPlacements,
+      noneBeaten,
     );
 
     expect(career[0].finalMmr).toBe(1000);
   });
 
   it("returns an empty career for a player with no rated match", () => {
-    expect(buildPlayerCareer([], [], [], [], noPlacements)).toEqual([]);
+    expect(buildPlayerCareer([], [], [], [], noPlacements, noneBeaten)).toEqual([]);
   });
 });

@@ -36,6 +36,8 @@ interface Vm {
   validating: boolean
   loadingPlayers: boolean
   addPlayer: (p?: { id: string; displayName: string }) => void
+  menuItems: { id: string; description?: string; disabled?: boolean }[]
+  pickablePlayers: { id: string }[]
   removePlayer: (id: string) => void
   getPlayerName: (id: string) => string
   runValidation: () => Promise<{ valid: boolean } | undefined>
@@ -124,6 +126,33 @@ describe('ParticipantsStep — picking', () => {
     vm.removePlayer('a')
     expect(updates.at(-1)).toEqual(['b'])
   })
+
+  it('shows unavailable players with their reason and refuses to add them', async () => {
+    const { vm, updates } = mountStep({ allPlayerIds: [], disabledReasons: { b: 'Busy' } })
+    await flushPromises()
+    expect(vm.menuItems.find((p) => p.id === 'b')).toMatchObject({
+      description: 'Busy',
+      disabled: true,
+    })
+    vm.addPlayer({ id: 'b', displayName: 'Bob' })
+    expect(updates).toEqual([])
+  })
+
+  it('says a subtitle in the menu without barring the pick', async () => {
+    const players = [{ id: 'b', displayName: 'Bob', subtitle: 'Weekly one used' }]
+    const { vm, updates } = mountStep({ players })
+    expect(vm.menuItems[0].description).toBe('Weekly one used')
+    expect(vm.menuItems[0].disabled).toBeUndefined()
+    vm.addPlayer(players[0])
+    expect(updates).toEqual([['b']])
+  })
+
+  it('keeps a locked player selected: no remove button, out of the picker', async () => {
+    const { wrapper, vm } = mountStep({ allPlayerIds: ['a', 'b'], lockedIds: ['a'] })
+    await flushPromises()
+    expect(wrapper.findAll('[aria-label^="participantsStep.removePlayer"]')).toHaveLength(1)
+    expect(vm.pickablePlayers.map((p) => p.id)).toEqual(['b', 'c'])
+  })
 })
 
 describe('ParticipantsStep — validation', () => {
@@ -189,6 +218,20 @@ describe('ParticipantsStep — tournament format', () => {
     )
     await vm.onNext()
     expect(validateParticipants).not.toHaveBeenCalled()
+  })
+
+  it('lets an N-way solo competition take one player per side', () => {
+    const { wrapper } = mountStep({
+      players: [],
+      allPlayerIds: ['a', 'b', 'c'],
+      minTeamSize: 1,
+      maxTeamSize: 1,
+      maxSides: 3,
+    })
+    expect(wrapper.find('[data-testid="too-many-players"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="format-hint"]').text()).toBe(
+      'participantsStep.formatHint.nway',
+    )
   })
 
   it('accepts a selection within a range of formats', () => {

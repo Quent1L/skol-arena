@@ -21,7 +21,7 @@
         />
       </div>
       <small class="text-muted">{{ t('avatarEditor.hint', { max: maxLabel }) }}</small>
-      <small v-if="error" class="text-red-500" role="alert">{{ error }}</small>
+      <small v-if="error" class="text-match-loss" role="alert">{{ error }}</small>
     </div>
 
     <input
@@ -67,7 +67,7 @@ const props = defineProps<{
   colorKey?: string
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const confirm = useConfirmDialog()
 const toast = useAppToast()
 const avatarService = useAvatarService()
@@ -79,7 +79,12 @@ const busy = ref(false)
 const error = ref<string | null>(null)
 
 const hasAvatar = computed(() => !!avatarService.versionFor(props.userId))
-const maxLabel = `${Math.round(MAX_PICKED_BYTES / (1024 * 1024))} MB`
+// "20 Mo" in French, "20 MB" in English.
+const maxLabel = computed(() =>
+  new Intl.NumberFormat(locale.value, { style: 'unit', unit: 'megabyte' }).format(
+    Math.round(MAX_PICKED_BYTES / (1024 * 1024)),
+  ),
+)
 
 function pickFile() {
   error.value = null
@@ -97,7 +102,7 @@ function onFileChosen(event: Event) {
     return
   }
   if (file.size > MAX_PICKED_BYTES) {
-    error.value = t('avatarEditor.tooLarge', { max: maxLabel })
+    error.value = t('avatarEditor.tooLarge', { max: maxLabel.value })
     return
   }
   chosenFile.value = file

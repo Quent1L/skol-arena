@@ -3,6 +3,19 @@ import { db } from "../config/database";
 import { playerMmr, mmrHistory, matches, matchSides, appUsers } from "../db/schema";
 import { STRONGER_OPPONENT_MMR_GAP } from "@skol-arena/shared";
 import type { MmrHistoryOutcome, OpponentQualityStats, WeeklyMmrLeader } from "@skol-arena/shared";
+import { winRatePercent } from "../utils/win-rate";
+
+/**
+ * The share of opposing sides a `mmr_history` row's player beat, the SQL twin of
+ * `beatenShare`. A match without stored ranks falls back on the recorded outcome.
+ */
+const historyBeatenShare = sql<number>`COALESCE((
+  SELECT AVG(CASE WHEN opp.rank > own.rank THEN 1 ELSE 0 END)
+  FROM match_sides own
+  INNER JOIN tournament_entry_players tep ON tep.entry_id = own.entry_id AND tep.player_id = mmr_history.player_id
+  INNER JOIN match_sides opp ON opp.match_id = own.match_id AND opp.position <> own.position
+  WHERE own.match_id = mmr_history.match_id AND own.rank IS NOT NULL AND opp.rank IS NOT NULL
+), CASE WHEN mmr_history.outcome = 'win' THEN 1 ELSE 0 END)::float8`;
 
 export interface UpsertPlayerMmrData {
   seasonId: string;
@@ -33,6 +46,19 @@ export interface CreateMmrHistoryData {
   winStreakAfter: number;
   lossStreakAfter: number;
   matchesPlayedAfter: number;
+  /** Part of mmrDelta coming from a challenge settled on this match. */
+  challengeDelta?: number;
+  shieldDelta?: number;
+}
+
+/** One history row as the animation events copy it: the delta and its challenge breakdown. */
+export interface HistoryDeltaRow {
+  matchId: string;
+  mmrBefore: number;
+  mmrAfter: number;
+  mmrDelta: number;
+  challengeDelta: number;
+  shieldDelta: number;
 }
 
 export interface SeasonMmrStatsRow {
@@ -162,6 +188,8 @@ export class PlayerMmrRepository {
         kEffective: mmrHistory.kEffective,
         opponentAvgMmr: mmrHistory.opponentAvgMmr,
         isPlacement: mmrHistory.isPlacement,
+        challengeDelta: mmrHistory.challengeDelta,
+        shieldDelta: mmrHistory.shieldDelta,
         match: {
           id: matches.id,
           playedAt: matches.playedAt,
@@ -214,6 +242,8 @@ export class PlayerMmrRepository {
         kEffective: mmrHistory.kEffective,
         opponentAvgMmr: mmrHistory.opponentAvgMmr,
         isPlacement: mmrHistory.isPlacement,
+        challengeDelta: mmrHistory.challengeDelta,
+        shieldDelta: mmrHistory.shieldDelta,
         match: {
           id: matches.id,
           playedAt: matches.playedAt,
@@ -228,11 +258,8 @@ export class PlayerMmrRepository {
 
   // Multi-player variant of getMmrHistoryOrdered: one query for a whole cascade.
   // Returns playerId -> history rows (ascending by playedAt).
-  async getMmrHistoryOrderedForPlayers(
-    seasonId: string,
-    playerIds: string[],
-  ): Promise<Map<string, { matchId: string; mmrBefore: number; mmrAfter: number; mmrDelta: number }[]>> {
-    const result = new Map<string, { matchId: string; mmrBefore: number; mmrAfter: number; mmrDelta: number }[]>();
+  async getMmrHistoryOrderedForPlayers(seasonId: string, playerIds: string[]): Promise<Map<string, HistoryDeltaRow[]>> {
+    const result = new Map<string, HistoryDeltaRow[]>();
     if (playerIds.length === 0) return result;
     const rows = await db
       .select({
@@ -241,6 +268,8 @@ export class PlayerMmrRepository {
         mmrBefore: mmrHistory.mmrBefore,
         mmrAfter: mmrHistory.mmrAfter,
         mmrDelta: mmrHistory.mmrDelta,
+        challengeDelta: mmrHistory.challengeDelta,
+        shieldDelta: mmrHistory.shieldDelta,
       })
       .from(mmrHistory)
       .innerJoin(matches, eq(mmrHistory.matchId, matches.id))
@@ -248,7 +277,8 @@ export class PlayerMmrRepository {
       .orderBy(asc(matches.playedAt));
     for (const r of rows) {
       const list = result.get(r.playerId) ?? [];
-      list.push({ matchId: r.matchId, mmrBefore: r.mmrBefore, mmrAfter: r.mmrAfter, mmrDelta: r.mmrDelta });
+      const { playerId: _playerId, ...row } = r;
+      list.push(row);
       result.set(r.playerId, list);
     }
     return result;
@@ -352,7 +382,8 @@ export class PlayerMmrRepository {
       .where(
         and(eq(mmrHistory.seasonId, seasonId), eq(mmrHistory.playerId, playerId), lt(matches.playedAt, beforePlayedAt)),
       )
-      .orderBy(asc(matches.playedAt));
+      // Same tiebreak as the replays: the last row of simultaneous matches is well defined.
+      .orderBy(asc(matches.playedAt), asc(matches.id));
 
     if (rows.length === 0) return null;
 
@@ -433,8 +464,14 @@ export class PlayerMmrRepository {
     seasonId: string,
     cursor: { playedAt: Date; id: string } | undefined,
     pageSize: number,
+    /** Only matches played at or after this date. */
+    from: Date | null = null,
   ) {
-    const baseCond = and(eq(matches.tournamentId, seasonId), eq(matches.status, "finalized"));
+    const baseCond = and(
+      eq(matches.tournamentId, seasonId),
+      eq(matches.status, "finalized"),
+      from ? gte(matches.playedAt, from) : undefined,
+    );
     const whereCond = cursor
       ? and(
           baseCond,
@@ -451,7 +488,7 @@ export class PlayerMmrRepository {
       limit: pageSize,
       // outcomeTypeId travels alone: what it was worth comes from the season's
       // ruleset snapshot, so the live outcome_types row is never joined here.
-      columns: { id: true, playedAt: true, winnerSide: true, outcomeTypeId: true },
+      columns: { id: true, playedAt: true, winnerSide: true, outcomeTypeId: true, challengeId: true },
       with: {
         sides: {
           orderBy: (s, { asc }) => [asc(s.position)],
@@ -463,6 +500,15 @@ export class PlayerMmrRepository {
 
   async deleteAllMmrHistoryForSeason(seasonId: string): Promise<void> {
     await db.delete(mmrHistory).where(eq(mmrHistory.seasonId, seasonId));
+  }
+
+  /** The history of the season's matches played at or after `from`. */
+  async deleteMmrHistoryForSeasonFrom(seasonId: string, from: Date): Promise<void> {
+    const replayed = db
+      .select({ id: matches.id })
+      .from(matches)
+      .where(and(eq(matches.tournamentId, seasonId), gte(matches.playedAt, from)));
+    await db.delete(mmrHistory).where(and(eq(mmrHistory.seasonId, seasonId), inArray(mmrHistory.matchId, replayed)));
   }
 
   async createMmrHistoryBatch(rows: CreateMmrHistoryData[]): Promise<void> {
@@ -565,8 +611,18 @@ export class PlayerMmrRepository {
     });
   }
 
+  /** Per season, the sum over the player's matches of the share of opposing sides beaten. */
+  async getBeatenBySeason(playerId: string): Promise<Map<string, number>> {
+    const rows = await db
+      .select({ seasonId: mmrHistory.seasonId, beaten: sql<number>`SUM(${historyBeatenShare})`.mapWith(Number) })
+      .from(mmrHistory)
+      .where(eq(mmrHistory.playerId, playerId))
+      .groupBy(mmrHistory.seasonId);
+    return new Map(rows.map((row) => [row.seasonId, row.beaten]));
+  }
+
   async getOpponentQualityStats(seasonId: string, playerId: string): Promise<OpponentQualityStats> {
-    const emptyBucket = () => ({ wins: 0, losses: 0, draws: 0, matchesPlayed: 0, winRate: 0 });
+    const emptyBucket = () => ({ beaten: 0, wins: 0, losses: 0, draws: 0, matchesPlayed: 0 });
     const result = { vsStronger: emptyBucket(), vsEqual: emptyBucket(), vsWeaker: emptyBucket() };
 
     const rows = await db
@@ -574,6 +630,7 @@ export class PlayerMmrRepository {
         mmrBefore: mmrHistory.mmrBefore,
         opponentAvgMmr: mmrHistory.opponentAvgMmr,
         outcome: mmrHistory.outcome,
+        beaten: historyBeatenShare,
       })
       .from(mmrHistory)
       .where(and(eq(mmrHistory.seasonId, seasonId), eq(mmrHistory.playerId, playerId)));
@@ -584,16 +641,21 @@ export class PlayerMmrRepository {
       if (diff > STRONGER_OPPONENT_MMR_GAP) bucket = result.vsStronger;
       else if (diff < -STRONGER_OPPONENT_MMR_GAP) bucket = result.vsWeaker;
       bucket.matchesPlayed++;
+      bucket.beaten += row.beaten;
       if (row.outcome === "win") bucket.wins++;
       else if (row.outcome === "loss") bucket.losses++;
       else bucket.draws++;
     }
 
-    for (const b of [result.vsStronger, result.vsEqual, result.vsWeaker]) {
-      b.winRate = b.matchesPlayed > 0 ? Math.round((b.wins / b.matchesPlayed) * 100) : 0;
-    }
-
-    return result;
+    const toBucket = ({ beaten, ...b }: ReturnType<typeof emptyBucket>) => ({
+      ...b,
+      winRate: winRatePercent(beaten, b.matchesPlayed),
+    });
+    return {
+      vsStronger: toBucket(result.vsStronger),
+      vsEqual: toBucket(result.vsEqual),
+      vsWeaker: toBucket(result.vsWeaker),
+    };
   }
 }
 

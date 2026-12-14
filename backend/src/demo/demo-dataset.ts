@@ -55,6 +55,7 @@ export const DEMO_PEOPLE: DemoPerson[] = [
 
 export const POOL_OUTCOMES = {
   standard: "Standard win",
+  fanny: "Fanny",
   foul: "Win on foul",
   forfeit: "Forfeit",
 } as const;
@@ -71,10 +72,11 @@ export const FORFEIT_REASONS = { noShow: "No-show", withdrawal: "Withdrawal" } a
 export const POOL_RACE_TO = 5;
 
 /**
- * The headline discipline. Its three ways of ending a match are what the outcome
- * types exist for: a win on foul counts in the standings but moves the rating less
- * (the opponent lost the frame rather than being outplayed), a forfeit counts in
- * the standings and leaves everybody's rating untouched.
+ * The headline discipline. Its ways of ending a match are what the outcome types
+ * exist for: a fanny (a 5-0) moves the rating five times as much, a win on foul
+ * counts in the standings but moves the rating less (the opponent lost the frame
+ * rather than being outplayed), a forfeit counts in the standings and leaves
+ * everybody's rating untouched.
  */
 export const POOL: DisciplineDef = {
   name: "Pool (8-ball)",
@@ -83,6 +85,8 @@ export const POOL: DisciplineDef = {
   teamInteractionMode: "INDIVIDUAL",
   outcomes: [
     { name: POOL_OUTCOMES.standard, isDefault: true },
+    // Winning without the opponent potting a single frame: the rare feat, rewarded as such.
+    { name: POOL_OUTCOMES.fanny, mmrMultiplier: 5 },
     { name: POOL_OUTCOMES.foul, mmrMultiplier: 0.75, reasons: [...POOL_FOUL_REASONS] },
     {
       name: POOL_OUTCOMES.forfeit,
@@ -119,5 +123,23 @@ export const DARTS: DisciplineDef = {
   outcomes: [
     { name: "Standard win", isDefault: true },
     { name: "Forfeit", scoreCountsForMmr: false, reasons: [FORFEIT_REASONS.noShow, FORFEIT_REASONS.withdrawal] },
+  ],
+};
+
+export const KART_OUTCOMES = { standard: "Standard finish", forfeit: "Forfeit" } as const;
+
+/** Points per finishing place in one race; a Grand Prix is four races. */
+export const KART_RACE_POINTS = [15, 12, 10, 8] as const;
+export const KART_RACES_PER_GRAND_PRIX = 4;
+
+/** The free-for-all discipline: three or four drivers per race, ranked by their points. */
+export const KART_RACING: DisciplineDef = {
+  name: "Kart racing",
+  icon: "fa fa-flag-checkered",
+  scoreInstructions: "Grand Prix of 4 races. Report each driver's points total: the highest total finishes first.",
+  teamInteractionMode: "INDIVIDUAL",
+  outcomes: [
+    { name: KART_OUTCOMES.standard, isDefault: true },
+    { name: KART_OUTCOMES.forfeit, scoreCountsForMmr: false, reasons: [FORFEIT_REASONS.noShow] },
   ],
 };

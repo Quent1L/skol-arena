@@ -44,6 +44,6 @@ describe('getTierTextHex', () => {
   })
 
   it('null tier → default gray', () => {
-    expect(getTierTextHex(null)).toBe('#9ca3af')
+    expect(getTierTextHex(null)).toBe('#94a3b8')
   })
 })

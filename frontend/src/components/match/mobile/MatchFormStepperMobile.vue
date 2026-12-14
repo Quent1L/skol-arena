@@ -1,8 +1,9 @@
 <template>
-  <div class="flex flex-col h-screen bg-slate-50 dark:bg-slate-900">
-    <!-- Sticky header -->
+  <div class="flex flex-col h-[calc(100dvh-var(--app-header-h)-1px)] bg-background">
+    <!-- Exactly the room left under the app header (and its border): the page itself never
+         scrolls, only the step content does, so the step track stays in view. -->
     <div
-      class="sticky top-0 z-10 bg-white dark:bg-slate-800 border-b dark:border-slate-700 px-4 py-3 flex items-center shadow-sm"
+      class="bg-surface-container-low border-b border-outline-variant px-4 py-3 flex items-center"
     >
       <h1 class="text-lg font-bold">
         {{
@@ -16,17 +17,17 @@
     </div>
 
     <!-- Step progress indicator -->
-    <div class="px-4 pt-3 pb-2 bg-white dark:bg-slate-800 border-b dark:border-slate-700">
+    <div class="px-4 pt-3 pb-2 bg-surface-container-low border-b border-outline-variant">
       <div class="flex items-center">
         <template v-for="(step, idx) in visibleSteps" :key="step.value">
           <span
             :class="[
               'rounded-full border-2 w-9 h-9 inline-flex items-center justify-center flex-none transition-colors',
               activeStep === step.value
-                ? 'bg-primary text-inverted border-primary'
+                ? 'bg-primary text-on-primary-container'
                 : idx < activeStepIndex
-                  ? 'bg-primary/10 border-primary text-primary'
-                  : 'border-slate-300 dark:border-slate-600 text-slate-400',
+                  ? 'bg-primary/10 text-primary'
+                  : 'border-outline-variant text-muted',
             ]"
           >
             <i :class="[step.icon, 'text-sm']" />
@@ -35,11 +36,19 @@
             v-if="idx < visibleSteps.length - 1"
             :class="[
               'flex-1 h-0.5 transition-colors',
-              idx < activeStepIndex ? 'bg-primary' : 'bg-slate-300 dark:bg-slate-600',
+              idx < activeStepIndex ? 'bg-primary' : 'bg-surface-container-highest',
             ]"
           />
         </template>
       </div>
+      <p class="mt-2 text-sm text-muted" aria-live="polite">
+        {{
+          t('matchFormStepperMobile.stepProgress', {
+            current: activeStepIndex + 1,
+            total: visibleSteps.length,
+          })
+        }}
+      </p>
     </div>
 
     <!-- Scrollable step content -->
@@ -50,6 +59,7 @@
           v-model:played-at="formState.playedAt"
           :min-date="tournamentMinDate"
           :max-date="tournamentMaxDate"
+          :missed-challenge="missedChallenge"
           hide-navigation
           @next="goToStep('when', nextStepAfterWhen)"
         />
@@ -65,6 +75,7 @@
           :players="participants"
           :min-team-size="tournament?.minTeamSize"
           :max-team-size="tournament?.maxTeamSize"
+          :max-sides="tournament?.maxSidesPerMatch ?? 2"
           hide-navigation
           @previous="activeStep = 'when'"
           @next="goToStepFromParticipants"
@@ -77,6 +88,7 @@
           v-model:sides="formState.sides"
           :tournament-id="tournamentId"
           :teams="teams"
+          :max-sides="tournament?.maxSidesPerMatch ?? 2"
           :played-at="formState.playedAt"
           :match-id="matchId"
           hide-navigation
@@ -98,6 +110,7 @@
           :standings="standings"
           :allow-draw="tournament?.allowDraw ?? false"
           :is-ranked="tournament?.mode === 'ranked'"
+          :max-sides="tournament?.maxSidesPerMatch ?? 2"
           :min-team-size="tournament?.minTeamSize"
           :max-team-size="tournament?.maxTeamSize"
           @previous="activeStep = 'participants'"
@@ -112,6 +125,10 @@
           v-model:outcome-type-id="formState.outcomeTypeId"
           v-model:outcome-reason-id="formState.outcomeReasonId"
           v-model:score-per-side="formState.scorePerSide"
+          v-model:rank-per-side="formState.rankPerSide"
+          v-model:linked-challenge-id="formState.challengeId"
+          :allow-challenge-link="!isEditMode"
+          :played-at="formState.playedAt"
           :tournament-id="tournamentId"
           :player-names="playersMap"
           :teams="teams"
@@ -134,7 +151,7 @@
 
     <!-- Fixed full-width bottom action bar -->
     <div
-      class="fixed bottom-0 left-0 right-0 px-4 py-3 bg-white dark:bg-slate-800 border-t dark:border-slate-700"
+      class="fixed bottom-0 left-0 right-0 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] bg-surface-container-low border-t border-outline-variant"
     >
       <!-- Steps before result -->
       <template v-if="activeStep !== 'result'">
@@ -154,6 +171,7 @@
             :label="t('matchFormStepperMobile.scheduleMatch')"
             icon="i-fa7-solid:calendar-check"
             size="xl"
+            :disabled="!canProceedStep"
             :loading="matchLoading"
             class="flex-1 justify-center"
             @click="submitMatch"
@@ -205,20 +223,23 @@ import { MATCH_FORM_KEY } from '@/composables/match/match-form.context'
 import { useMatchService } from '@/composables/match/match.service'
 import { dateRangeIssue, useMatchDateBounds } from '@/composables/match/useMatchDateBounds'
 import { useHeaderBackOverride } from '@/composables/ui/useHeaderBack'
+import { oneSidePerPlayer } from '@/composables/match/team-composition'
 import WhenStep from '@/components/match/steps/WhenStep.vue'
 import ParticipantsStep from '@/components/match/steps/ParticipantsStep.vue'
 import TeamsStep from '@/components/match/steps/TeamsStep.vue'
 import CompositionStep from '@/components/match/steps/CompositionStep.vue'
 import ResultStep from '@/components/match/steps/ResultStep.vue'
-import type {
-  ClientCreateMatchRequest,
-  ClientUpdateMatchRequest,
-} from '@skol-arena/shared/types/index'
+import {
+  buildCreateMatchRequest,
+  buildUpdateMatchRequest,
+  isResultReady,
+} from '@/composables/match/match-payload'
 
 interface Props {
   tournamentId: string
   matchId?: string
-  bracketLocked?: boolean
+  /** Players and sides are set (bracket, challenge): only the date and the result are asked. */
+  lineupLocked?: boolean
   /** Correction of a finalized match: only the result step is shown. */
   resultOnly?: boolean
 }
@@ -246,22 +267,26 @@ const outcomeTypes = ctx.outcomeTypes
 const outcomeReasons = ctx.outcomeReasons
 const scoreInstructions = ctx.scoreInstructions
 const standings = ctx.standings
+const missedChallenge = ctx.missedChallenge
 
 const isFlexMode = computed(() => tournament.value?.teamMode !== 'static')
 const isStaticMode = computed(() => tournament.value?.teamMode === 'static')
 const isFutureDate = computed(
   () => !!formState.value.playedAt && formState.value.playedAt > new Date(),
 )
-const needsComposition = computed(() => formState.value.allPlayerIds.length > 2)
+// Sides of one player leave nothing to compose: each player is a side.
+const needsComposition = computed(
+  () => formState.value.allPlayerIds.length > 2 && tournament.value?.maxTeamSize !== 1,
+)
 
 const visibleSteps = computed(() => {
   if (props.resultOnly) return [{ value: 'result', icon: 'fas fa-trophy' }]
   const steps: { value: string; icon: string }[] = [{ value: 'when', icon: 'fas fa-calendar-alt' }]
-  if (!props.bracketLocked && isFlexMode.value)
+  if (!props.lineupLocked && isFlexMode.value)
     steps.push({ value: 'participants', icon: 'fas fa-users' })
-  if (!props.bracketLocked && isStaticMode.value)
+  if (!props.lineupLocked && isStaticMode.value)
     steps.push({ value: 'teams', icon: 'fas fa-layer-group' })
-  if (!props.bracketLocked && isFlexMode.value && needsComposition.value)
+  if (!props.lineupLocked && isFlexMode.value && needsComposition.value)
     steps.push({ value: 'composition', icon: 'fas fa-shuffle' })
   if (!isFutureDate.value) steps.push({ value: 'result', icon: 'fas fa-trophy' })
   return steps
@@ -271,11 +296,19 @@ const activeStepIndex = computed(() =>
   visibleSteps.value.findIndex((s) => s.value === activeStep.value),
 )
 
+/** False once the players changed after the sides were built: Next must rebuild them. */
+const sidesHoldRoster = computed(() => {
+  const seated = formState.value.sides.flatMap((s) => s.playerIds ?? [])
+  const roster = formState.value.allPlayerIds
+  return seated.length === roster.length && roster.every((id) => seated.includes(id))
+})
+
 const canSchedule = computed(() => {
   if (isFlexMode.value) {
     return (
       formState.value.allPlayerIds.length >= 2 &&
-      formState.value.sides.every((s) => (s.playerIds?.length ?? 0) > 0)
+      formState.value.sides.every((s) => (s.playerIds?.length ?? 0) > 0) &&
+      sidesHoldRoster.value
     )
   }
   return formState.value.sides.every((s) => !!s.teamId)
@@ -284,13 +317,13 @@ const canSchedule = computed(() => {
 const { minDate: tournamentMinDate, maxDate: tournamentMaxDate } = useMatchDateBounds(tournament)
 
 const nextStepAfterWhen = computed(() => {
-  if (props.bracketLocked) return 'result'
+  if (props.lineupLocked) return 'result'
   if (isStaticMode.value) return 'teams'
   return 'participants'
 })
 
 const isLastStepBeforeResult = computed(() => {
-  if (props.bracketLocked) return activeStep.value === 'when'
+  if (props.lineupLocked) return activeStep.value === 'when'
   if (isStaticMode.value) return activeStep.value === 'teams'
   if (needsComposition.value) return activeStep.value === 'composition'
   return activeStep.value === 'participants'
@@ -305,7 +338,11 @@ const canProceedStep = computed(() => {
       )
     case 'participants': {
       const count = formState.value.allPlayerIds.length
-      return count >= 2 && count <= (tournament.value?.maxTeamSize ?? Infinity) * 2
+      return (
+        count >= 2 &&
+        count <=
+          (tournament.value?.maxTeamSize ?? Infinity) * (tournament.value?.maxSidesPerMatch ?? 2)
+      )
     }
     case 'teams':
       return formState.value.sides.every((s) => !!s.teamId)
@@ -316,14 +353,7 @@ const canProceedStep = computed(() => {
   }
 })
 
-const canSubmit = computed(() => {
-  if (formState.value.winnerPosition === null) return false
-  if (tournament.value?.scoreEnabled === false) return true
-  const inRange = (v: number) =>
-    (tournament.value?.minScore == null || v >= tournament.value.minScore) &&
-    (tournament.value?.maxScore == null || v <= tournament.value.maxScore)
-  return formState.value.sides.every((s) => inRange(formState.value.scorePerSide[s.position] ?? 0))
-})
+const canSubmit = computed(() => isResultReady(formState.value, tournament.value ?? {}))
 
 // Step component refs for programmatic triggerNext
 const whenStepRef = ref<InstanceType<typeof WhenStep>>()
@@ -336,19 +366,11 @@ function goToStep(_from: string, to: string) {
   activeStep.value = to
 }
 
-function buildSidesFrom1v1() {
-  const ids = formState.value.allPlayerIds
-  formState.value.sides = [
-    { position: 1, playerIds: [ids[0]] },
-    { position: 2, playerIds: [ids[1]] },
-  ]
-}
-
 function goToStepFromParticipants() {
   if (needsComposition.value) {
     activeStep.value = 'composition'
   } else {
-    buildSidesFrom1v1()
+    formState.value.sides = oneSidePerPlayer(formState.value.allPlayerIds)
     if (!isFutureDate.value) activeStep.value = 'result'
     // future date: stay at participants — canSchedule is now true, "Programmer le match" appears
   }
@@ -367,7 +389,7 @@ function goToStepAfterComposition() {
 function goBackFromResult() {
   if (props.resultOnly) {
     router.back()
-  } else if (props.bracketLocked) {
+  } else if (props.lineupLocked) {
     activeStep.value = 'when'
   } else if (isStaticMode.value) {
     activeStep.value = 'teams'
@@ -420,38 +442,25 @@ useHeaderBackOverride(() => {
 })
 
 async function submitMatch() {
-  const isScheduled = isFutureDate.value
-  const payload: ClientCreateMatchRequest = {
+  const options = {
     tournamentId: props.tournamentId,
-    sides: formState.value.sides,
-    playedAt: formState.value.playedAt ?? new Date(),
-    status: isScheduled ? 'scheduled' : 'reported',
-    scoreA: isScheduled ? 0 : (formState.value.scorePerSide[1] ?? 0),
-    scoreB: isScheduled ? 0 : (formState.value.scorePerSide[2] ?? 0),
-    winnerPosition:
-      isScheduled || formState.value.winnerPosition === 0 ? null : formState.value.winnerPosition,
-    outcomeTypeId: isScheduled ? undefined : (formState.value.outcomeTypeId ?? undefined),
-    outcomeReasonId: isScheduled ? undefined : (formState.value.outcomeReasonId ?? undefined),
+    isScheduled: isFutureDate.value,
+    scoreEnabled: tournament.value?.scoreEnabled ?? true,
   }
 
   if (isEditMode.value && props.matchId) {
-    const updatePayload: ClientUpdateMatchRequest = {
-      playedAt: payload.playedAt,
-      status: payload.status,
-      scoreA: payload.scoreA,
-      scoreB: payload.scoreB,
-      winnerPosition: payload.winnerPosition,
-      outcomeTypeId: payload.outcomeTypeId,
-      outcomeReasonId: payload.outcomeReasonId,
-    }
     await updateMatchWithNavigation(
       props.matchId,
-      updatePayload,
+      buildUpdateMatchRequest(formState.value, { ...options, includeLineup: !props.resultOnly }),
       props.tournamentId,
       tournament.value?.mode,
     )
   } else {
-    await createMatchWithNavigation(payload, props.tournamentId, tournament.value?.mode)
+    await createMatchWithNavigation(
+      buildCreateMatchRequest(formState.value, options),
+      props.tournamentId,
+      tournament.value?.mode,
+    )
   }
 }
 </script>

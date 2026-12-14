@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col gap-6 pt-4">
     <div>
-      <h3 class="text-base font-semibold">{{ t('participantsStep.title') }}</h3>
+      <h2 class="text-base font-semibold">{{ t('participantsStep.title') }}</h2>
       <p v-if="formatHint" class="mt-1 text-sm text-muted" data-testid="format-hint">
         {{ formatHint }}
       </p>
@@ -13,7 +13,7 @@
         v-if="!isMobile"
         v-model="pickedPlayer"
         v-model:search-term="searchQuery"
-        :items="filteredPlayers"
+        :items="menuItems"
         label-key="displayName"
         ignore-filter
         open-on-click
@@ -43,15 +43,17 @@
         <div
           v-for="playerId in allPlayerIdsModel"
           :key="playerId"
-          class="flex items-center pl-3 py-2 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 min-w-0"
+          class="flex items-center pl-3 py-2 rounded-md bg-surface-container-low border border-outline-variant min-w-0"
+          :class="{ 'pr-3': lockedIds?.includes(playerId) }"
         >
           <PlayerAvatar :name="getPlayerName(playerId)" :player-id="playerId" size="sm" />
           <span class="text-sm truncate flex-1 ml-2">{{ getPlayerName(playerId) }}</span>
           <UButton
+            v-if="!lockedIds?.includes(playerId)"
             color="error"
             variant="link"
             icon="i-fa7-solid:xmark"
-            :aria-label="t('common.delete')"
+            :aria-label="t('participantsStep.removePlayer', { name: getPlayerName(playerId) })"
             @click="removePlayer(playerId)"
           />
         </div>
@@ -97,8 +99,9 @@
     <PlayerPickerDialog
       v-model:visible="pickerVisible"
       :title="t('participantsStep.pickerTitle')"
-      :players="allPlayers"
+      :players="pickablePlayers"
       :selected-ids="allPlayerIdsModel"
+      :disabled-reasons="disabledReasons"
       @update:selected-ids="allPlayerIdsModel = $event"
     />
   </div>
@@ -117,6 +120,8 @@ import PlayerPickerDialog from '@/components/match/mobile/PlayerPickerDialog.vue
 interface Player {
   id: string
   displayName: string
+  /** Said under the name in the list, without barring the pick. */
+  subtitle?: string
 }
 
 interface Props {
@@ -129,6 +134,12 @@ interface Props {
   /** Players per side allowed by the tournament; absent = no live check. */
   minTeamSize?: number
   maxTeamSize?: number
+  /** Most sides a match may oppose: an N-way competition takes more players. */
+  maxSides?: number
+  /** Selected and not removable, e.g. the challenger. */
+  lockedIds?: string[]
+  /** Players that cannot be picked, with the reason shown next to them. */
+  disabledReasons?: Record<string, string>
 }
 
 interface Emits {
@@ -184,8 +195,25 @@ const filteredPlayers = computed(() =>
   ),
 )
 
+const pickablePlayers = computed(() =>
+  allPlayers.value.filter((p) => !props.lockedIds?.includes(p.id)),
+)
+
+const menuItems = computed<(Player & { description?: string; disabled?: boolean })[]>(() =>
+  filteredPlayers.value.map((p) => {
+    const reason = props.disabledReasons?.[p.id]
+    return reason
+      ? { ...p, description: reason, disabled: true }
+      : { ...p, description: p.subtitle }
+  }),
+)
+
 function addPlayer(player: Player | undefined) {
-  if (player && !allPlayerIdsModel.value.includes(player.id)) {
+  if (
+    player &&
+    !props.disabledReasons?.[player.id] &&
+    !allPlayerIdsModel.value.includes(player.id)
+  ) {
     allPlayerIdsModel.value = [...allPlayerIdsModel.value, player.id]
   }
   // After the menu has written its own label into the input.
@@ -203,12 +231,17 @@ function getPlayerName(id: string): string {
   return allPlayers.value.find((p) => p.id === id)?.displayName ?? id
 }
 
-const fixedFormat = computed(() => props.minTeamSize === props.maxTeamSize)
-const formatLabel = computed(() =>
-  fixedFormat.value
-    ? t('matchFormat.exact', { size: props.minTeamSize })
-    : t('matchFormat.range', { min: props.minTeamSize, max: props.maxTeamSize }),
-)
+const maxSides = computed(() => props.maxSides ?? 2)
+// A fixed team size still leaves the player count open when sides can be added.
+const fixedFormat = computed(() => props.minTeamSize === props.maxTeamSize && maxSides.value === 2)
+const maxPlayers = computed(() => (props.maxTeamSize ?? 0) * maxSides.value)
+const formatLabel = computed(() => {
+  const size =
+    props.minTeamSize === props.maxTeamSize
+      ? t('matchFormat.exact', { size: props.minTeamSize })
+      : t('matchFormat.range', { min: props.minTeamSize, max: props.maxTeamSize })
+  return maxSides.value > 2 ? `${size} · ${t('matchFormat.sides', { max: maxSides.value })}` : size
+})
 
 /** "Format: 1 vs 1 · 2 players", told upfront rather than after Next. */
 const formatHint = computed(() => {
@@ -218,10 +251,10 @@ const formatHint = computed(() => {
         format: formatLabel.value,
         total: props.minTeamSize * 2,
       })
-    : t('participantsStep.formatHint.range', {
+    : t(`participantsStep.formatHint.${maxSides.value > 2 ? 'nway' : 'range'}`, {
         format: formatLabel.value,
         min: props.minTeamSize * 2,
-        max: props.maxTeamSize * 2,
+        max: maxPlayers.value,
       })
 })
 
@@ -229,11 +262,11 @@ const formatHint = computed(() => {
 const tooManyError = computed(() => {
   if (!props.minTeamSize || !props.maxTeamSize) return null
   const count = allPlayerIdsModel.value.length
-  const max = props.maxTeamSize * 2
+  const max = maxPlayers.value
   if (count <= max) return null
   const key = fixedFormat.value
     ? 'participantsStep.tooMany.exact'
-    : 'participantsStep.tooMany.range'
+    : `participantsStep.tooMany.${maxSides.value > 2 ? 'nway' : 'range'}`
   return t(key, { format: formatLabel.value, total: max, max, count })
 })
 

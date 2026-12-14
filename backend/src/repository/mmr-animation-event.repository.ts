@@ -1,3 +1,5 @@
+import type { ChallengeSeriesSnapshot } from "@skol-arena/shared/types/index";
+import { challengeRepository } from "./challenge.repository";
 import { eq, and, isNull, inArray, sql } from "drizzle-orm";
 import { db } from "../config/database";
 import {
@@ -35,6 +37,9 @@ export interface UpsertMmrAnimationEventData {
   tierBeforeName: string | null;
   tierAfterName: string | null;
   rankChanged: boolean;
+  /** Part of mmrDelta from a challenge settled on this match: stake, then shield. */
+  challengeDelta?: number;
+  shieldDelta?: number;
   /**
    * Rules-engine message for this animation. Written with the row so the event is
    * never briefly readable without it — `getPendingForPlayer` serves a row as soon
@@ -68,6 +73,8 @@ export class MmrAnimationEventRepository {
           tierBeforeName: data.tierBeforeName,
           tierAfterName: data.tierAfterName,
           rankChanged: data.rankChanged,
+          challengeDelta: data.challengeDelta ?? 0,
+          shieldDelta: data.shieldDelta ?? 0,
           reason: data.reason,
           // A re-finalization that carries no message must not wipe the stored one.
           message: data.message ?? sql`${mmrAnimationEvents.message}`,
@@ -103,11 +110,33 @@ export class MmrAnimationEventRepository {
           tierBeforeName: sql`excluded.tier_before_name`,
           tierAfterName: sql`excluded.tier_after_name`,
           rankChanged: sql`excluded.rank_changed`,
+          challengeDelta: sql`excluded.challenge_delta`,
+          shieldDelta: sql`excluded.shield_delta`,
           reason: sql`excluded.reason`,
           viewedAt: sql`null`,
         },
       })
       .returning();
+  }
+
+  /** Per season, how many matches still have a rating change the player has not seen. */
+  async countPendingMatchesBySeason(playerId: string, seasonIds: string[]): Promise<Map<string, number>> {
+    if (seasonIds.length === 0) return new Map();
+    const rows = await db
+      .select({
+        seasonId: mmrAnimationEvents.seasonId,
+        count: sql<number>`count(distinct ${mmrAnimationEvents.matchId})::int`,
+      })
+      .from(mmrAnimationEvents)
+      .where(
+        and(
+          eq(mmrAnimationEvents.playerId, playerId),
+          inArray(mmrAnimationEvents.seasonId, seasonIds),
+          isNull(mmrAnimationEvents.viewedAt),
+        ),
+      )
+      .groupBy(mmrAnimationEvents.seasonId);
+    return new Map(rows.map((row) => [row.seasonId, row.count]));
   }
 
   async getPendingForPlayer(playerId: string, seasonId: string) {
@@ -134,13 +163,22 @@ export class MmrAnimationEventRepository {
    */
   async getMatchContext(playerId: string, matchIds: string[]) {
     const unique = [...new Set(matchIds)];
-    const [{ opponents, teammates }, playedAtMap] = unique.length
-      ? await Promise.all([this.fetchMatchParticipants(unique, playerId), this.fetchPlayedAtByMatchIds(unique)])
-      : [{ opponents: new Map(), teammates: new Map() }, new Map<string, Date>()];
+    const [{ opponents, teammates }, playedAtMap, series] = unique.length
+      ? await Promise.all([
+          this.fetchMatchParticipants(unique, playerId),
+          this.fetchPlayedAtByMatchIds(unique),
+          challengeRepository.getSeriesSnapshots(unique, playerId),
+        ])
+      : [
+          { opponents: new Map(), teammates: new Map() },
+          new Map<string, Date>(),
+          new Map<string, ChallengeSeriesSnapshot>(),
+        ];
     return (matchId: string) => ({
       opponents: (opponents.get(matchId) ?? []) as MatchPlayerRef[],
       teammates: (teammates.get(matchId) ?? []) as MatchPlayerRef[],
       playedAt: playedAtMap.get(matchId),
+      challenge: series.get(matchId),
     });
   }
 

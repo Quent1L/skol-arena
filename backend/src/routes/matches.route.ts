@@ -132,6 +132,7 @@ matches.patch(
         outcomeTypeId: data.outcomeTypeId,
         outcomeReasonId: data.outcomeReasonId,
         winnerPosition: data.winnerPosition,
+        sideResults: data.sideResults,
         playedAt: data.playedAt,
       },
       appUserId,
@@ -189,6 +190,7 @@ matches.post(
         scoreB: data.scoreB,
         reportProof: data.reportProof,
         winnerPosition: data.winnerPosition,
+        sideResults: data.sideResults,
         outcomeTypeId: data.outcomeTypeId,
         outcomeReasonId: data.outcomeReasonId,
       },
@@ -340,6 +342,22 @@ matches.post(
     const match = await matchService.cancelMatch(id, appUserId);
     return c.json(match);
   },
+);
+
+// POST /matches/:id/restore - Bring back a finalized match that was cancelled (tournament admin)
+matches.post(
+  "/:id/restore",
+  requireAuth,
+  describe({
+    tags: TAGS,
+    summary: "Restore a cancelled match",
+    auth: true,
+    role: true,
+    notFound: true,
+    conflict: true,
+    success: { description: "The restored match", schema: matchModelSchema },
+  }),
+  async (c) => c.json(await matchService.restoreMatch(c.req.param("id")!, c.get("appUserId"))),
 );
 
 // POST /matches/:id/finalize - Finalize match (admin only)

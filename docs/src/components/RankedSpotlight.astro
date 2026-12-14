@@ -5,43 +5,36 @@ import DeviceCarousel from './DeviceCarousel.astro'
 import { RANKED_SLIDES } from '../lib/ranked-shots'
 
 interface Props {
-  variant?: 'features'
   feature: CollectionEntry<'showcase'>
 }
 const { feature } = Astro.props
 
-const stats = [
-  { icon: 'trophy', label: 'Elo-derivative MMR' },
-  { icon: 'chart', label: '5 dynamic rank tiers' },
-  { icon: 'bolt', label: 'Live provisional leaderboard' },
-  { icon: 'layers', label: 'Per-discipline scoring modes' },
+const facts = [
+  'Elo-derivative MMR',
+  '5 dynamic rank tiers',
+  'Live provisional leaderboard',
+  'Per-discipline scoring modes',
 ]
 ---
 
 <article
   id="ranked-mode"
-  class="scroll-mt-24 rounded-2xl border border-brand-mid/30 bg-gradient-to-br from-brand-start/10 via-white/[0.03] to-brand-end/10 p-8"
+  class="scroll-mt-24 rounded-xl border border-outline-variant bg-surface-container-low p-6 sm:p-8"
 >
-  <div class="mb-6 flex flex-wrap items-center gap-3">
-    <span class="flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-xs font-semibold tracking-wide text-amber-300 uppercase">
-      <Icon name="trophy" class="h-3.5 w-3.5" />
-      Flagship
-    </span>
-    <h3 class="text-2xl font-bold text-white">{feature.data.title}</h3>
-  </div>
+  <h3 class="text-2xl font-bold text-white">{feature.data.title}</h3>
   {feature.data.summary && (
-    <p class="mb-6 max-w-3xl text-lg text-slate-300">{feature.data.summary}</p>
+    <p class="mt-3 max-w-3xl text-lg text-slate-300">{feature.data.summary}</p>
   )}
-  <div class="mb-8 flex flex-wrap gap-3">
-    {stats.map((stat) => (
-      <span class="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-slate-300">
-        <Icon name={stat.icon} class="h-3.5 w-3.5 text-brand-mid" />
-        {stat.label}
-      </span>
+  <ul class="mt-6 mb-8 grid gap-x-8 gap-y-2 text-slate-300 sm:grid-cols-2">
+    {facts.map((fact) => (
+      <li class="flex items-center gap-2.5">
+        <Icon name="check" class="h-4 w-4 shrink-0 text-mode-ranked" />
+        {fact}
+      </li>
     ))}
-  </div>
+  </ul>
   <div class="grid grid-cols-1 gap-8 lg:grid-cols-2">
-    <div class="prose prose-invert prose-headings:text-white prose-headings:font-semibold prose-a:text-brand-mid prose-a:no-underline hover:prose-a:underline prose-strong:text-slate-100 max-w-none text-slate-300 [&_p]:mb-3">
+    <div class="prose prose-invert prose-headings:text-white prose-headings:font-semibold prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-strong:text-slate-100 max-w-none text-slate-300 [&_p]:mb-3">
       <slot />
     </div>
     <div>
@@ -51,15 +44,12 @@ const stats = [
     </div>
   </div>
   <p class="mt-8 text-sm text-slate-400">
-    Ranked&rsquo;s MMR math is driven by each discipline&rsquo;s scoring rules — see{' '}
-    <a
-      href="/docs/disciplines#disciplines-and-outcome-types"
-      class="text-brand-mid hover:text-brand-end"
-    >
+    Ranked&rsquo;s MMR math is driven by each discipline&rsquo;s scoring rules. See{' '}
+    <a href="/docs/disciplines#disciplines-and-outcome-types" class="text-primary hover:text-white">
       disciplines &amp; scoring
     </a>
     , or the full{' '}
-    <a href="/docs/mmr" class="text-brand-mid hover:text-brand-end">
+    <a href="/docs/mmr" class="text-primary hover:text-white">
       MMR reference
     </a>{' '}
     in the docs.

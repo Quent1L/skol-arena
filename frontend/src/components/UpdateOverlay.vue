@@ -174,24 +174,24 @@ onUnmounted(clearTimers)
 }
 
 .update-title {
-  font-family: 'Rajdhani', sans-serif;
+  font-family: var(--font-headline);
   font-weight: 700;
   font-size: 1.25rem;
-  color: #a78bfa;
+  color: #ac8eff;
   letter-spacing: 0.05em;
   margin: 0;
 }
 
 .update-subtitle {
   font-size: 0.875rem;
-  color: rgba(167, 139, 250, 0.6);
+  color: rgba(172, 142, 255, 0.6);
   margin: 0;
 }
 
 .update-progress-track {
   width: 200px;
   height: 3px;
-  background: rgba(167, 139, 250, 0.15);
+  background: rgba(172, 142, 255, 0.15);
   border-radius: 2px;
   overflow: hidden;
 }
@@ -199,7 +199,7 @@ onUnmounted(clearTimers)
 .update-progress-bar {
   height: 100%;
   width: 0%;
-  background: linear-gradient(90deg, #7c3aed, #a78bfa);
+  background: #ac8eff;
   border-radius: 2px;
 }
 
@@ -238,27 +238,27 @@ onUnmounted(clearTimers)
 }
 
 .update-percent {
-  font-family: 'Rajdhani', sans-serif;
+  font-family: var(--font-headline);
   font-size: 0.8125rem;
-  color: rgba(167, 139, 250, 0.75);
+  color: rgba(172, 142, 255, 0.75);
   margin: -18px 0 0;
   font-variant-numeric: tabular-nums;
 }
 
 .update-version {
-  font-family: 'Rajdhani', sans-serif;
+  font-family: var(--font-headline);
   font-size: 1.125rem;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: rgba(167, 139, 250, 0.9);
+  color: rgba(172, 142, 255, 0.9);
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
 
 .update-files {
-  font-family: 'Rajdhani', sans-serif;
+  font-family: var(--font-headline);
   font-size: 0.75rem;
-  color: rgba(167, 139, 250, 0.5);
+  color: rgba(172, 142, 255, 0.5);
   margin: -20px 0 0;
   font-variant-numeric: tabular-nums;
 }
@@ -268,7 +268,7 @@ onUnmounted(clearTimers)
   text-align: center;
   font-size: 0.75rem;
   line-height: 1.4;
-  color: rgba(167, 139, 250, 0.45);
+  color: rgba(172, 142, 255, 0.45);
   margin: -14px 0 0;
   animation: hint-in 0.4s ease;
 }
@@ -284,11 +284,11 @@ onUnmounted(clearTimers)
 
 .update-dismiss {
   padding: 8px 18px;
-  border: 1px solid rgba(167, 139, 250, 0.35);
+  border: 1px solid rgba(172, 142, 255, 0.35);
   border-radius: 6px;
   background: transparent;
-  color: #a78bfa;
-  font-family: 'Rajdhani', sans-serif;
+  color: #ac8eff;
+  font-family: var(--font-headline);
   font-weight: 700;
   font-size: 0.875rem;
   letter-spacing: 0.03em;
@@ -300,8 +300,8 @@ onUnmounted(clearTimers)
 }
 
 .update-dismiss:hover {
-  background: rgba(167, 139, 250, 0.12);
-  border-color: rgba(167, 139, 250, 0.6);
+  background: rgba(172, 142, 255, 0.12);
+  border-color: rgba(172, 142, 255, 0.6);
 }
 
 .update-fade-enter-active {

@@ -17,7 +17,7 @@
         <PlayerAvatar :name="item.displayName" :player-id="item.id" size="sm" shape="square" />
         <div class="min-w-0">
           <div class="font-medium text-white truncate">{{ item.displayName }}</div>
-          <div v-if="item.shortName" class="text-xs text-gray-400">{{ item.shortName }}</div>
+          <div v-if="item.shortName" class="text-xs text-muted">{{ item.shortName }}</div>
         </div>
       </div>
     </template>

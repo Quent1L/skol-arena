@@ -12,16 +12,16 @@ const { unreadCount } = useNotificationService()
     :aria-label="t('notificationBell.ariaLabel')"
     color="neutral"
     variant="ghost"
-    class="px-3"
+    class="size-11 justify-center border border-outline-variant bg-surface-container-low p-0 hover:bg-surface-container"
   >
     <UChip
       :show="unreadCount > 0"
       :text="unreadCount"
-      color="error"
+      color="primary"
       size="3xl"
       :ui="{ base: 'text-[10px] font-bold px-1' }"
     >
-      <span class="fa fa-bell text-highlighted" style="font-size: 1.3rem" />
+      <span class="fa fa-bell text-highlighted" style="font-size: 1.1rem" />
     </UChip>
   </UButton>
 </template>

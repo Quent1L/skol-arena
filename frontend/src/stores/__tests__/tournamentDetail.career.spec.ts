@@ -29,6 +29,15 @@ vi.mock('@/composables/tournament/tournament.service', () => ({
     clearCache: vi.fn(),
   }),
 }))
+vi.mock('@/composables/bracket/bracket.service', () => ({
+  useBracketService: () => ({
+    bracketData: ref(null),
+    hasBracket: ref(false),
+    loading: ref(false),
+    clearBracket: vi.fn(),
+    loadBracket: vi.fn(async () => null),
+  }),
+}))
 vi.mock('@/composables/participant.service', () => ({
   useParticipantService: () => ({
     participants: ref([]),

@@ -14,13 +14,23 @@ export interface MatchFormState {
   allPlayerIds: string[]
   winnerPosition: number | null
   scorePerSide: Record<number, number>
+  /** Placement per side position (1 = first, ties shared); read with 3+ sides only. */
+  rankPerSide: Record<number, number>
   outcomeTypeId: string | null
   outcomeReasonId: string | null
+  /** Challenge the new match counts for; undefined until one matches its sides. */
+  challengeId?: string | null
 }
 
 export interface TournamentPlayer {
   id: string
   displayName: string
+}
+
+/** When a match must be played to count for a challenge. */
+export interface ChallengeWindow {
+  from: Date
+  to: Date
 }
 
 export interface MatchFormContext {
@@ -39,6 +49,8 @@ export interface MatchFormContext {
    * `null` everywhere else, which is what hides the balance bar.
    */
   standings: Ref<PlayerStandings | null>
+  /** Set when the match is played for a challenge and its date falls outside the window. */
+  missedChallenge: Ref<ChallengeWindow | null>
 }
 
 export const MATCH_FORM_KEY: InjectionKey<MatchFormContext> = Symbol('matchForm')

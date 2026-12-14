@@ -6,22 +6,25 @@ import BaseLayout from '../layouts/BaseLayout.astro'
 import { SITE } from '../lib/site'
 import { faqPage, softwareApplication } from '../lib/schema'
 import Icon from '../components/Icon.astro'
+import ModeText from '../components/ModeText.astro'
 import SectionHeading from '../components/SectionHeading.astro'
 import FaqAccordion from '../components/FaqAccordion.astro'
+import AppWindow from '../components/AppWindow.astro'
 import DeviceShot from '../components/DeviceShot.astro'
 import DeviceCarousel from '../components/DeviceCarousel.astro'
 import { RANKED_SLIDES } from '../lib/ranked-shots'
 
-import tournamentsDesktop from '../assets/screenshots/tournaments-desktop.png'
-import tournamentsMobile from '../assets/screenshots/tournaments-mobile.png'
 import standingsDesktop from '../assets/screenshots/standings-desktop.png'
-import standingsMobile from '../assets/screenshots/standings-mobile.png'
 import bracketDesktop from '../assets/screenshots/bracket-desktop.png'
 import bracketMobile from '../assets/screenshots/bracket-mobile.png'
 import matchDesktop from '../assets/screenshots/match-desktop.png'
 import matchMobile from '../assets/screenshots/match-mobile.png'
+import kartMatch from '../assets/blog/2-7/kart-match.png'
 import playerDesktop from '../assets/screenshots/player-desktop.png'
 import playerMobile from '../assets/screenshots/player-mobile.png'
+import seasonStatsDesktop from '../assets/screenshots/season-stats-desktop.png'
+import tournamentsDesktop from '../assets/screenshots/tournaments-desktop.png'
+import tournamentsMobile from '../assets/screenshots/tournaments-mobile.png'
 
 const entry = async (id: string) => {
   const found = await getEntry('showcase', id)
@@ -49,73 +52,71 @@ const { version } = JSON.parse(readFileSync(rootPackage, 'utf-8')) as { version:
 const facts = [
   { value: `v${version}`, label: 'Current release' },
   { value: 'AGPL-3.0', label: 'Open source' },
-  { value: 'Self hostable', label: 'Docker compatible' },
+  { value: 'Docker', label: 'One image, plus PostgreSQL' },
   { value: 'Three modes', label: 'Use one, or all of them' },
 ]
 
 const playerActions = [
   {
-    icon: 'check',
     title: 'Report their own results',
     body: 'Any player in a match can create it and report the score. No admin step, no pre-generated schedule to wait for.',
   },
   {
-    icon: 'repeat',
     title: 'Confirm, contest, or cancel',
-    body: 'The opposing side confirms to finalize early, or contests it — which stops the timer and opens the discussion on the match, where the reporter corrects it or an organizer steps in.',
+    body: 'The opposing side confirms to finalize early, or contests it. Contesting stops the timer and opens a discussion on the match, where the reporter corrects the score or an organizer steps in.',
   },
   {
-    icon: 'shield',
     title: 'Admin controls when you need them',
-    body: 'Tournament admins and delegated co-admins can edit, finalize, or delete any match. The competition just does not stall waiting on them.',
+    body: 'Tournament admins and delegated co-admins can edit, finalize, or delete any match.',
   },
 ]
 
+/** Each one is shown by the part of a real capture that proves it. */
 const differentiators = [
   {
-    title: 'Brackets seeded from your season',
-    body: 'A final bracket can be drawn at random or seeded straight from a finished championship’s standings, so the season you just played decides the matchups.',
-  },
-  {
-    title: 'Mobile-first for real-world play',
-    body: 'Dedicated mobile screens, not a shrunken desktop layout, plus an installable PWA. Report a result or check standings from the venue in seconds.',
-  },
-  {
-    title: 'Championships that fit real schedules',
-    body: 'No obligation for everyone to play everyone. Cap match volume, run the season over weeks, and let availability decide who plays who.',
+    title: 'Duels, teams, or up to eight sides',
+    body: 'Play 1v1, 2v2 with fixed or flexible teams, or a 1v1v1 kart race ranked by finishing order. Championships and ranked seasons take up to eight sides per match; brackets stay duels.',
+    shot: kartMatch,
+    // The first three drivers of the race, down to the gap above the fourth.
+    region: { x: 0.0308, y: 0.1635, w: 0.9385, h: 0.4865 },
+    width: 310,
+    alt: 'The podium of a kart race: three drivers in finishing order, with their score and rating change',
+    class: 'md:col-span-2 md:grid md:grid-cols-2 md:items-center',
   },
   {
     title: 'Guardrails that keep standings credible',
-    body: 'Per-tournament validation modes, a trust score that resets on dispute, and championship caps on matches per player, repeat opponents, and repeat partners.',
+    body: 'Pick how a result gets validated, per tournament. Reliable reporters build a trust score that a dispute resets.',
+    shot: matchDesktop,
+    region: { x: 0.2007, y: 0.4495, w: 0.357, h: 0.325 },
+    width: 320,
+    alt: 'A result waiting for confirmation by an opponent within two days, with the choice to accept or dispute it',
+    class: '',
   },
   {
-    title: 'Match formats beyond 1v1',
-    body: 'Solo play, static rosters that stay together all season, or flex teams grouped per match, with configurable minimum and maximum team sizes.',
-  },
-  {
-    title: 'Scoring rules that follow your discipline',
-    body: 'Define the games you play once, then set their outcome types, point weights, and MMR multipliers. A forfeit does not have to move anyone’s rating.',
+    title: 'Scoring that follows your discipline',
+    body: 'Give every outcome its own points and MMR multiplier. A forfeit does not have to move anyone’s rating.',
+    shot: seasonStatsDesktop,
+    region: { x: 0.262, y: 0.603, w: 0.3, h: 0.248 },
+    width: 320,
+    alt: 'How the matches of a season ended: forfeits, standard wins and overtime wins',
+    class: '',
   },
 ]
 
 const audiences = [
   {
-    icon: 'trophy',
     title: 'Clubs and associations',
     desc: 'Championships, ranked play, and final brackets without rigid schedules or admin-heavy workflows.',
   },
   {
-    icon: 'building',
     title: 'Workplaces',
     desc: 'Colleagues play when they are available and report results themselves. The competition keeps going.',
   },
   {
-    icon: 'chat',
     title: 'Bars and local venues',
     desc: 'Recurring competitions that are simple to manage, easy on a phone, and worth coming back for.',
   },
   {
-    icon: 'compass',
     title: 'Independent organizers',
     desc: 'Configurable disciplines, flexible structures, and player-driven workflows beyond a generic bracket.',
   },
@@ -127,268 +128,249 @@ const audiences = [
 <BaseLayout
   jsonLd={[softwareApplication(Astro.site), faqPage(faq, Astro.site, Astro.url.pathname)]}
 >
-  <!-- Hero: message on the left, the actual product on the right -->
-  <section class="relative overflow-hidden border-b border-white/10">
-    <div class="bg-grid pointer-events-none absolute inset-0"></div>
-    <div class="relative mx-auto grid max-w-6xl items-center gap-12 px-6 pt-16 pb-20 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-16 lg:pt-24">
-      <div class="animate-fade-up">
-        {/* The brand tagline, read from SITE so it cannot drift from the footer
-            and the browser title. A kicker rather than the h1: the h1 is what
-            Pagefind shows as this page's search result, so it has to say what
-            the product is. */}
-        <p class="mb-4 text-sm font-semibold tracking-[0.2em] text-brand-mid uppercase">
-          {SITE.tagline}
-        </p>
-        <h1 class="text-4xl leading-[1.08] font-extrabold text-balance text-white sm:text-5xl">
-          {hero.data.title}
-        </h1>
-        <div class="mt-6 max-w-[46ch] text-lg leading-relaxed text-slate-300 [&_p]:mb-0">
-          <hero.Content />
-        </div>
-        <div class="mt-9 flex flex-wrap items-center gap-3">
-          <a
-            href="/docs"
-            class="rounded-full bg-brand-start px-6 py-3 font-semibold text-white transition-colors hover:bg-brand-start/85"
-          >
-            Get started
-          </a>
-          <a
-            href="https://github.com/Quent1L/skol-arena"
-            target="_blank"
-            rel="noreferrer"
-            class="flex items-center gap-2 rounded-full border border-white/15 px-6 py-3 font-semibold text-slate-100 transition-colors hover:border-brand-mid/60 hover:text-brand-mid"
-          >
-            <Icon name="github" class="h-5 w-5" />
-            View the source
-          </a>
-        </div>
+  <!-- Hero: what it is, then the bracket on the wall and the same one in a player's hand -->
+  <section class="animate-fade-up mx-auto max-w-6xl px-6 pt-14 sm:pt-16">
+    {/* The brand tagline, read from SITE so it cannot drift from the footer. A kicker
+        rather than the h1: the h1 is what Pagefind shows as this page's search
+        result, so it has to say what the product is. */}
+    <p class="mb-4 font-semibold text-primary">{SITE.tagline}</p>
+    <h1 class="max-w-4xl text-4xl leading-[1.08] font-bold tracking-[-0.02em] text-pretty text-white sm:text-[3.25rem] sm:text-balance">
+      {hero.data.title}
+    </h1>
+    <div class="mt-6 flex flex-col gap-x-16 gap-y-6 lg:flex-row lg:items-end lg:justify-between">
+      <div class="max-w-[58ch] text-lg leading-relaxed text-slate-300">
+        <hero.Content />
       </div>
+      <div class="flex shrink-0 flex-wrap gap-3">
+        <a href="/docs" class="btn btn-primary">
+          Get started
+        </a>
+        <a href={SITE.repo} target="_blank" rel="noreferrer" class="btn btn-secondary">
+          <Icon name="github" class="h-[18px] w-[18px]" />
+          View the source
+        </a>
+      </div>
+    </div>
 
+    <div class="relative mt-10 md:mt-12 md:pb-16">
+      <AppWindow
+        class="hidden md:block"
+        src={bracketDesktop}
+        alt="The Friday Night Cup bracket in Skol Arena: quarter-finals and semi-finals played, Anais and Theo in the final"
+        width={1104}
+        eager
+      />
       <DeviceShot
-        class="animate-fade-up"
-        desktop={tournamentsDesktop}
-        mobile={tournamentsMobile}
-        alt="The Skol Arena home screen listing a player's ongoing competitions"
-        caption="Every competition a player is in, in one place"
-        width={320}
+        class="md:absolute md:right-3 md:bottom-0 [&_.device-shot-trigger]:rounded-[2rem] md:[&_.device-shot-trigger]:ring-8 md:[&_.device-shot-trigger]:ring-background"
+        desktop={bracketDesktop}
+        mobile={bracketMobile}
+        alt="The same bracket on a player's phone"
+        width={270}
         eager
       />
     </div>
   </section>
 
   <!-- Facts: what you are actually getting, before any argument -->
-  <section class="border-b border-white/10 bg-black/20">
-    <div class="mx-auto grid max-w-6xl grid-cols-2 px-6 lg:grid-cols-4">
-      {facts.map((fact) => (
-        <div class="border-l border-white/10 px-2 py-8 first:border-l-0 lg:px-6">
-          <p class="font-display text-2xl font-bold text-white">{fact.value}</p>
-          <p class="mt-1 text-sm text-slate-400">{fact.label}</p>
-        </div>
-      ))}
-    </div>
-  </section>
+  <dl class="mx-auto grid max-w-6xl grid-cols-2 gap-x-8 gap-y-6 px-6 pt-16 lg:grid-cols-4">
+    {facts.map((fact) => (
+      <div class="flex flex-col-reverse justify-end border-t border-outline-variant pt-4">
+        <dt class="text-sm text-slate-400">{fact.label}</dt>
+        <dd class="font-display text-xl font-bold text-white">{fact.value}</dd>
+      </div>
+    ))}
+  </dl>
 
   <!-- Why it exists: the argument, next to a season's worth of history -->
-  <section class="relative mx-auto max-w-6xl px-6 py-24">
-    <div class="reveal grid items-center gap-12 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
-      <div>
-        <SectionHeading align="left" title={why.data.title} />
-        <div class="prose prose-invert prose-lg prose-strong:text-slate-100 mt-6 max-w-[62ch] text-slate-300">
-          <why.Content />
-        </div>
+  <section class="mx-auto grid max-w-6xl items-center gap-12 px-6 py-24 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+    <div>
+      <SectionHeading title={why.data.title} />
+      <div class="prose prose-invert prose-lg prose-strong:text-slate-100 mt-6 max-w-[62ch] text-slate-300">
+        <why.Content />
       </div>
-      <DeviceShot
-        desktop={playerDesktop}
-        mobile={playerMobile}
-        alt="A player profile showing ranked career, per-tournament records and toughest opponents"
-        caption="A player's record, across every season"
-      />
     </div>
+    <DeviceShot
+      desktop={playerDesktop}
+      mobile={playerMobile}
+      alt="A player profile showing their ranked career by discipline and their win rate in each competition"
+      caption="A player's record, across every season"
+    />
   </section>
 
   <!-- The three modes, introduced once and then taken one at a time -->
-  <section class="mx-auto max-w-6xl px-6 pt-24 pb-12">
-    <SectionHeading
-      align="left"
-      title="Choose how your community competes"
-      subtitle="Three independent modes. Use one, or run all three side by side — with the same players, profiles and history behind all of them."
-    />
-  </section>
+  <section class="border-y border-outline-variant bg-surface-dim">
+    <div class="mx-auto max-w-6xl px-6 py-20">
+      <SectionHeading
+        title="Choose how your community competes"
+        subtitle="Three independent modes. Use one, or run all three side by side, with the same players, profiles and history behind all of them."
+      />
 
-  <!-- Ranked: the flagship mode, given its own section -->
-  <section class="border-y border-white/10 bg-black/20">
-    <div class="reveal mx-auto grid max-w-6xl items-center gap-12 px-6 py-20 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-16">
-      <DeviceCarousel slides={RANKED_SLIDES} />
-      <div>
-        <p class="font-display text-3xl font-bold text-white">{ranked.data.title}</p>
-        <p class="mt-2 text-brand-mid">{ranked.data.tagline}</p>
-        <div class="prose prose-invert prose-strong:text-slate-100 mt-6 max-w-[58ch] text-slate-300 [&_p]:mb-4">
+      <div class="mt-14 grid items-center gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+        <DeviceCarousel slides={RANKED_SLIDES} />
+        <ModeText
+          mode="ranked"
+          title={ranked.data.title}
+          tagline={ranked.data.tagline}
+          bestFor={ranked.data.bestFor}
+        >
           <ranked.Content />
-        </div>
-        {ranked.data.bestFor && (
-          <ul class="mt-8 flex flex-wrap gap-2">
-            {ranked.data.bestFor.map((item) => (
-              <li class="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-sm text-slate-300">
-                {item}
-              </li>
-            ))}
-          </ul>
-        )}
+        </ModeText>
       </div>
-    </div>
-  </section>
 
-  <!-- The other two modes, each with the screen it is really about -->
-  <section class="mx-auto max-w-6xl px-6 py-20">
-    <p class="max-w-[62ch] text-slate-400">
-      Run a season that stretches over weeks, a bracket for a one-night event, or both alongside the
-      ladder.
-    </p>
-    <div class="reveal mt-10 grid gap-6 lg:grid-cols-2">
-      {[
-        {
-          entry: championship,
-          desktop: standingsDesktop,
-          mobile: standingsMobile,
-          alt: 'Championship standings with points, matches played, wins, losses and score difference',
-        },
-        {
-          entry: bracket,
-          desktop: bracketDesktop,
-          mobile: bracketMobile,
-          alt: 'A single elimination bracket with quarter-finals and semi-finals played',
-        },
-      ].map(({ entry: mode, desktop, mobile, alt }) => (
-        <article class="flex flex-col rounded-2xl border border-white/10 bg-white/[0.03] p-6">
-          <DeviceShot desktop={desktop} mobile={mobile} alt={alt} width={260} />
-          <p class="font-display mt-8 text-2xl font-bold text-white">{mode.data.title}</p>
-          <p class="mt-1 text-sm text-brand-mid">{mode.data.tagline}</p>
-          <div class="prose prose-invert prose-sm prose-strong:text-slate-200 mt-4 max-w-none text-slate-400 [&_p]:mb-3">
-            <mode.Content />
-          </div>
-          {mode.data.bestFor && (
-            <ul class="mt-auto flex flex-wrap gap-2 pt-6">
-              {mode.data.bestFor.map((item) => (
-                <li class="rounded-full border border-white/10 px-3 py-1 text-xs text-slate-400">
-                  {item}
-                </li>
-              ))}
-            </ul>
-          )}
-        </article>
-      ))}
-    </div>
-    <p class="mt-8">
-      <a href="/features" class="text-sm font-semibold text-brand-mid hover:text-brand-end">
-        See every feature →
+      <div class="mt-16 grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        {[
+          {
+            mode: 'championship' as const,
+            entry: championship,
+            shot: standingsDesktop,
+            region: { x: 0.2625, y: 0.297, w: 0.616, h: 0.56 },
+            // Nine columns: unreadable at phone width.
+            shotClass: 'hidden sm:block',
+            width: 600,
+            alt: 'Championship standings with points, matches played, wins, losses and score difference',
+          },
+          {
+            mode: 'bracket' as const,
+            entry: bracket,
+            shot: bracketDesktop,
+            region: { x: 0.18, y: 0.46, w: 0.345, h: 0.4 },
+            shotClass: '',
+            width: 400,
+            alt: 'Two semi-finals leading to the final of an elimination bracket',
+          },
+        ].map(({ mode, entry: item, shot, region, shotClass, width, alt }) => (
+          <article class="flex flex-col gap-8 rounded-xl border border-outline-variant bg-surface-container-low p-6 sm:p-8">
+            <ModeText
+              mode={mode}
+              title={item.data.title}
+              tagline={item.data.tagline}
+              bestFor={item.data.bestFor}
+            >
+              <item.Content />
+            </ModeText>
+            <AppWindow
+              class={`mt-auto ${shotClass}`}
+              src={shot}
+              alt={alt}
+              region={region}
+              width={width}
+            />
+          </article>
+        ))}
+      </div>
+
+      <a href="/features" class="mt-8 inline-block font-semibold text-primary hover:text-white">
+        See every feature
       </a>
-    </p>
+    </div>
   </section>
 
   <!-- Players run the day to day -->
-  <section class="border-y border-white/10 bg-black/20">
-    <div class="reveal mx-auto grid max-w-6xl items-center gap-12 px-6 py-20 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-16">
-      <DeviceShot
-        class="lg:order-last"
-        desktop={matchDesktop}
-        mobile={matchMobile}
-        alt="A reported match waiting for the opponent to accept or dispute the score"
-        caption="The opponent accepts or disputes, straight from the match"
-      />
-      <div>
-        <SectionHeading align="left" title={players.data.title} />
-        <div class="prose prose-invert prose-strong:text-slate-100 mt-6 max-w-[58ch] text-slate-300">
-          <players.Content />
-        </div>
-        <ul class="mt-8 divide-y divide-white/10 border-t border-white/10">
-          {playerActions.map((action) => (
-            <li class="flex gap-4 py-5">
-              <span class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-start/15 text-brand-mid">
-                <Icon name={action.icon} class="h-4 w-4" />
-              </span>
-              <div>
-                <p class="font-semibold text-white">{action.title}</p>
-                <p class="mt-1 text-sm leading-relaxed text-slate-400">{action.body}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
+  <section class="mx-auto grid max-w-6xl items-center gap-12 px-6 py-24 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-16">
+    <div>
+      <SectionHeading title={players.data.title} />
+      <div class="prose prose-invert prose-strong:text-slate-100 mt-6 max-w-[62ch] text-slate-300">
+        <players.Content />
       </div>
+      <ul class="mt-8 divide-y divide-outline-variant border-t border-outline-variant">
+        {playerActions.map((action) => (
+          <li class="py-5">
+            <p class="font-semibold text-white">{action.title}</p>
+            <p class="mt-1 text-slate-300">{action.body}</p>
+          </li>
+        ))}
+      </ul>
     </div>
+    <DeviceShot
+      desktop={matchDesktop}
+      mobile={matchMobile}
+      alt="A reported match waiting for the opponent to accept or dispute the score"
+      caption="The opponent accepts or disputes, straight from the match"
+    />
   </section>
 
-  <!-- What sets it apart, as a reference list rather than another card grid -->
-  <section class="mx-auto max-w-6xl px-6 py-24">
-    <SectionHeading
-      align="left"
-      title="Built for communities that need more than a standard tournament tool"
-    />
-    <ol class="reveal mt-12 grid gap-x-16 border-t border-white/10 sm:grid-cols-2">
-      {differentiators.map((item, i) => (
-        <li class="flex gap-5 border-b border-white/10 py-7">
-          <span class="font-display w-6 shrink-0 text-lg font-bold text-brand-mid tabular-nums">
-            {i + 1}
-          </span>
+  <!-- What sets it apart, each claim next to the screen that backs it -->
+  <section class="border-t border-outline-variant">
+    <div class="mx-auto max-w-6xl px-6 py-20">
+      <SectionHeading title="Built for communities that need more than a standard tournament tool" />
+      <div class="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {differentiators.map((item) => (
+          <article
+            class={`flex flex-col gap-6 rounded-xl border border-outline-variant bg-surface-container-low p-6 ${item.class}`}
+          >
+            <div>
+              <h3 class="text-lg font-bold text-white">{item.title}</h3>
+              <p class="mt-1.5 max-w-[62ch] text-slate-300">{item.body}</p>
+            </div>
+            <AppWindow
+              class="mt-auto"
+              src={item.shot}
+              alt={item.alt}
+              region={item.region}
+              width={item.width}
+            />
+          </article>
+        ))}
+        <article class="flex flex-col gap-6 rounded-xl border border-outline-variant bg-surface-container p-6 md:col-span-2 md:flex-row md:items-center md:justify-between lg:col-span-1 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:flex-col lg:items-stretch">
           <div>
-            <p class="font-semibold text-white">{item.title}</p>
-            <p class="mt-1.5 text-sm leading-relaxed text-slate-400">{item.body}</p>
+            <h3 class="text-lg font-bold text-white">Mobile-first for real-world play</h3>
+            <p class="mt-1.5 max-w-[62ch] text-slate-300">
+              Dedicated phone screens and an installable app. Report a result or check the standings
+              from the venue, in seconds.
+            </p>
           </div>
-        </li>
-      ))}
-    </ol>
+          <DeviceShot
+            class="shrink-0 lg:my-auto"
+            desktop={tournamentsDesktop}
+            mobile={tournamentsMobile}
+            alt="A player's home screen: a challenge to accept, a result to confirm, and the competitions they play in"
+            width={280}
+          />
+        </article>
+      </div>
+    </div>
   </section>
 
   <!-- Who runs it -->
-  <section class="border-y border-white/10 bg-black/20">
-    <div class="mx-auto max-w-6xl px-6 py-20">
-      <SectionHeading align="left" title="Who it is for" />
-      <div class="reveal mt-10 grid gap-x-12 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
-        {audiences.map((item) => (
-          <div class="border-t border-white/10 pt-6">
-            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-start/15 text-brand-mid">
-              <Icon name={item.icon} class="h-5 w-5" />
-            </span>
-            <p class="mt-4 font-semibold text-white">{item.title}</p>
-            <p class="mt-1.5 text-sm leading-relaxed text-slate-400">{item.desc}</p>
-          </div>
-        ))}
-      </div>
-    </div>
+  <section class="mx-auto max-w-6xl px-6 pb-20">
+    <SectionHeading title="Who it is for" />
+    <dl class="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+      {audiences.map((item) => (
+        <div>
+          <dt class="font-semibold text-white">{item.title}</dt>
+          <dd class="mt-1.5 text-slate-300">{item.desc}</dd>
+        </div>
+      ))}
+    </dl>
   </section>
 
   <!-- FAQ -->
-  <section class="mx-auto max-w-3xl px-6 py-24">
-    <SectionHeading align="left" title="Questions people ask first" />
-    <div class="mt-10">
+  <section class="border-t border-outline-variant">
+    <div class="mx-auto grid max-w-6xl gap-x-16 gap-y-8 px-6 py-20 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+      <SectionHeading title="Questions people ask first" />
       <FaqAccordion items={faq} />
     </div>
   </section>
 
   <!-- Final CTA -->
-  <section class="border-t border-white/10 bg-black/20">
-    <div class="mx-auto max-w-3xl px-6 py-20 text-center">
-      <h2 class="font-display text-2xl font-bold text-balance text-white sm:text-3xl">
-        Run competitions the way your community actually plays
-      </h2>
-      <p class="mx-auto mt-4 max-w-[52ch] text-slate-400">
-        Self-hosted on a single container next to your own PostgreSQL database.
-      </p>
-      <div class="mx-auto mt-8 w-fit rounded-2xl border border-white/10 bg-slate-950/70 px-5 py-3 text-left">
-        <code class="font-mono text-sm text-slate-300">docker pull quent1l/skol-arena:latest</code>
-      </div>
-      <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
-        <a
-          href="/docs/deployment"
-          class="rounded-full bg-brand-start px-6 py-3 font-semibold text-white transition-colors hover:bg-brand-start/85"
-        >
-          Get started
-        </a>
-        <a
-          href="/docs"
-          class="rounded-full border border-white/15 px-6 py-3 font-semibold text-slate-100 transition-colors hover:border-brand-mid/60 hover:text-brand-mid"
-        >
-          Read the docs
-        </a>
+  <section class="border-t border-outline-variant bg-surface-dim">
+    <div class="mx-auto grid max-w-6xl items-center gap-x-16 gap-y-8 px-6 py-16 lg:grid-cols-2">
+      <SectionHeading
+        title="Run competitions the way your community actually plays"
+        subtitle="Self-hosted on a single container next to your own PostgreSQL database."
+      />
+      <div>
+        <code class="block overflow-x-auto rounded-lg border border-outline-variant bg-background px-4 py-3 font-mono text-sm whitespace-nowrap text-slate-200">
+          docker pull quent1l/skol-arena:latest
+        </code>
+        <div class="mt-4 flex flex-wrap gap-3">
+          <a href="/docs" class="btn btn-primary">
+            Get started
+          </a>
+          <a href="/docs/deployment#demo-data" class="btn btn-secondary">
+            Try the demo
+          </a>
+        </div>
       </div>
     </div>
   </section>

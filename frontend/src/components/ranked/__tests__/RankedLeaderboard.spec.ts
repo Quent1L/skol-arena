@@ -43,13 +43,31 @@ async function selectMode(wrapper: ReturnType<typeof mountBoard>, mode: string) 
 }
 
 function mountBoard(props: Record<string, unknown> = {}) {
-  // showModeToggle is an optional Boolean prop: absent, Vue casts it to false
+  // showModeToggle is an optional Boolean prop: absent, Vue casts it to false. The live
+  // view opens first, so it gets the same players unless a test says otherwise.
   return mountWithPlugins(RankedLeaderboard, {
-    props: { players, tiers, showModeToggle: true, ...props },
+    props: {
+      players,
+      provisionalPlayers: (props.players as typeof players | undefined) ?? players,
+      provisionalLoading: props.loading as boolean | undefined,
+      tiers,
+      showModeToggle: true,
+      ...props,
+    },
   })
 }
 
 describe('RankedLeaderboard', () => {
+  it('flags the players who cannot be challenged right now', () => {
+    const wrapper = mountBoard({ challengeBlockers: { u2: ['too_many_active'] } })
+    const flags = wrapper.findAll('[data-test="challenge-unavailable"]')
+    expect(flags).toHaveLength(1)
+    expect(flags[0].attributes('aria-label')).toBe('challengeBlocker.too_many_active')
+    // Next to the number of matches played.
+    expect(flags[0].element.parentElement?.textContent).toContain('rankedLeaderboard.match')
+    expect(mountBoard().find('[data-test="challenge-unavailable"]').exists()).toBe(false)
+  })
+
   it('no tiers: dedicated message', () => {
     const wrapper = mountBoard({ tiers: [] })
     expect(wrapper.text()).toContain('rankedLeaderboard.noTiers')
@@ -81,11 +99,12 @@ describe('RankedLeaderboard', () => {
         .filter((button) => button.attributes('aria-selected') === 'true')
         .map((button) => button.text())
 
-    expect(selected()).toEqual(['rankedLeaderboard.modeOfficial'])
-
-    await selectMode(wrapper, 'Provisional')
-
+    // Live first: right after a result is entered, it is the view that moves.
     expect(selected()).toEqual(['rankedLeaderboard.modeProvisional'])
+
+    await selectMode(wrapper, 'Official')
+
+    expect(selected()).toEqual(['rankedLeaderboard.modeOfficial'])
   })
 
   it('first load: full-screen spinner', () => {
@@ -109,7 +128,7 @@ describe('RankedLeaderboard', () => {
     const wrapper = mountBoard({ currentUserId: 'u1' })
     const rows = wrapper.findAllComponents(RouterLinkStub)
     const aliceRow = rows.find((r) => r.text().includes('Alice'))
-    expect(aliceRow!.classes()).toContain('bg-primary-900/30')
+    expect(aliceRow!.classes()).toContain('bg-mode-ranked-container')
     expect(aliceRow!.text()).toContain('rankedLeaderboard.you')
   })
 
@@ -141,8 +160,8 @@ describe('RankedLeaderboard', () => {
 
     it('ongoing season: no peak/average modes', () => {
       expect(modeLabels(mountBoard())).toEqual([
-        'rankedLeaderboard.modeOfficial',
         'rankedLeaderboard.modeProvisional',
+        'rankedLeaderboard.modeOfficial',
       ])
     })
 
@@ -190,9 +209,9 @@ describe('RankedLeaderboard', () => {
     it('season mode: current streak hidden', async () => {
       const onStreak = { ...seasonMmrPlayers[0], winStreak: 4 }
       const wrapper = mountFinished({ players: [onStreak], seasonMmrPlayers: [onStreak] })
-      expect(wrapper.text()).toContain('🔥')
+      expect(wrapper.find('.fa-fire').exists()).toBe(true)
       await selectMode(wrapper, 'Peak')
-      expect(wrapper.text()).not.toContain('🔥')
+      expect(wrapper.find('.fa-fire').exists()).toBe(false)
     })
   })
 
@@ -235,7 +254,7 @@ describe('RankedLeaderboard', () => {
         wrapper
           .findAllComponents(RouterLinkStub)
           .find((r) => r.text().includes(name))!
-          .find('.w-5')
+          .find('.w-6')
           .text()
       // Charlie would be 1st on their MMR: they take nobody's place.
       expect(rankOf('Alice')).toBe('1')
@@ -274,7 +293,7 @@ describe('RankedLeaderboard', () => {
       const row = wrapper.find('[data-testid="inactive-player-row"]')
       expect(row.text()).toContain('Dana')
       expect(row.text()).toContain('1600')
-      expect(row.find('.w-5').text()).toBe('—')
+      expect(row.find('.w-6').text()).toBe('—')
     })
 
     it('does not shift the ranks of active players', () => {
@@ -283,7 +302,7 @@ describe('RankedLeaderboard', () => {
         wrapper
           .findAllComponents(RouterLinkStub)
           .find((r) => r.text().includes(name))!
-          .find('.w-5')
+          .find('.w-6')
           .text()
       // Dana would be 1st on their MMR: they take nobody's place.
       expect(rankOf('Alice')).toBe('1')
@@ -309,18 +328,18 @@ describe('RankedLeaderboard', () => {
     it('mounts the neighboring views and switches on tap', async () => {
       const wrapper = mountBoard({ provisionalPlayers: [] })
       expect(modeLabels(wrapper)).toEqual([
-        'rankedLeaderboard.modeOfficial',
         'rankedLeaderboard.modeProvisional',
+        'rankedLeaderboard.modeOfficial',
       ])
 
-      // The provisional view is already mounted, so its data is requested right away.
+      // The live view opens first, so its data is requested right away.
       expect(wrapper.emitted('load-provisional')).toHaveLength(1)
 
-      await selectMode(wrapper, 'Provisional')
+      await selectMode(wrapper, 'Official')
       const selected = wrapper
         .findAll('[data-test^="subtab-"]')
         .filter((button) => button.attributes('aria-selected') === 'true')
-      expect(selected.map((button) => button.text())).toEqual(['rankedLeaderboard.modeProvisional'])
+      expect(selected.map((button) => button.text())).toEqual(['rankedLeaderboard.modeOfficial'])
     })
   })
 

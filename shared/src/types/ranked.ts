@@ -11,7 +11,15 @@ import {
   teamSizeError,
   scoreRangePredicate,
   scoreRangeError,
+  maxSidesPerMatchSchema,
 } from "./season-form";
+import {
+  challengeConfigInputFields,
+  challengeConfigOutputFields,
+  defaultStakeError,
+  defaultStakePredicate,
+  challengeSeriesSnapshotSchema,
+} from "./challenge";
 
 // ============================================
 // Types and interfaces for Ranked mode
@@ -50,6 +58,7 @@ export const rankedSeasonConfigSchema = z
     tierScalingMode: z.enum(["keep", "percentile"]),
     /** Season the MMR is carried over from. Null = last finished season. */
     sourceMmrSeasonId: z.string().nullish(),
+    ...challengeConfigOutputFields,
   })
   .meta({ id: "RankedSeasonConfig" });
 
@@ -187,6 +196,8 @@ export type OpponentQualityStats = z.infer<typeof opponentQualityStatsSchema>;
 export const clientPlayerMmrSchema = playerMmrSchema
   .extend({
     player: z.object({ id: z.string(), displayName: z.string(), shortName: z.string() }).optional(),
+    /** Share of opposing sides beaten, in percent; only on the player's own profile. */
+    winRate: z.number().optional(),
     recentResults: z.array(z.object({ outcome: z.enum(["win", "loss", "draw"]) })).optional(),
     opponentQuality: opponentQualityStatsSchema.optional(),
     /** The player left the season: MMR kept, listed after the active players, no rank. */
@@ -236,6 +247,8 @@ export const playerCareerSeasonSchema = z
     wins: z.number().int(),
     losses: z.number().int(),
     draws: z.number().int(),
+    /** Sum over the matches of the share of opposing sides beaten; equals `wins` in duels. */
+    beaten: z.number(),
     placementMatches: z.number().int(),
     /** False while the player sits under the season's placement threshold. */
     placementsComplete: z.boolean(),
@@ -262,6 +275,8 @@ export type HistoryMatchSidePlayer = z.infer<typeof historyMatchSidePlayerSchema
 export const historyMatchSideSchema = z
   .object({
     position: z.number().int(),
+    /** Placement (1 = first, ties share a rank); null while the match has no result. */
+    rank: z.number().int().nullish(),
     players: z.array(historyMatchSidePlayerSchema),
   })
   .meta({ id: "HistoryMatchSide" });
@@ -466,6 +481,7 @@ const rankedSeasonExtraFields = {
   sourceTierSeasonId: z.uuid().nullable().optional(),
   tierScalingMode: z.enum(["keep", "percentile"]),
   sourceMmrSeasonId: z.uuid().nullable().optional(),
+  ...challengeConfigInputFields,
 };
 
 export const baseRankedSeasonFormSchema = baseSeasonFormSchema.extend(rankedSeasonExtraFields);
@@ -480,14 +496,17 @@ export const baseRankedSeasonUpdateFormSchema = baseSeasonUpdateFormSchema.exten
   sourceTierSeasonId: z.uuid().nullable().optional(),
   tierScalingMode: z.enum(["keep", "percentile"]).optional(),
   sourceMmrSeasonId: z.uuid().nullable().optional(),
+  ...challengeConfigInputFields,
 });
 
 export const createRankedSeasonFormSchema = baseRankedSeasonFormSchema
+  .refine(defaultStakePredicate, defaultStakeError)
   .refine(dateRangePredicate, dateRangeError)
   .refine(teamSizePredicate, teamSizeError)
   .refine(scoreRangePredicate, scoreRangeError);
 
 export const updateRankedSeasonFormSchema = baseRankedSeasonUpdateFormSchema
+  .refine(defaultStakePredicate, defaultStakeError)
   .refine(dateRangePredicate, dateRangeError)
   .refine(teamSizePredicate, teamSizeError)
   .refine(scoreRangePredicate, scoreRangeError);
@@ -517,6 +536,7 @@ export const createRankedSeasonSchema = z
     endDate: z.iso.datetime().or(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)),
     minTeamSize: z.number(vmsg("validation.minTeamSizeRequired")).int().min(1, vmsg("validation.teamSizeMin1")),
     maxTeamSize: z.number(vmsg("validation.maxTeamSizeRequired")).int().min(1, vmsg("validation.teamSizeMin1")),
+    maxSidesPerMatch: maxSidesPerMatchSchema.optional(),
     rulesId: z.uuid().nullable().optional(),
     organizationId: z.uuid().nullable().optional(),
     allowDraw: z.boolean().default(true).optional(),
@@ -530,6 +550,7 @@ export const createRankedSeasonSchema = z
     validationTimerHours: z.number().int().min(1).max(168).nullable().optional(),
     voteConfig: voteConfigInputSchema.optional(),
   })
+  .refine(defaultStakePredicate, defaultStakeError)
   .refine(dateRangePredicate, dateRangeError)
   .refine(teamSizePredicate, teamSizeError)
   .refine(scoreRangePredicate, scoreRangeError);
@@ -548,6 +569,7 @@ export const updateRankedSeasonSchema = z
       .optional(),
     minTeamSize: z.number().int().min(1, vmsg("validation.teamSizeMin1")).optional(),
     maxTeamSize: z.number().int().min(1, vmsg("validation.teamSizeMin1")).optional(),
+    maxSidesPerMatch: maxSidesPerMatchSchema.optional(),
     rulesId: z.uuid().nullable().optional(),
     organizationId: z.uuid().nullable().optional(),
     allowDraw: z.boolean().optional(),
@@ -563,10 +585,12 @@ export const updateRankedSeasonSchema = z
     sourceTierSeasonId: z.uuid().nullable().optional(),
     tierScalingMode: z.enum(["keep", "percentile"]).optional(),
     sourceMmrSeasonId: z.uuid().nullable().optional(),
+    ...challengeConfigInputFields,
     validationMode: validationModeSchema.optional(),
     validationTimerHours: z.number().int().min(1).max(168).nullable().optional(),
     voteConfig: voteConfigInputSchema.optional(),
   })
+  .refine(defaultStakePredicate, defaultStakeError)
   .refine(teamSizePredicate, teamSizeError);
 
 // ============================================
@@ -623,6 +647,9 @@ export const mmrAnimationEventResponseSchema = z
     // Points the recap shows/sums: full delta for a new match, differential for a
     // recalculated/cancelled one. Optional — legacy rows fall back to mmrDelta.
     displayDelta: z.number().optional(),
+    /** Part of mmrDelta from a challenge settled on this match: the stake, then the shield. */
+    challengeDelta: z.number().int().optional(),
+    shieldDelta: z.number().int().optional(),
     tierBeforeLevel: z.number().int().nullable(),
     tierAfterLevel: z.number().int().nullable(),
     tierBeforeName: z.string().nullable(),
@@ -633,6 +660,8 @@ export const mmrAnimationEventResponseSchema = z
     playedAt: z.date().optional(),
     opponents: z.array(animationPlayerRefSchema).optional(),
     teammates: z.array(animationPlayerRefSchema).optional(),
+    /** Set when the match counts for a challenge: the series score after it. */
+    challenge: challengeSeriesSnapshotSchema.optional(),
   })
   .meta({ id: "MmrAnimationEvent" });
 

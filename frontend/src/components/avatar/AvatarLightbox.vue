@@ -22,13 +22,13 @@
         <div class="relative w-[min(90vw,90vh)] aspect-square" @click.self="close">
           <div
             v-if="status === 'error'"
-            class="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-xl bg-slate-800 px-6 text-center"
+            class="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-xl bg-surface-container-low border border-outline-variant px-6 text-center"
             role="alert"
             data-testid="avatar-lightbox-error"
           >
-            <i class="fa fa-image text-4xl text-slate-500" />
+            <i class="fa fa-image text-4xl text-muted" />
             <p class="font-semibold text-white">{{ t('avatarLightbox.loadFailed') }}</p>
-            <p class="text-sm text-slate-400">{{ t('avatarLightbox.loadFailedHint') }}</p>
+            <p class="text-sm text-muted">{{ t('avatarLightbox.loadFailedHint') }}</p>
             <UButton
               :label="t('avatarLightbox.retry')"
               icon="i-fa7-solid:rotate-right"
@@ -45,11 +45,11 @@
                  spinner flashing in front of it. -->
             <output
               v-if="spinnerVisible"
-              class="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-xl bg-slate-800 text-white"
+              class="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-xl bg-surface-container-low border border-outline-variant text-white"
               data-testid="avatar-lightbox-loading"
             >
               <i class="fa fa-spinner fa-spin text-3xl" />
-              <span class="text-sm text-slate-300">{{ t('avatarLightbox.loading') }}</span>
+              <span class="text-sm text-default">{{ t('avatarLightbox.loading') }}</span>
             </output>
             <img
               :key="attempt"
@@ -71,7 +71,7 @@
           ref="closeButton"
           type="button"
           :aria-label="t('common.close')"
-          class="absolute top-4 right-4 w-10 h-10 rounded-full flex items-center justify-center bg-white/10 hover:bg-white/20 text-white transition-colors"
+          class="absolute top-4 right-4 w-10 h-10 rounded-full flex items-center justify-center bg-white/10 hover:bg-surface-container text-white transition-colors"
           @click="close"
         >
           <i class="fa fa-xmark text-lg" />

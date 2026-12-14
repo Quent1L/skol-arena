@@ -1,4 +1,4 @@
-import type { ClientBaseTournament } from '@skol-arena/shared'
+import type { ClientBaseTournament, ClientBracketConfig } from '@skol-arena/shared'
 import {
   resolveChampionshipConfig,
   resolveScoringConfig,
@@ -20,6 +20,7 @@ type Tournament = Pick<
   | 'teamMode'
   | 'minTeamSize'
   | 'maxTeamSize'
+  | 'maxSidesPerMatch'
   | 'allowDraw'
   | 'scoreEnabled'
   | 'minScore'
@@ -36,7 +37,16 @@ const K = 'tournamentSettingsTab'
 function formatRow(tn: Tournament, t: Translate): SettingsRow {
   const { minTeamSize: min, maxTeamSize: max } = tn
   const exact = min === max
+  const maxSides = tn.maxSidesPerMatch ?? 2
   let text: string
+  if (exact && min === 1 && maxSides > 2 && tn.teamMode !== 'static') {
+    return {
+      id: 'format',
+      icon: 'fa-users',
+      title: t(`${K}.format.title`),
+      text: t(`${K}.format.soloNway`, { max: maxSides }),
+    }
+  }
   if (tn.teamMode === 'static') {
     text = exact
       ? t(`${K}.format.staticExact`, { size: min })
@@ -49,7 +59,24 @@ function formatRow(tn: Tournament, t: Translate): SettingsRow {
       : t('matchFormat.range', { min, max })
     text = t(exact ? `${K}.format.flexExact` : `${K}.format.flexRange`, { format })
   }
+  if (maxSides > 2) text += ` ${t(`${K}.format.nway`, { max: maxSides })}`
   return { id: 'format', icon: 'fa-users', title: t(`${K}.format.title`), text }
+}
+
+function bracketRow(config: ClientBracketConfig, t: Translate): SettingsRow {
+  return {
+    id: 'bracket',
+    icon: 'fa-sitemap',
+    title: t(`${K}.bracket.title`),
+    text: [
+      t(`${K}.bracket.${config.bracketType}`),
+      t(`${K}.bracket.${config.seedingType}`),
+      t(`${K}.bracket.size`, {
+        participants: config.totalParticipants,
+        rounds: config.roundsCount,
+      }),
+    ].join(' '),
+  }
 }
 
 function resultRow(tn: Tournament, t: Translate): SettingsRow {
@@ -110,7 +137,11 @@ function votesRow(tn: Tournament, t: Translate): SettingsRow | null {
 }
 
 /** What a player needs to know about a tournament's settings, in plain words. */
-export function summarizeTournamentSettings(tn: Tournament, t: Translate): SettingsRow[] {
+export function summarizeTournamentSettings(
+  tn: Tournament,
+  t: Translate,
+  bracket?: ClientBracketConfig,
+): SettingsRow[] {
   const mode: SettingsRow = {
     id: 'mode',
     icon: 'fa-trophy',
@@ -119,6 +150,7 @@ export function summarizeTournamentSettings(tn: Tournament, t: Translate): Setti
   }
   return [
     mode,
+    bracket ? bracketRow(bracket, t) : null,
     formatRow(tn, t),
     resultRow(tn, t),
     limitsRow(tn, t),

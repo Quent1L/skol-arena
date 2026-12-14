@@ -1,34 +1,32 @@
 <template>
   <Teleport to="body">
-    <div class="fixed inset-0 z-[500] flex items-center justify-center bg-black/85 px-4">
-      <div class="w-full max-w-sm rounded-3xl bg-gray-900 text-white shadow-2xl overflow-hidden">
+    <div class="fixed inset-0 z-[500] flex items-center justify-center bg-background/90 px-4">
+      <div
+        class="w-full max-w-sm rounded-2xl border border-outline-variant bg-surface-container-low text-highlighted overflow-hidden"
+      >
         <div class="flex flex-col items-center gap-4 py-8 px-6">
-          <div
-            class="text-xs font-semibold uppercase tracking-widest px-3 py-1 rounded-full bg-amber-500/20 text-amber-400"
-          >
+          <div class="text-xs font-semibold px-3 py-1 rounded-full bg-gold-container text-gold">
             {{ t('badgeRevealAnimation.newBadge') }}
           </div>
 
           <Transition name="badge-pop" appear>
             <div v-if="show" class="flex flex-col items-center gap-3">
-              <div class="relative flex items-center justify-center">
-                <div class="absolute inset-0 rounded-full bg-amber-400/20 blur-xl animate-pulse" />
-                <i
-                  :class="badge.icon || 'fa fa-medal'"
-                  class="relative text-7xl text-amber-400 badge-icon-glow"
-                />
+              <div
+                class="flex size-20 items-center justify-center rounded-2xl bg-gold-container text-gold"
+              >
+                <i :class="badge.icon || 'fa fa-medal'" class="text-3xl" aria-hidden="true" />
               </div>
-              <div class="text-2xl font-black text-amber-300">{{ badge.label }}</div>
-              <div class="text-center text-sm text-gray-400 px-4">{{ badge.description }}</div>
+              <div class="text-center font-headline text-2xl font-bold">{{ badge.label }}</div>
+              <div class="text-center text-sm text-muted px-4">{{ badge.description }}</div>
             </div>
           </Transition>
         </div>
 
-        <div class="px-6 pb-6">
+        <div class="px-6 pb-6 min-h-17">
           <Transition name="fade-up">
             <button
               v-if="show"
-              class="w-full py-3 rounded-xl font-semibold text-sm bg-gray-700 hover:bg-gray-600 transition-colors"
+              class="min-h-11 w-full rounded-full bg-primary-container text-sm font-semibold text-on-primary-container transition hover:bg-primary-container/75"
               @click="$emit('close')"
             >
               {{ t('badgeRevealAnimation.continue') }}
@@ -64,37 +62,12 @@ onMounted(() => {
 
 <style scoped>
 .badge-pop-enter-active {
-  animation: badge-bounce 0.6s ease-out;
+  animation: badge-in 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
-@keyframes badge-bounce {
-  0% {
-    transform: scale(0) rotate(-20deg);
+@keyframes badge-in {
+  from {
     opacity: 0;
-  }
-  55% {
-    transform: scale(1.25) rotate(6deg);
-  }
-  80% {
-    transform: scale(0.92) rotate(-2deg);
-  }
-  100% {
-    transform: scale(1) rotate(0);
-    opacity: 1;
-  }
-}
-
-.badge-icon-glow {
-  animation: icon-glow 1.6s ease-in-out infinite;
-}
-@keyframes icon-glow {
-  0%,
-  100% {
-    filter: drop-shadow(0 0 8px #fbbf24);
-    transform: scale(1);
-  }
-  50% {
-    filter: drop-shadow(0 0 24px #fbbf24);
-    transform: scale(1.08);
+    transform: translateY(10px) scale(0.9);
   }
 }
 

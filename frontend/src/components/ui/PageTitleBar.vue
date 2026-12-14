@@ -1,10 +1,10 @@
 <template>
   <!-- The title bar of a secondary screen (tournament badges, teams, rules): one look
        everywhere, so a sub-page reads the same whichever way it was reached. -->
-  <div class="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 shadow-sm">
+  <div class="bg-surface border-b border-outline-variant">
     <div class="h-14 flex items-center gap-2 px-4" :class="innerClass">
       <slot name="leading" />
-      <h1 class="text-base font-semibold text-gray-900 dark:text-gray-100 truncate">
+      <h1 class="font-headline text-base font-bold text-highlighted truncate">
         {{ title }}
       </h1>
     </div>

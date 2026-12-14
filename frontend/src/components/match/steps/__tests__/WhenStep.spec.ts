@@ -110,3 +110,47 @@ describe('WhenStep — date out of range', () => {
     expect(nextButton(wrapper)!.attributes('disabled')).toBeUndefined()
   })
 })
+
+describe('WhenStep — date outside the challenge', () => {
+  it('warns that the match will not count, without blocking Next', async () => {
+    const wrapper = mountStep({ playedAt: new Date(2026, 5, 10) })
+    const notice = '[data-testid="when-outside-challenge"]'
+    expect(wrapper.find(notice).exists()).toBe(false)
+    const missed = mountStep({
+      playedAt: new Date(2026, 5, 10),
+      missedChallenge: { from: new Date(2026, 5, 1), to: new Date(2026, 5, 8) },
+    })
+    expect(missed.find(notice).text()).toContain('whenStep.outsideChallenge')
+    await nextButton(missed)!.trigger('click')
+    expect(emitted(missed, 'next')).toHaveLength(1)
+  })
+})
+
+describe('WhenStep — shortcuts out of reach', () => {
+  it('disables the shortcuts of an ended tournament and opens on the date picker', async () => {
+    const wrapper = mountStep({ minDate: new Date(2020, 0, 1), maxDate: new Date(2020, 1, 1) })
+    await flushPromises()
+    for (const label of ['whenStep.now', 'whenStep.minus5', 'whenStep.minus10'])
+      expect(quickCard(wrapper, label).attributes('disabled')).toBeDefined()
+    expect(quickCard(wrapper, 'whenStep.custom').attributes('disabled')).toBeUndefined()
+    expect(wrapper.find('#when-custom-date').exists()).toBe(true)
+  })
+
+  it('opens on the first day of a tournament that has not started', async () => {
+    const minDate = new Date(2099, 0, 1)
+    const wrapper = mountStep({ minDate, maxDate: new Date(2099, 1, 1) })
+    await flushPromises()
+    expect(emitted(wrapper, 'update:playedAt')).toEqual([[minDate]])
+    expect(wrapper.findComponent({ name: 'InputDate' }).props('modelValue')).toMatchObject({
+      year: 2099,
+      month: 1,
+      day: 1,
+    })
+    expect(nextButton(wrapper)!.attributes('disabled')).toBeUndefined()
+  })
+
+  it('keeps every shortcut in a tournament under way', () => {
+    const wrapper = mountStep({ minDate: new Date(2020, 0, 1), maxDate: new Date(2099, 0, 1) })
+    expect(wrapper.findAll('.grid button[disabled]')).toHaveLength(0)
+  })
+})

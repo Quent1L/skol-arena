@@ -2,7 +2,7 @@
 
 # Skol Arena
 
-**Skill Or Luck?** — an open-source platform for running persistent competitive communities.
+**Skill Or Luck?** — open-source, self-hosted tournament and bracket software for communities that keep competing.
 
 [![Release](https://img.shields.io/github/v/release/Quent1L/skol-arena?label=release&color=8b5cf6)](https://github.com/Quent1L/skol-arena/releases)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
@@ -17,12 +17,12 @@
 
 </div>
 
-<!-- TODO: add a screenshot or short GIF here (suggested path: docs/public/screenshots/hero.png) -->
+![An elimination bracket in Skol Arena, with the quarter-finals and semi-finals played](docs/src/assets/screenshots/bracket-desktop.png)
 
 ## What is Skol Arena?
 
-Skol Arena is an open-source platform for running persistent competitive communities.
-Run championships, ranked ladders and elimination brackets while player profiles, rankings,
+Skol Arena is open-source tournament software you host yourself, built for persistent
+competitive communities. Run championships, ranked ladders and elimination brackets while player profiles, rankings,
 history and statistics stay in one place.
 
 ### More than a tournament bracket

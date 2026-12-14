@@ -7,7 +7,9 @@
       :allow-draw="store.tournament!.allowDraw"
       :score-enabled="store.tournament!.scoreEnabled ?? true"
       :team-mode="store.tournament!.teamMode"
-      :show-provisional-toggle="store.tournament!.validationMode !== 'none'"
+      :show-provisional-toggle="
+        store.tournament!.validationMode !== 'none' && store.tournament!.status !== 'finished'
+      "
       :tournament-config="toStandingsConfig(store.tournament!)"
       :current-user-id="store.appUser?.id"
       :refresh-key="store.standingsRefreshKey"
@@ -27,6 +29,7 @@
       :show-mode-toggle="store.tournament!.validationMode !== 'none'"
       :show-season-stats="store.tournament!.status === 'finished'"
       :tournament-id="store.tournamentId"
+      :challenge-blockers="store.challengesEnabled ? store.challengeBlockers : undefined"
       @load-provisional="store.loadProvisionalLeaderboard()"
       @load-season-stats="store.loadSeasonMmrLeaderboard()"
     />

@@ -17,9 +17,7 @@ const canonical = canonicalUrl(Astro.url.pathname, site)
 const ogImage = new URL(SITE.ogImage, canonicalUrl('/', site)).href
 
 // The homepage passes no title: it gets the branded form rather than "Home · Skol Arena".
-const fullTitle = title
-  ? `${title} · ${SITE.name}`
-  : `${SITE.name} — ${SITE.description.split('.')[0]}`
+const fullTitle = `${title ?? SITE.title} · ${SITE.name}`
 
 // Organization and WebSite describe the site itself, so they belong on every page;
 // the page's own nodes are appended. One script tag, cross-referenced by @id.

@@ -6,10 +6,14 @@ import { blogPosting, breadcrumbs } from '../../lib/schema'
 
 export async function getStaticPaths() {
   const posts = await getPosts()
-  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }))
+  return posts.map((post, i) => ({
+    params: { slug: post.id },
+    // The post published just before this one; the oldest leads back to the newest.
+    props: { post, next: posts.length > 1 ? posts[(i + 1) % posts.length] : undefined },
+  }))
 }
 
-const { post } = Astro.props
+const { post, next } = Astro.props
 const { Content } = await render(post)
 ---
 
@@ -19,6 +23,7 @@ const { Content } = await render(post)
   date={post.data.date}
   tag={post.data.tag}
   version={post.data.version}
+  next={next && { href: `/blog/${next.id}`, title: next.data.title }}
   jsonLd={[
     blogPosting(post, Astro.site, Astro.url.pathname),
     breadcrumbs(

@@ -16,6 +16,10 @@ import { loadMatchOutcomeOptions } from '@/composables/match/match-outcomes.serv
 import { disciplineApi } from '@/composables/discipline/discipline.api'
 import { MATCH_FORM_KEY, type MatchFormContext } from '@/composables/match/match-form.context'
 import MatchFormSkeleton from '@/components/match/MatchFormSkeleton.vue'
+import {
+  makeChallenge,
+  makeParticipant as makeChallengeParticipant,
+} from '@/test-support/challenge-factory'
 import CreateMatchView from '../CreateMatchView.vue'
 import type {
   BaseTournament,
@@ -41,6 +45,8 @@ vi.mock('@/composables/team/team.service', () => ({ useTeamService: vi.fn() }))
 vi.mock('@/composables/participant.service', () => ({ useParticipantService: vi.fn() }))
 vi.mock('@/composables/match/match-outcomes.service')
 vi.mock('@/composables/discipline/discipline.api')
+const challengeGet = vi.hoisted(() => vi.fn())
+vi.mock('@/composables/challenge/challenge.api', () => ({ challengeApi: { get: challengeGet } }))
 
 function makeClientTournament(over: Partial<ClientBaseTournament> = {}): ClientBaseTournament {
   const base = makeTournament(over as Partial<BaseTournament>)
@@ -114,7 +120,7 @@ function makeMatchDetail(over: Partial<ClientMatchDetail> = {}): ClientMatchDeta
 function makeProbe(name: string) {
   return defineComponent({
     name,
-    props: { tournamentId: String, matchId: String, bracketLocked: Boolean, resultOnly: Boolean },
+    props: { tournamentId: String, matchId: String, lineupLocked: Boolean, resultOnly: Boolean },
     setup() {
       return { ...(inject(MATCH_FORM_KEY) as MatchFormContext) }
     },
@@ -187,12 +193,12 @@ beforeEach(() => {
 })
 
 async function mountView(
-  routeOverrides: { tournamentId?: string; matchId?: string } = {},
+  routeOverrides: { tournamentId?: string; matchId?: string; challengeId?: string } = {},
   authOverrides: Partial<AuthMockState> = {},
 ) {
   vi.mocked(useRoute).mockReturnValue({
     params: { tournamentId: routeOverrides.tournamentId ?? 't1' },
-    query: { matchId: routeOverrides.matchId },
+    query: { matchId: routeOverrides.matchId, challengeId: routeOverrides.challengeId },
   } as unknown as ReturnType<typeof useRoute>)
 
   vi.mocked(useAuth).mockReturnValue(
@@ -317,6 +323,22 @@ describe('CreateMatchView', () => {
     expect(wrapper.findComponent(DesktopProbe).exists()).toBe(true)
   })
 
+  it('opens a bracket match on now, so its result can be entered at once', async () => {
+    const day = 24 * 60 * 60 * 1000
+    loadTournamentMock.mockResolvedValue(
+      makeClientTournament({
+        mode: 'bracket',
+        startDate: new Date(Date.now() - day),
+        endDate: new Date(Date.now() + day),
+      }),
+    )
+    getMatchMock.mockResolvedValue(
+      makeMatchDetail({ status: 'scheduled', playedAt: new Date(Date.now() + 9 * day) }),
+    )
+    const { playedAt } = getProbe(await mountView({ matchId: 'm1' })).vm.formState
+    expect(Math.abs(playedAt!.getTime() - Date.now())).toBeLessThan(5000)
+  })
+
   it('participant user: auto-added to allPlayerIds', async () => {
     const wrapper = await mountView({}, { role: 'player' })
     expect(getProbe(wrapper).vm.formState.allPlayerIds).toEqual(['u1'])
@@ -330,6 +352,72 @@ describe('CreateMatchView', () => {
   it('user who turned the setting off: not auto-added', async () => {
     const wrapper = await mountView({}, { role: 'player', autoSelectSelfInMatch: false })
     expect(getProbe(wrapper).vm.formState.allPlayerIds).toEqual([])
+  })
+
+  it('from a challenge: the line-up is its two sides, side A first', async () => {
+    challengeGet.mockResolvedValue({
+      ...makeChallenge(),
+      participants: [
+        makeChallengeParticipant('u3', 'B'),
+        makeChallengeParticipant('u1', 'A'),
+        makeChallengeParticipant('u2', 'B'),
+      ],
+    })
+    const wrapper = await mountView({ challengeId: 'c1' })
+    expect(challengeGet).toHaveBeenCalledWith('c1')
+    expect(getProbe(wrapper).vm.formState.sides).toEqual([
+      { position: 1, playerIds: ['u1'] },
+      { position: 2, playerIds: ['u3', 'u2'] },
+    ])
+    expect(getProbe(wrapper).vm.formState.challengeId).toBe(makeChallenge().id)
+    expect(getProbe(wrapper).props('lineupLocked')).toBe(true)
+  })
+
+  it('from a challenge: a date outside its window drops the link, a date inside restores it', async () => {
+    const acceptedAt = new Date('2026-11-01T12:00:00Z')
+    const deadline = new Date('2026-11-10T12:00:00Z')
+    challengeGet.mockResolvedValue(makeChallenge({ acceptedAt, deadline }))
+    const { vm } = getProbe(await mountView({ challengeId: 'c1' }))
+
+    for (const outside of ['2026-11-01T11:00:00Z', '2026-11-10T13:00:00Z']) {
+      vm.formState.playedAt = new Date(outside)
+      await flushPromises()
+      expect(vm.missedChallenge).toEqual({ from: acceptedAt, to: deadline })
+      expect(vm.formState.challengeId).toBeUndefined()
+
+      vm.formState.playedAt = new Date('2026-11-05T12:00:00Z')
+      await flushPromises()
+      expect(vm.missedChallenge).toBeNull()
+      expect(vm.formState.challengeId).toBe('c1')
+    }
+  })
+
+  it('from a challenge that fails to load: the line-up stays open', async () => {
+    challengeGet.mockRejectedValue(new Error('boom'))
+    const wrapper = await mountView({ challengeId: 'c1' })
+    expect(getProbe(wrapper).props('lineupLocked')).toBe(false)
+  })
+
+  it('result of a scheduled challenge match: the line-up is locked', async () => {
+    getMatchMock.mockResolvedValue(makeMatchDetail({ status: 'scheduled', challengeId: 'c1' }))
+    const wrapper = await mountView({ matchId: 'm1' })
+    expect(getProbe(wrapper).props('lineupLocked')).toBe(true)
+  })
+
+  it('editing a challenge match: a date outside the challenge is reported', async () => {
+    const playedAt = new Date('2026-11-05T12:00:00Z')
+    const deadline = new Date('2026-11-10T12:00:00Z')
+    challengeGet.mockResolvedValue(
+      makeChallenge({ acceptedAt: new Date('2026-11-01T12:00:00Z'), deadline }),
+    )
+    getMatchMock.mockResolvedValue(
+      makeMatchDetail({ status: 'reported', challengeId: 'c1', playedAt }),
+    )
+    const { vm } = getProbe(await mountView({ matchId: 'm1' }))
+    expect(vm.missedChallenge).toBeNull()
+    vm.formState.playedAt = new Date('2026-11-10T13:00:00Z')
+    await flushPromises()
+    expect(vm.missedChallenge?.to).toEqual(deadline)
   })
 
   it('non-participant user: not auto-added to allPlayerIds', async () => {
@@ -360,6 +448,21 @@ describe('CreateMatchView', () => {
       { position: 1, playerIds: ['u1'] },
       { position: 2, playerIds: ['u2'] },
     ])
+  })
+
+  it('matchId present: hydrates the placement of every side of an N-way match', async () => {
+    const base = makeMatchDetail()
+    getMatchMock.mockResolvedValue(
+      makeMatchDetail({
+        sides: [
+          { ...base.sides[0], rank: 2, isWinner: false },
+          { ...base.sides[1], rank: 1, isWinner: true },
+          { ...base.sides[1], position: 3, rank: 3, isWinner: false, entryId: 'e3', players: [] },
+        ],
+      }),
+    )
+    const wrapper = await mountView({ matchId: 'm1' })
+    expect(getProbe(wrapper).vm.formState.rankPerSide).toEqual({ 1: 2, 2: 1, 3: 3 })
   })
 
   it.each(['reported', 'pending_confirmation'] as const)(
@@ -491,16 +594,16 @@ describe('CreateMatchView', () => {
     expect(wrapper.findComponent(MobileProbe).exists()).toBe(false)
   })
 
-  it('bracket mode: bracketLocked=true passed to the stepper', async () => {
+  it('bracket mode: lineupLocked=true passed to the stepper', async () => {
     loadTournamentMock.mockResolvedValue(makeClientTournament({ mode: 'bracket' }))
     const wrapper = await mountView()
-    expect(getProbe(wrapper).props('bracketLocked')).toBe(true)
+    expect(getProbe(wrapper).props('lineupLocked')).toBe(true)
   })
 
-  it('championship mode: bracketLocked=false passed to the stepper', async () => {
+  it('championship mode: lineupLocked=false passed to the stepper', async () => {
     loadTournamentMock.mockResolvedValue(makeClientTournament({ mode: 'championship' }))
     const wrapper = await mountView()
-    expect(getProbe(wrapper).props('bracketLocked')).toBe(false)
+    expect(getProbe(wrapper).props('lineupLocked')).toBe(false)
   })
 
   // <RouterView> wraps every route component in a <Transition mode="out-in">, which

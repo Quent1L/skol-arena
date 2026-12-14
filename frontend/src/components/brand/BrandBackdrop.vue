@@ -1,6 +1,5 @@
 <template>
   <div class="brand-backdrop" aria-hidden="true">
-    <div class="backdrop-glow" />
     <span
       v-for="(particle, index) in PARTICLES"
       :key="index"
@@ -54,25 +53,6 @@ const PARTICLES = [
   pointer-events: none;
 }
 
-.backdrop-glow {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at 50% 48%, rgba(124, 47, 233, 0.22) 0%, transparent 65%);
-  animation: glow-breathe 4s ease-in-out infinite;
-}
-
-@keyframes glow-breathe {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 0.7;
-  }
-  50% {
-    transform: scale(1.35);
-    opacity: 1;
-  }
-}
-
 .particle {
   position: absolute;
   bottom: -8px;
@@ -99,7 +79,6 @@ const PARTICLES = [
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .backdrop-glow,
   .particle {
     animation: none !important;
   }

@@ -231,6 +231,14 @@
     "appTitle": "Skol Arena",
     "pageTitle": "Skol Arena - {title}"
   },
+  "awaitingResponse": {
+    "title": "À valider",
+    "challengeFrom": "{names} te défie | {names} te défient",
+    "challengeAgainst": "Défi contre {names}",
+    "expiresIn": "Expire dans {left}",
+    "slideToAcceptChallenge": "Glisser pour relever",
+    "moreMatches": "+{n} autre match à valider après ceux-ci | +{n} autres matchs à valider après ceux-ci"
+  },
   "auth": {
     "errors": {
       "codes": {
@@ -318,9 +326,12 @@
       "GRAND_FINAL": "Grande Finale"
     }
   },
+  "bracketCanvas": {
+    "showAll": "Voir tout le tableau"
+  },
   "bracketMatchCard": {
-    "unknown": "Inconnu",
-    "vs": "VS"
+    "toBeDecided": "À déterminer",
+    "unknown": "Inconnu"
   },
   "bracketService": {
     "errors": {
@@ -344,27 +355,177 @@
     }
   },
   "bracketView": {
-    "deleteBracket": "Supprimer le bracket",
     "deleteConfirmText": "Êtes-vous sûr de vouloir supprimer le bracket ? Cela supprimera tous les matchs et ne peut pas être annulé.",
     "deleteDialogHeader": "Supprimer le bracket",
     "deleteHint": "Vous pouvez regénérer le bracket ensuite si nécessaire.",
     "generateBracket": "Générer le bracket",
-    "infoParticipants": "Participants",
-    "infoRounds": "Tours",
-    "infoSeeding": "Classement",
-    "infoType": "Type",
     "noBracketDesc": "Le bracket du tournoi n'a pas encore été créé.",
     "noBracketDescAdmin": "Cliquez sur le bouton ci-dessous pour générer le bracket.",
     "noBracketDescUser": "Un administrateur doit générer le bracket.",
     "noBracketTitle": "Aucun bracket généré",
     "notBracketDesc": "Ce tournoi n'est pas configuré en mode bracket.",
     "notBracketTitle": "Tournoi non compatible bracket",
-    "optimalCountWarning": "Pour un bracket optimal, il faut",
-    "refresh": "Actualiser",
-    "regenerate": "Regénérer"
+    "optimalCountWarning": "Il faut {lower} ou {upper} participants pour un bracket équilibré ({count} actuellement)."
   },
   "breadcrumbMenu": {
     "home": "Accueil"
+  },
+  "challengeActions": {
+    "accept": "Accepter",
+    "decline": "Refuser",
+    "withdraw": "Retirer le défi",
+    "cancel": "Annuler le défi",
+    "done": {
+      "accept": "Défi accepté",
+      "decline": "Défi refusé",
+      "withdraw": "Défi retiré",
+      "cancel": "Défi annulé",
+      "create": "Défi envoyé"
+    }
+  },
+  "challengeBlocker": {
+    "disabled": "Les défis ne sont pas activés",
+    "uneven_sides": "Il faut deux camps égaux de 1 ou 2 joueurs",
+    "not_participant": "Un joueur ne participe pas à la saison",
+    "in_placement": "En placement",
+    "quota_used": "Défi de la semaine déjà utilisé, de retour lundi",
+    "too_many_active": "Maximum de défis en cours atteint",
+    "duplicate": "Un défi entre ces camps existe déjà",
+    "pending_sent": "Un défi envoyé attend déjà une réponse"
+  },
+  "challengeButton": {
+    "title": "Défier {name}",
+    "description": "Une série avec des points de MMR en jeu, en plus des matchs"
+  },
+  "challengeCard": {
+    "wins": "Victoires dans la série : {n} sur {total}",
+    "header": "Défi · {format} · mise {stake}",
+    "footer": {
+      "pending": "{answered}/{total} réponses · expire dans {left}",
+      "active": "reste {left}",
+      "completed": "{date}",
+      "expired": "sans enjeu",
+      "awaitingResult": "un match attend sa validation"
+    },
+    "left": {
+      "days": "{n} j",
+      "hours": "{n} h"
+    }
+  },
+  "challengeConfigSection": {
+    "title": "Défis",
+    "intro": "Les joueurs peuvent se défier sur une série avec une mise en points de MMR, répartie selon les chances de chaque camp.",
+    "enabled": "Activer les défis",
+    "formats": "Formats autorisés",
+    "stakes": "Mises autorisées",
+    "stakesHelp": "Tape une mise puis Entrée",
+    "defaultStake": "Mise présélectionnée",
+    "responseDelayHours": "Délai pour accepter (heures)",
+    "durationDays": "Délai pour jouer (jours)",
+    "maxActive": "Défis en cours max. par joueur",
+    "shieldMinGain": "Gain minimum du gagnant (bouclier)",
+    "shieldMinGainHelp": "Gagner un défi rapporte toujours au moins ce nombre de points"
+  },
+  "challengeDeltaLines": {
+    "won": "Défi remporté",
+    "lost": "Défi perdu",
+    "shield": "Bouclier"
+  },
+  "challengeDetailView": {
+    "back": "Défis",
+    "odds": "Tes chances",
+    "shieldApplied": "Bouclier appliqué",
+    "matchesCountNormally": "Chaque match de la série compte aussi normalement. Gagner le défi rapporte toujours au moins {n} points, même si les matchs en ont coûté au gagnant.",
+    "participants": "Participants",
+    "challenger": "challenger",
+    "acceptFor": "Accepter pour lui",
+    "series": "Matchs de la série",
+    "respondBy": "Pour accepter",
+    "deadline": "Échéance",
+    "acceptedByAdmin": "Accepté par {name}, admin",
+    "response": {
+      "pending": "En attente",
+      "accepted": "Accepté",
+      "declined": "Refusé"
+    },
+    "confirm": {
+      "cancel": {
+        "title": "Annuler le défi ?",
+        "message": "Aucun match n'a été joué : le défi est annulé et ne compte pas comme le défi de la semaine du challenger."
+      },
+      "acceptFor": {
+        "title": "Accepter à sa place ?",
+        "message": "Accepte pour {name} uniquement si le défi a été convenu de vive voix. L'action est journalisée et {name} est notifié."
+      }
+    },
+    "matchNotCounted": "Ne compte pas pour le défi",
+    "recordMatch": "Saisir un match",
+    "terms": "Conditions",
+    "score": "Série",
+    "slideToWithdraw": "Glisser pour retirer le défi"
+  },
+  "challengeFormat": {
+    "bo1": "Bo1",
+    "bo3": "Bo3",
+    "bo5": "Bo5"
+  },
+  "challengeLinkCheckbox": {
+    "label": "Compte pour le défi ({format}, {score})"
+  },
+  "challengeList": {
+    "toAnswer": "À toi de répondre",
+    "mine": "Tes défis en cours",
+    "others": "Autres défis en cours",
+    "ongoing": "En cours",
+    "finished": "Terminés",
+    "noOngoing": "Aucun défi en cours.",
+    "noFinished": "Aucun défi terminé pour l'instant.",
+    "loadMore": "Voir plus",
+    "create": "Lancer un défi",
+    "createForOthers": "Créer un défi pour d'autres joueurs",
+    "active": "Défis en cours : {count}/{max}",
+    "weeklyFree": "Ton défi de la semaine est disponible",
+    "weeklyUsed": "Ton défi de la semaine est utilisé",
+    "weeklyResetsAt": "Tu pourras en lancer un nouveau {date}.",
+    "weeklyStillAccept": "Tu peux toujours accepter les défis qu'on te lance.",
+    "howItWorks": "Comment fonctionnent les défis ?"
+  },
+  "challengeRulesCard": {
+    "title": "Défis",
+    "formats": "Formats",
+    "stakes": "Mises",
+    "defaultStake": "({n} par défaut)",
+    "quota": "Quota",
+    "quotaValue": "{n} défi lancé par semaine (remise à zéro le lundi). Accepter un défi ne consomme rien.",
+    "maxActive": "Défis en cours",
+    "maxActiveValue": "{n} maximum",
+    "toAccept": "Pour accepter",
+    "hours": "{n} h",
+    "toPlay": "Pour jouer",
+    "daysAfter": "{n} jours après acceptation",
+    "points": "Points",
+    "pointsValue": "Chaque match compte normalement. La mise est répartie selon les chances de chaque camp. Gagner un défi rapporte toujours au moins {n} points.",
+    "explainSplit": "La mise n'est pas fixe : celui qui a le plus de chances de gagner la série gagne peu et risque beaucoup, l'outsider l'inverse. En moyenne, personne n'y gagne.",
+    "example": "Exemple : en {format} avec une mise de {stake}, un favori à {odds} % de chances gagne {favWin} s'il remporte le défi et perd {favLose} s'il le perd. L'outsider, lui, gagne {favLose} ou perd {favWin}.",
+    "explainShield": "Bouclier : si les matchs de la série ont coûté des points au gagnant, il finit quand même à +{n}, la différence est prise au camp perdant."
+  },
+  "challengeSeriesProgress": {
+    "title": "Défi {format}",
+    "score": "Série : {mine} victoire(s) pour toi, {theirs} pour l'adversaire",
+    "won": "Défi remporté !",
+    "lost": "Défi perdu",
+    "toGo": "Encore {n} victoire pour remporter le défi | Encore {n} victoires pour remporter le défi"
+  },
+  "challengeStatus": {
+    "pending": "En attente",
+    "active": "En cours",
+    "completed": "Terminé",
+    "expired": "Expiré",
+    "declined": "Refusé",
+    "lapsed": "Sans réponse",
+    "withdrawn": "Retiré",
+    "auto_cancelled": "Annulé automatiquement",
+    "admin_cancelled": "Annulé par un admin"
   },
   "common": {
     "actions": "Actions",
@@ -405,10 +566,11 @@
     "previous": "Précédent",
     "random": "Aléatoire",
     "randomOnly": "Composer au hasard",
-    "teamA": "Équipe 1",
-    "teamB": "Équipe 2",
     "title": "Composition",
-    "sideSizeError": "{side} : {count} joueur(s), il en faut entre {min} et {max}"
+    "sideSizeError": "{side} : {count} joueur(s), il en faut entre {min} et {max}",
+    "addSide": "Ajouter une équipe",
+    "removeSide": "Retirer l'équipe {number}",
+    "team": "Équipe {number}"
   },
   "conditionCount": {
     "comparison": "Ce nombre doit être",
@@ -477,6 +639,34 @@
     "weekdayThursday": "Jeudi",
     "weekdayTuesday": "Mardi",
     "weekdayWednesday": "Mercredi"
+  },
+  "createChallengeView": {
+    "newTitle": "Nouveau défi",
+    "title": "Défier {name}",
+    "stepPlayers": "Joueurs",
+    "stepComposition": "Équipes",
+    "stepTerms": "Conditions",
+    "playersHint1v1": "Choisis ton adversaire.",
+    "playersHint": "1 adversaire pour un 1v1, ou 3 joueurs pour un 2v2 (ton partenaire et 2 adversaires).",
+    "unevenSides": "Un défi se joue en 1v1 ou en 2v2 : choisis 1 ou 3 autres joueurs.",
+    "format": "Format",
+    "stake": "Mise",
+    "ifYouWin": "Si tu gagnes :",
+    "ifYouLose": "si tu perds :",
+    "ifPlayerWins": "Si {name} gagne :",
+    "ifPlayerLoses": "en cas de défaite :",
+    "challenger": "Challenger",
+    "othersUnevenSides": "Un défi se joue en 1v1 ou en 2v2 : choisis 2 ou 4 joueurs.",
+    "noChallenger": "Aucun de ces joueurs ne peut lancer de défi pour l'instant : choisis-en au moins un qui le peut.",
+    "challengerHelp": "C'est son défi de la semaine qui sera utilisé, une fois le défi accepté par tous.",
+    "othersHint1v1": "Choisis les 2 joueurs. L'un d'eux doit pouvoir lancer un défi. Les deux joueurs devront accepter.",
+    "othersHint": "Choisis 2 joueurs pour un 1v1, ou 4 pour un 2v2. L'un d'eux doit pouvoir lancer un défi. Tous les joueurs devront accepter.",
+    "plusMatches": "En plus des points habituels de chaque match.",
+    "message": "Message (facultatif)",
+    "send": "Envoyer le défi",
+    "next": "Suivant",
+    "previous": "Précédent",
+    "loadError": "Impossible de charger le formulaire de défi."
   },
   "createMatchView": {
     "errorSummary": "Erreur",
@@ -636,14 +826,18 @@
       "name": "Nom",
       "organization": "Organisation (optionnel)",
       "rules": "Règles du jeu",
-      "startDate": "Date de début"
+      "startDate": "Date de début",
+      "maxSidesPerMatch": "Camps max par match"
     },
     "placeholders": {
       "discipline": "Sélectionner une discipline",
       "noOrganization": "Accès général (aucun groupe)",
       "noRules": "Aucun règlement"
     },
-    "title": "Informations générales"
+    "title": "Informations générales",
+    "help": {
+      "maxSidesPerMatch": "2 pour des duels ; au-delà, un match peut opposer plusieurs camps (1v1v1, 2v2v2…)"
+    }
   },
   "generateBracketDialog": {
     "bracketTypeLabel": "Type de bracket",
@@ -720,15 +914,16 @@
     "draw": "Égalité",
     "loss": "Défaite",
     "vs": "VS",
-    "win": "Victoire"
+    "win": "Victoire",
+    "challenge": "Défi",
+    "winner": "Vainqueur"
   },
   "matchConfirmation": {
-    "acceptBtn": "Accepter",
     "awaitingArbitration": "Résultat contesté — en attente d'arbitrage",
     "awaitingArbitrationHint": "Ce match ne se validera pas tout seul. L'auteur de la saisie peut la corriger, un joueur qui a contesté peut accepter le résultat après discussion, sinon un organisateur tranchera.",
     "confirmAcceptanceBtn": "Confirmer l'acceptation",
     "confirmationIrreversible": "Vous confirmez le résultat tel qu'il a été saisi. Cette action ne peut pas être annulée.",
-    "deadlineLabel": "Deadline de confirmation :",
+    "deadlineLabel": "À confirmer avant le",
     "dialogAcceptTitle": "Accepter le résultat",
     "dialogDisputeTitle": "Contester le résultat",
     "disputeBtn": "Contester",
@@ -764,7 +959,8 @@
     "withdrawHint": "Votre contestation sera retirée et le résultat repartira en validation. S'il n'y a plus aucune contestation, le match peut se finaliser immédiatement.",
     "withdrawPostDisputeBtn": "Retirer ma contestation",
     "withdrawPostDisputeHint": "Votre contestation sera retirée et les organisateurs n'auront plus à arbitrer. Le résultat ne change pas — vous pourrez contester à nouveau tant que le délai court.",
-    "withdrawPostDisputeTitle": "Retirer ma contestation"
+    "withdrawPostDisputeTitle": "Retirer ma contestation",
+    "slideToAccept": "Glisser pour accepter"
   },
   "matchDetailView": {
     "adminActionsDescription": "En tant qu'administrateur, vous pouvez finaliser manuellement ce match.",
@@ -800,26 +996,35 @@
     "reason": "Raison :",
     "rematchMatch": "Rejouer",
     "reportedAt": "Saisi le :",
+    "team": "Équipe {number}",
     "teamA": "Équipe A",
     "teamB": "Équipe B",
     "trustScoreBy": "Trust Score de {name}",
     "unknown": "Inconnu",
     "unknownPlayer": "Joueur inconnu",
-    "winner": "Vainqueur"
+    "winner": "Vainqueur",
+    "restoreMatch": "Restaurer le match",
+    "restoreConfirmation": "Le match redevient validé : les points, le MMR et les classements sont recalculés comme s'il n'avait jamais été annulé.",
+    "seeChallenge": "Voir le défi"
+  },
+  "matchesSubTabs": {
+    "matches": "Matchs",
+    "challenges": "Défis"
   },
   "matchFormStepperDesktop": {
     "completeMatch": "Compléter le match",
     "correctResult": "Corriger le résultat",
-    "createMatch": "Créer un match",
+    "createMatch": "Nouveau match",
     "teamsStep": "Équipes"
   },
   "matchFormStepperMobile": {
+    "stepProgress": "Étape {current} sur {total}",
     "back": "Retour",
     "next": "Suivant",
     "scheduleMatch": "Programmer le match",
     "titleCorrect": "Corriger le résultat",
     "titleEdit": "Compléter le match",
-    "titleNew": "Nouveau Match"
+    "titleNew": "Nouveau match"
   },
   "matchList": {
     "disputedOnly": "Litiges",
@@ -856,7 +1061,8 @@
     "RESULT_DISPUTED": "{authorName} conteste le résultat. Un organisateur a été prévenu.",
     "RESULT_DISPUTED_POST": "{authorName} conteste le résultat finalisé. Un organisateur a été prévenu.",
     "RESULT_REPORTED": "{authorName} a saisi le résultat : {score}",
-    "RESULT_REVISED": "{authorName} a corrigé le résultat : {previousScore} → {newScore}. Les validations précédentes sont annulées."
+    "RESULT_REVISED": "{authorName} a corrigé le résultat : {previousScore} → {newScore}. Les validations précédentes sont annulées.",
+    "MATCH_RESTORED": "{authorName} a restauré le match."
   },
   "matchOutcomeDistribution": {
     "drawsLabel": "{count} N",
@@ -880,6 +1086,10 @@
       "agreeSuccessSummary": "Acceptation enregistrée",
       "cancelSuccessDetail": "Le match a été annulé avec succès",
       "cancelSuccessSummary": "Match annulé",
+      "closedLostDetail": "Le match est validé. La revanche attend.",
+      "closedLostSummary": "Résultat validé",
+      "closedWonDetail": "Le match est validé et compte au classement.",
+      "closedWonSummary": "Victoire validée",
       "confirmSuccessDetail": "Votre confirmation a été enregistrée avec succès",
       "confirmSuccessSummary": "Confirmation enregistrée",
       "contestSuccessDetail": "Votre contestation a été enregistrée. Un administrateur examinera le cas.",
@@ -893,7 +1103,8 @@
       "withdrawDisputeDetail": "Votre contestation a été retirée, le résultat repart en validation.",
       "withdrawDisputeSummary": "Contestation retirée",
       "withdrawPostDisputeDetail": "Les organisateurs n'ont plus à arbitrer ce match.",
-      "withdrawPostDisputeSummary": "Contestation retirée"
+      "withdrawPostDisputeSummary": "Contestation retirée",
+      "restoreSuccess": "Match restauré"
     },
     "unknownPlayer": "Joueur {id}"
   },
@@ -917,6 +1128,10 @@
     "gainLoss": "Gain / Perte",
     "gainLossDesc": "Chaque résultat modifie votre score en fonction de l'écart de niveau avec vos adversaires.",
     "individualTeamAdjustment": "Ajustement individuel en équipe",
+    "nway": "Matchs à plusieurs camps",
+    "nwayDesc": "Chaque camp affronte tous les autres : finir devant un camp compte comme une victoire contre lui, une place partagée comme un nul. Votre variation est la moyenne de ces duels.",
+    "nwayDetail": "Un match à N camps se lit comme les N − 1 duels de chaque camp. Chaque duel est calculé comme un match à deux camps (score attendu, coefficient, écart de score, répartition en équipe), sur le MMR de chacun avant le match. Votre variation est la moyenne de vos duels : entre joueurs de même niveau, le premier d'un 1v1v1 gagne ce que vaut une victoire en duel, le dernier perd ce que coûte une défaite, celui du milieu ne bouge pas. Les arrondis sont faits ensemble, pour que le total du match reste nul.",
+    "nwayRecord": "Seul le premier, sans égalité, compte une victoire dans l'historique et les séries : une deuxième place sur quatre est une défaite, même si elle rapporte du MMR.",
     "opponentFactor": "Facteur adversaire",
     "opponentFactorDesc": "Battre un joueur plus fort rapporte plus. Perdre contre un joueur plus faible coûte plus.",
     "placementDetailMid": "premiers matchs",
@@ -975,23 +1190,22 @@
   },
   "mobileBottomNav": {
     "bracket": "Bracket",
-    "detail": "Détail",
     "info": "Info",
+    "match": "Match",
     "matches": "Matchs",
     "standings": "Classement",
     "stats": "Stats"
   },
   "notFoundView": {
     "administration": "Administration",
-    "description": "Désolé, la page que vous recherchez n'existe pas ou a été déplacée. Vérifiez l'URL ou",
+    "description": "Désolé, la page que vous recherchez n'existe pas ou a été déplacée. Vérifiez l'URL ou utilisez les liens ci-dessous.",
     "goBack": "Retour en arrière",
     "goHome": "Retour à l'accueil",
     "login": "Se connecter",
     "notLoggedIn": "Vous n'êtes pas connecté",
-    "quickLinks": "Ou essayez ces liens :",
+    "quickLinks": "Liens utiles",
     "register": "S'inscrire",
-    "title": "Page introuvable",
-    "tournaments": "Tournois"
+    "title": "Page introuvable"
   },
   "notificationBell": {
     "ariaLabel": "Notifications"
@@ -1013,7 +1227,7 @@
     "viewAll": "Tout voir"
   },
   "notificationItem": {
-    "actionLabel": "Action",
+    "actionLabel": "Réponse attendue",
     "date": {
       "daysAgo": "Il y a {days}j",
       "hoursAgo": "Il y a {hours}h",
@@ -1049,9 +1263,9 @@
     "MATCH_RESULT_CORRECTED_TITLE": "{authorName} a corrigé le résultat d'un match",
     "MATCH_SCHEDULED_MESSAGE": "🏆 {tournamentName}\n📅 {matchDate}\n⚔️ Adversaires : {opponents}\n👥 Coéquipiers : {teammates}",
     "MATCH_SCHEDULED_TITLE": "{creatorName} vous a programmé un match {matchFormat}",
-    "MATCH_SCORE_PROPOSAL_MESSAGE": "⚠️ Score proposé : {scoreA} - {scoreB}\nConfirmez ou contestez ce résultat avant la deadline.",
+    "MATCH_SCORE_PROPOSAL_MESSAGE": "⚠️ Score proposé : {scoreA} - {scoreB}\nConfirmez ou contestez ce résultat avant la date limite.",
     "MATCH_SCORE_PROPOSAL_TITLE": "{proposerName} propose un score corrigé",
-    "MATCH_VALIDATION_MESSAGE": "🏆 {tournamentName}\n📅 {matchDate}\n⚔️ Adversaires : {opponents}\n👥 Coéquipiers : {teammates}\n✅ Confirmez ou contestez ce résultat avant la deadline.",
+    "MATCH_VALIDATION_MESSAGE": "🏆 {tournamentName}\n📅 {matchDate}\n⚔️ Adversaires : {opponents}\n👥 Coéquipiers : {teammates}\n✅ Confirmez ou contestez ce résultat avant la date limite.",
     "MATCH_VALIDATION_TITLE": "{reporterName} a saisi le résultat ({matchFormat})",
     "NO_TEAMMATES": "Aucun",
     "SOME_PLAYER": "Un joueur",
@@ -1059,7 +1273,33 @@
     "ANNOUNCEMENT_TITLE": "📢 {title}",
     "ANNOUNCEMENT_MESSAGE": "{body}",
     "FAIR_PLAY_ALERT_TITLE": "Alerte fair-play : {playerName}",
-    "FAIR_PLAY_ALERT_MESSAGE": "⚖️ {tournamentName}\n{playerName} a reçu {count} votes fair-play 👎 sur les 30 derniers jours."
+    "FAIR_PLAY_ALERT_MESSAGE": "⚖️ {tournamentName}\n{playerName} a reçu {count} votes fair-play 👎 sur les 30 derniers jours.",
+    "CHALLENGE_RECEIVED_TITLE": "{challengerName} te défie",
+    "CHALLENGE_RECEIVED_MESSAGE": "{format} · mise {stake} dans {tournamentName}. Accepte ou refuse avant l'expiration.",
+    "CHALLENGE_PROPOSED_TITLE": "{actorName} te propose un défi",
+    "CHALLENGE_PROPOSED_MESSAGE": "Défi de {challengerName} · {format} · mise {stake} dans {tournamentName}. Accepte ou refuse avant l'expiration.",
+    "CHALLENGE_ACCEPTED_BY_ADMIN_TITLE": "Défi accepté pour toi",
+    "CHALLENGE_ACCEPTED_BY_ADMIN_MESSAGE": "{actorName} a accepté pour toi le défi de {challengerName} ({format}, mise {stake}).",
+    "CHALLENGE_ACCEPTED_TITLE": "Défi lancé",
+    "CHALLENGE_ACCEPTED_MESSAGE": "Tout le monde a accepté le défi de {challengerName} ({format}, mise {stake}). À vous de jouer !",
+    "CHALLENGE_DECLINED_TITLE": "Défi refusé",
+    "CHALLENGE_DECLINED_MESSAGE": "{actorName} a refusé le défi de {challengerName}.",
+    "CHALLENGE_LAPSED_TITLE": "Défi sans réponse",
+    "CHALLENGE_LAPSED_MESSAGE": "Le défi de {challengerName} ({format}) n'a pas été accepté par tous à temps.",
+    "CHALLENGE_AUTO_CANCELLED_TITLE": "Défi annulé",
+    "CHALLENGE_AUTO_CANCELLED_MESSAGE": "Le défi de {challengerName} est annulé : un joueur a déjà utilisé son défi de la semaine.",
+    "CHALLENGE_WITHDRAWN_TITLE": "Défi retiré",
+    "CHALLENGE_WITHDRAWN_MESSAGE": "{challengerName} a retiré son défi.",
+    "CHALLENGE_ADMIN_CANCELLED_TITLE": "Défi annulé par un admin",
+    "CHALLENGE_ADMIN_CANCELLED_MESSAGE": "{actorName} a annulé le défi de {challengerName}. Il ne compte pas comme son défi de la semaine.",
+    "CHALLENGE_COMPLETED_TITLE": "Série terminée",
+    "CHALLENGE_COMPLETED_MESSAGE": "Le défi de {challengerName} ({format}) est terminé. Découvre le résultat.",
+    "CHALLENGE_EXPIRED_TITLE": "Défi expiré",
+    "CHALLENGE_EXPIRED_MESSAGE": "Le défi de {challengerName} n'a pas été terminé à temps : pas de mise ni de bouclier.",
+    "CHALLENGE_MATCH_CANCELLED_TITLE": "Match de défi annulé",
+    "CHALLENGE_MATCH_CANCELLED_MESSAGE": "{actorName} a annulé un match du défi de {challengerName}. Le score de la série est recalculé.",
+    "CHALLENGE_MATCH_RESTORED_TITLE": "Match de défi restauré",
+    "CHALLENGE_MATCH_RESTORED_MESSAGE": "{actorName} a restauré un match du défi de {challengerName}."
   },
   "notificationsView": {
     "deleteAll": "Tout supprimer",
@@ -1167,6 +1407,7 @@
     }
   },
   "participantsStep": {
+    "removePlayer": "Retirer {name}",
     "addPlayers": "Ajouter des joueurs",
     "next": "Suivant",
     "pickerTitle": "Sélectionner les joueurs",
@@ -1176,11 +1417,13 @@
     "title": "Participants",
     "formatHint": {
       "exact": "Format : {format} · {total} joueurs",
-      "range": "Format : de {format} · {min} à {max} joueurs"
+      "range": "Format : de {format} · {min} à {max} joueurs",
+      "nway": "Format : {format} · {min} à {max} joueurs"
     },
     "tooMany": {
       "exact": "Ce tournoi se joue en {format} : il faut exactement {total} joueurs (sélection actuelle : {count})",
-      "range": "Ce tournoi se joue de {format} : {max} joueurs maximum (sélection actuelle : {count})"
+      "range": "Ce tournoi se joue de {format} : {max} joueurs maximum (sélection actuelle : {count})",
+      "nway": "Ce tournoi se joue en {format} : {max} joueurs maximum (sélection actuelle : {count})"
     }
   },
   "playerTournamentProfile": {
@@ -1197,6 +1440,7 @@
     "allTournaments": "Tous les tournois",
     "championship": "Championnat",
     "chooseDisciplineOrTournament": "Choisissez une discipline ou un tournoi pour comparer.",
+    "openFilters": "Ouvrir les filtres",
     "choosePlaceholder": "Choisir…",
     "chooseTwoPlayers": "Choisissez deux joueurs pour comparer.",
     "commonRivalries": "Bilan de chacun face aux mêmes adversaires",
@@ -1219,6 +1463,7 @@
     "togetherTitle": "Ensemble"
   },
   "playerDetailView": {
+    "clearTournamentScope": "Voir tous les tournois, pas seulement {name}",
     "allDisciplines": "Toutes disciplines",
     "allDisciplinesOption": "Toutes",
     "allOption": "Tous",
@@ -1228,14 +1473,11 @@
     "back": "Retour",
     "bracket": "Bracket",
     "championship": "Championnat",
-    "compare": "Se comparer",
     "discipline": "Discipline",
-    "drawsShort": "N",
     "filters": "Filtres",
     "last10Matches": "Historique des 10 derniers matchs",
     "lossesShort": "D",
-    "matches": "Matchs",
-    "matchesPlayedAbbr": "MJ",
+    "matchesPlayedAbbr": "joués",
     "mode": "Mode",
     "noStats": "Pas encore de statistique…",
     "notInRankedSeason": "Ce joueur ne participe pas à cette saison ranked.",
@@ -1244,20 +1486,17 @@
     "tournament": "Tournoi",
     "tournamentCount": "{count} tournoi | {count} tournois",
     "viewAvatar": "Voir la photo en plein écran",
-    "wdLabel": "V / D",
-    "winrate": "Winrate",
     "winsShort": "V",
-    "wldLabel": "V / N / D"
+    "actionsTitle": "Actions avec {name}",
+    "compareTitle": "Te comparer à {name}",
+    "compareDescription": "Vos stats côte à côte et vos face-à-face"
   },
   "playerMmrProfile": {
     "allMatches": "Tout",
     "bestStreak": "Meilleure série",
     "currentRank": "Rang actuel",
     "currentStreak": "Série en cours",
-    "drawsShort": "N",
-    "lossesShort": "D",
     "matchesCount": "Matchs",
-    "matchesLabel": "Matchs",
     "mmrLabel": "MMR",
     "mmrProgression": "Progression MMR",
     "opponentLevelTooltip": "Basé sur l'écart de MMR :<br>Forts = +100<br>Proches = ±100<br>Faibles = −100",
@@ -1272,11 +1511,7 @@
     "weeklyMmrMatches": "{count} match | {count} matchs",
     "winrateByOpponentLevel": "Win rate par niveau d'adversaire",
     "winrateByFormat": "Win rate par format",
-    "formatTooltip": "Lu de votre côté : en 2v1, vous êtes deux contre un adversaire.",
-    "winrateLabel": "Winrate",
-    "winsDrawsLosses": "Victoires / Nuls / Défaites",
-    "winsLosses": "Victoires / Défaites",
-    "winsShort": "V",
+    "formatTooltip": "Lu de votre côté : en 2v1, vous êtes deux contre un adversaire ; 1v1v1 est un match à trois camps. Le pourcentage est la part des adversaires battus : 2e sur 4, c'est 67 %.",
     "worstStreak": "Pire série"
   },
   "playerPickerDialog": {
@@ -1306,8 +1541,6 @@
     "title": "Carrière ranked",
     "viewHistory": "Voir l'historique de ranked",
     "viewHistoryOwn": "Voir mon historique de ranked",
-    "wdLabel": "V / D",
-    "winrate": "Winrate",
     "winsShort": "V"
   },
   "playerRelationStats": {
@@ -1369,7 +1602,7 @@
     "modeLabel": "Type d'affichage",
     "modeOfficial": "Officiel",
     "modePeak": "Peak",
-    "modeProvisional": "Provisoire (Live)",
+    "modeProvisional": "Live",
     "noTiers": "Aucun rang configuré pour cette saison",
     "placementProgress": "{played}/{total} matchs de placement",
     "placementSection": "En placement",
@@ -1497,9 +1730,9 @@
       "updateTierFailed": "Erreur lors de la mise à jour du rang"
     },
     "matchLabel": {
-      "exploit": "Exploit 🚀",
-      "favorite": "Statut Favori ⚖️",
-      "rookieProtection": "Protection Rookie 🛡️"
+      "exploit": "Exploit",
+      "favorite": "Statut Favori",
+      "rookieProtection": "Protection Rookie"
     }
   },
   "rankedTiersView": {
@@ -1583,14 +1816,16 @@
     "mmrMultiplier": "Multiplicateur MMR",
     "outcomeType": "Type de résultat",
     "previous": "Précédent",
+    "pickWinner": "{side} a gagné",
     "reason": "Raison",
     "score": "Score",
+    "scoreOf": "Score de {side}",
     "selectOutcomeType": "Sélectionner un type",
     "selectReason": "Sélectionner une raison",
     "selectWinner": "Sélectionnez le vainqueur",
     "selectWinnerOnly": "Sélectionnez un vainqueur.",
     "selectWinnerOrDraw": "Sélectionnez un vainqueur ou match nul.",
-    "team": "Score",
+    "team": "Équipe {number}",
     "title": "Résultat"
   },
   "richTextEditor": {
@@ -1650,7 +1885,7 @@
     "adminUsers": "Gestion des utilisateurs",
     "adminUsersBreadcrumb": "Utilisateurs",
     "adminUsersEdit": "Modifier l'utilisateur",
-    "createMatch": "Créer un match",
+    "createMatch": "Nouveau match",
     "editBreadcrumb": "Modifier",
     "forgotPassword": "Mot de passe oublié",
     "home": "Accueil",
@@ -1671,7 +1906,9 @@
     "rewinds": "Mes Rewinds",
     "adminAnnouncements": "Annonces",
     "adminAnnouncementsBreadcrumb": "Annonces",
-    "fairPlayAdmin": "Fair-play"
+    "fairPlayAdmin": "Fair-play",
+    "challengeDetail": "Défi",
+    "createChallenge": "Nouveau défi"
   },
   "rulesContent": {
     "noRules": "Aucun règlement disponible."
@@ -1889,6 +2126,10 @@
     "appearance": {
       "darkMode": "Mode sombre",
       "darkModeDesc": "Activer le thème sombre pour l'interface",
+      "glass": "Effet de verre",
+      "glassDesc": "La barre du bas laisse deviner la page derrière elle. Désactivez-le si le défilement saccade sur votre téléphone.",
+      "glassPreview": "Aperçu",
+      "glassTransparency": "Transparence",
       "title": "Apparence"
     },
     "application": {
@@ -2004,12 +2245,16 @@
     "buchholzDesc": "Score Buchholz — indicateur de difficulté du parcours.",
     "buchholzExplanationLine1": "Il correspond à la somme des points des adversaires affrontés.",
     "buchholzExplanationLine2": "Pour les matchs en équipe (2v2, 3v3, etc.), on prend la moyenne des points des joueurs adverses pour chaque match. Un Buchholz élevé signifie que vous avez affronté des joueurs mieux classés.",
-    "columnBuchholz": "Buch.",
+    "columnBuchholz": "Parcours",
     "columnDraws": "N",
     "columnLosses": "D",
-    "columnVictoryQuality": "Qual.",
+    "columnPlayed": "MJ",
+    "columnPlayer": "Joueur",
+    "columnScoreDiff": "Diff.",
+    "columnTeam": "Équipe",
+    "columnVictoryQuality": "Qualité",
     "columnWinLossRatio": "V/D",
-    "columnWinRate": "Win%",
+    "columnWinRate": "% vict.",
     "columnWins": "V",
     "criteriaPoints": "Points totaux",
     "criteriaWinLossRatio": "Ratio victoires / défaites",
@@ -2025,30 +2270,27 @@
     "loss": "Défaite",
     "noMatchesPlayed": "Aucun match joué",
     "noStandings": "Aucun classement disponible pour le moment",
+    "officialHint": "Seuls les matchs validés comptent.",
     "official": "Officiel",
     "officialDesc": "uniquement les matchs validés",
-    "officialVsProvisional": "Classement officiel vs provisoire",
+    "officialVsProvisional": "Classement officiel vs live",
     "pointsAwarded": "Points attribués",
-    "provisional": "Provisoire",
+    "provisional": "Live",
+    "provisionalHint": "Compte aussi les résultats en attente de validation.",
     "provisionalDesc": "matchs validés + matchs en attente de validation",
     "ptPerResult": "pt/rés.",
     "ptUnit": "pt",
     "ptsUnit": "pts",
     "rankingCriteria": "Critères de classement",
     "rankingCriteriaSubtitle": "Appliqués dans cet ordre en cas d'égalité :",
-    "tiebreakerBuchholz": "Buchholz",
-    "tiebreakerCriteria": "Critères de départage",
-    "tiebreakerDetails": "Détails départage {name}",
-    "tiebreakerQuality": "Qual. résultats",
-    "tiebreakerWinLossRatio": "Ratio V/D",
-    "tiebreakerWinRate": "Win rate",
+    "qualityDetails": "Détail de la qualité de {name}",
     "tooltipBuchholz": "Buchholz - Score basé sur les adversaires rencontrés",
     "tooltipVictoryQuality": "Qualité des résultats - Score basé sur le type de victoire/défaite",
     "total": "Total",
     "victoryQualityDesc": "Mesure la manière dont les matchs sont gagnés ou perdus. Une victoire rapporte des points, une défaite en retire, avec un poids selon le type de fin de partie",
     "victoryQualityLabel": "Qualité des résultats",
     "win": "Victoire",
-    "winRateCriteria": "Taux de victoire"
+    "winRateCriteria": "Taux de victoire (part des adversaires battus)"
   },
   "statsFiltersBar": {
     "allOption": "Tous",
@@ -2137,6 +2379,11 @@
     "mainBracket": "Tableau principal"
   },
   "tournamentCard": {
+    "highlight": {
+      "first": "Vous êtes 1er",
+      "unbeaten": "Invaincu en {count} matchs",
+      "unseen": "{count} nouveau résultat | {count} nouveaux résultats"
+    },
     "mode": {
       "bracket": "Bracket",
       "championship": "Championnat",
@@ -2152,15 +2399,35 @@
       "soon": "Bientôt",
       "startsIn": "Commence dans {days} j"
     },
+    "stage": {
+      "current": "Votre étape actuelle",
+      "eliminated": "Éliminé"
+    },
     "status": {
       "draft": "Brouillon",
       "finished": "Terminé",
       "ongoing": "En cours",
+      "overdue": "Clôture en attente",
       "open": "Ouvert"
     },
     "viewResults": "Voir le bilan",
     "youParticipate": "Vous participez",
-    "youParticipated": "Vous avez participé"
+    "youParticipated": "Vous avez participé",
+    "ordinal": {
+      "one": "er",
+      "two": "e",
+      "few": "e",
+      "other": "e",
+      "zero": "e",
+      "many": "e"
+    },
+    "standing": {
+      "outOf": "sur {count}",
+      "outOfTeams": "sur {count} équipe | sur {count} équipes",
+      "notRanked": "Pas encore classé",
+      "final": "Classement final",
+      "played": "{count} match joué | {count} matchs joués"
+    }
   },
   "tournamentDetailMobile": {
     "declareFirstMatch": "Déclarez votre premier match pour rejoindre le classement !",
@@ -2174,7 +2441,7 @@
       "summary": "Accès refusé"
     },
     "backToHome": "Retour à l'accueil",
-    "createMatchBtn": "Créer un match",
+    "createMatchBtn": "Nouveau match",
     "joinBtn": "Participer",
     "mode": {
       "bracket": "Bracket",
@@ -2227,11 +2494,20 @@
     "statusOpen": "Ouvert aux inscriptions",
     "teamModeFlex": "Flexible",
     "teamModeStatic": "Statique",
-    "undefinedDiscipline": "Non définie"
+    "undefinedDiscipline": "Non définie",
+    "labelPointsSource": "Points attribués selon",
+    "labelRankPoints": "Points par place",
+    "pointsSourceMatchResult": "Victoire / nul / défaite",
+    "pointsSourceMatchResultHelp": "Seul le premier gagne ; des premiers à égalité font match nul, tous les autres perdent.",
+    "pointsSourceRank": "Place obtenue",
+    "pointsSourceRankHelp": "Chaque place rapporte les points du barème ci-dessous.",
+    "pointsSourceScore": "Score marqué",
+    "pointsSourceScoreHelp": "Chaque camp marque autant de points que son score dans le match.",
+    "rankPlace": "Place {place}"
   },
   "tournamentHeader": {
     "alreadyRegistered": "Déjà inscrit",
-    "createMatch": "Créer un match",
+    "createMatch": "Nouveau match",
     "modeBracket": "Bracket",
     "modeChampionship": "Championnat",
     "modeRanked": "Ranked",
@@ -2424,11 +2700,9 @@
       "reset": "Réinitialiser"
     },
     "greetings": {
-      "goodToSeeYou": "Ravi de te revoir, {name} !",
       "hey": "Hey {name} !",
       "re": "Re {name} !",
-      "salut": "Salut {name} !",
-      "welcomeBack": "Content de te revoir, {name} !"
+      "salut": "Salut {name} !"
     },
     "myEvents": {
       "title": "Mes évènements"
@@ -2437,6 +2711,12 @@
       "bracket": "Bracket",
       "championship": "Championnat",
       "ranked": "Ranked"
+    },
+    "loadError": {
+      "all": "Impossible de charger les évènements",
+      "partial": "Certains évènements n'ont pas pu être chargés",
+      "hint": "Vérifie ta connexion, puis réessaie.",
+      "retry": "Réessayer"
     }
   },
   "updateNotice": {
@@ -2478,7 +2758,7 @@
       },
       "strict": {
         "badge": "Compétition",
-        "description": "Un adversaire doit confirmer le score pour valider. Pas d'auto-validation.",
+        "description": "Les autres équipes doivent confirmer le score : l'adversaire en duel, la majorité des équipes au-delà. Pas d'auto-validation.",
         "label": "STRICT"
       }
     },
@@ -2492,6 +2772,8 @@
     "minus5": "Il y a 5 min",
     "next": "Suivant",
     "now": "Maintenant",
+    "outsideChallenge": "Ce match ne comptera pas pour le défi",
+    "outsideChallengeDetail": "Pour compter, il doit être joué entre le {from} et le {to}. Tu peux continuer : il sera enregistré comme un match classé normal.",
     "title": "Date du match",
     "tooEarly": "Choisissez une date à partir du {date}.",
     "tooLate": "Choisissez une date jusqu'au {date} inclus."
@@ -2609,7 +2891,7 @@
       "yours": "C'est toi",
       "matchesPlayed": "1 match | {count} matchs",
       "performance": {
-        "title": "🏆 Performance",
+        "title": "Performance",
         "subtitle": "Ceux qui ont dominé le classement",
         "king": "Roi de la saison",
         "peak": "Plus haut pic de MMR",
@@ -2617,7 +2899,7 @@
         "sniper": "Sniper (% de victoires)"
       },
       "combat": {
-        "title": "⚔️ Combat",
+        "title": "Combat",
         "subtitle": "Ceux qui ont fait tomber les têtes",
         "biggestUpset": "Plus gros exploit",
         "biggestUpsetDetail": "en {format} contre {opponent}",
@@ -2630,7 +2912,7 @@
         "nemesisDetail": "joueurs dominés"
       },
       "endurance": {
-        "title": "🔥 Endurance",
+        "title": "Endurance",
         "subtitle": "Ceux qui ne lâchent rien",
         "marathon": "Marathonien",
         "marathonDetail": "matchs disputés",
@@ -2642,7 +2924,7 @@
         "streakDetail": "victoires d'affilée"
       },
       "cooperation": {
-        "title": "🤝 Coopération",
+        "title": "Coopération",
         "subtitle": "Ceux qui jouent mieux à deux",
         "duo": "Duo de la saison",
         "duoDetail": "{wins} victoires en {matches} matchs",
@@ -2650,7 +2932,7 @@
         "bestPartnerDetail": "coéquipiers gagnants"
       },
       "votes": {
-        "title": "🤝 Fair-play & MVP",
+        "title": "Fair-play & MVP",
         "subtitle": "Ce que les joueurs ont voté",
         "fairPlayPrize": "Prix du fair-play",
         "fairPlayPrizeDetail": "{count} votes reçus",
@@ -2836,7 +3118,9 @@
     "nameRequired": "Le nom est requis",
     "nameTemplatePlaceholder": "Le gabarit doit contenir {placeholder}",
     "scoreNonNegative": "Le score doit être positif",
-    "sidesPositions": "Les camps doivent occuper les positions 1 et 2",
+    "sidesPositions": "Les camps doivent occuper les positions 1 à N, une fois chacune",
+    "sidesRanking": "Le classement des camps est invalide",
+    "matchResultRequired": "Le résultat du match est requis",
     "startBeforeEnd": "La date de début doit être antérieure à la date de fin",
     "startDateRequired": "La date de début est requise",
     "teamSizeMin1": "La taille minimale est 1",
@@ -2848,7 +3132,8 @@
     "announcementBodyMax": "Le message ne peut pas dépasser 2000 caractères",
     "announcementTournamentRequired": "Choisis le tournoi concerné",
     "announcementChannelRequired": "Choisis au moins un mode de diffusion",
-    "announcementExpiryPast": "La date de fin doit être dans le futur"
+    "announcementExpiryPast": "La date de fin doit être dans le futur",
+    "challengeDefaultStakeNotAllowed": "La mise par défaut doit faire partie des mises autorisées"
   },
   "rulesFacts": {
     "playerId": "Joueur concerné",
@@ -2857,6 +3142,8 @@
     "winnerIds": "Camp vainqueur",
     "loserIds": "Camp perdant",
     "isWinner": "Le joueur est vainqueur",
+    "rank": "Place du joueur dans le match (1 = premier)",
+    "sideCount": "Nombre de camps du match",
     "scoreWinner": "Score du vainqueur",
     "scoreLoser": "Score du perdant",
     "matchScore": "Score du match",
@@ -2884,7 +3171,14 @@
     "matchDate": "Date du match (AAAA-MM-JJ)",
     "discipline": "Discipline",
     "site": "Organisation",
-    "randomRoll": "Tirage aléatoire (0-99)"
+    "randomRoll": "Tirage aléatoire (0-99)",
+    "isChallengeMatch": "Match de défi",
+    "isChallengeDecider": "Match décisif d'un défi",
+    "challengeWon": "Défi remporté",
+    "challengeFormat": "Format du défi (bo1, bo3, bo5)",
+    "challengeStake": "Mise du défi",
+    "challengeWinProbability": "Chances de gagner le défi (%)",
+    "shieldApplied": "Bouclier appliqué"
   },
   "outcomeTypeAdmin": {
     "title": "Types de résultat",
@@ -2907,6 +3201,9 @@
     "addReasonTitle": "Ajouter une raison de résultat"
   },
   "tournamentDetailMenu": {
+    "regenerateBracket": "Regénérer le bracket",
+    "deleteBracket": "Supprimer le bracket",
+    "refreshBracket": "Actualiser le bracket",
     "recalculatePoints": "Recalculer les points",
     "clearCache": "Vider le cache",
     "leave": "Quitter",
@@ -2975,6 +3272,7 @@
     "fairPlay": {
       "title": "Fair-play",
       "wholeTeam": "Toute l'équipe 👍",
+      "allOpponents": "Tous les adversaires 👍",
       "up": "Super fair-play",
       "down": "Souci de fair-play",
       "tags": {
@@ -3031,7 +3329,7 @@
   "votePrompt": {
     "label": "Voter sur ton dernier match",
     "mvpQuestion": "Désigne le MVP de ton dernier match",
-    "skip": "Passer →",
+    "skip": "Passer",
     "fairPlayQuestion": "Un mot sur le fair-play de {name} ?",
     "fairPlayTeamQuestion": "Un mot sur le fair-play de l'équipe adverse ?",
     "thanks": "Merci ✓",
@@ -3077,15 +3375,25 @@
   },
   "matchFormat": {
     "exact": "{size} contre {size}",
-    "range": "{min} contre {min} à {max} contre {max}"
+    "range": "{min} contre {min} à {max} contre {max}",
+    "sides": "2 à {max} camps",
+    "sideCount": "{count} camps"
   },
   "tournamentSettingsTab": {
     "intro": "Comment cette compétition est configurée : format des matchs, points, validation des résultats.",
     "mode": {
       "title": "Type de compétition",
       "championship": "Championnat : jouez vos matchs quand vous voulez, chaque résultat rapporte des points au classement.",
-      "bracket": "Tableau à élimination : le vainqueur passe au tour suivant, le perdant est éliminé.",
+      "bracket": "Tableau à élimination : le vainqueur passe au tour suivant.",
       "ranked": "Classé : chaque victoire fait monter votre cote, chaque défaite la fait baisser. Le classement suit la cote."
+    },
+    "bracket": {
+      "title": "Tableau",
+      "single_elimination": "Élimination simple : une défaite et c'est fini.",
+      "double_elimination": "Double élimination : il faut perdre deux fois pour être éliminé.",
+      "random": "Placement au hasard.",
+      "championship_based": "Placement selon le classement d'un championnat.",
+      "size": "Participants : {participants}, tours : {rounds}."
     },
     "format": {
       "title": "Format des matchs",
@@ -3093,7 +3401,9 @@
       "flexExact": "Matchs en {format}, les équipes se forment librement à chaque match.",
       "flexRange": "Matchs de {format}, les équipes se forment librement à chaque match.",
       "staticExact": "Équipes fixes de {size} joueurs : vous jouez toujours avec les mêmes coéquipiers.",
-      "staticRange": "Équipes fixes de {min} à {max} joueurs : vous jouez toujours avec les mêmes coéquipiers."
+      "staticRange": "Équipes fixes de {min} à {max} joueurs : vous jouez toujours avec les mêmes coéquipiers.",
+      "soloNway": "Chacun joue pour soi : de 2 à {max} joueurs par match, classés par ordre d'arrivée.",
+      "nway": "Un match peut opposer jusqu'à {max} camps, classés par ordre d'arrivée."
     },
     "result": {
       "title": "Résultat",
@@ -3126,5 +3436,28 @@
       "mvpSpectators": "Dans les matchs en équipe, les joueurs et les spectateurs élisent le MVP.",
       "noEffect": "Ces votes ne changent ni le résultat ni le classement."
     }
+  },
+  "rankingInput": {
+    "drag": "Déplacer",
+    "drawNotAllowed": "Les égalités à la première place ne sont pas autorisées dans cette compétition.",
+    "instruction": "Faites glisser les équipes dans l'ordre d'arrivée. « = » place une équipe à égalité avec celle du dessus.",
+    "instructionScores": "Saisissez les scores : le classement suit, ajustable en faisant glisser les équipes. « = » place une équipe à égalité avec celle du dessus.",
+    "score": "Score de l'équipe {number}",
+    "side": "Équipe {number}",
+    "tie": "À égalité avec l'équipe du dessus",
+    "title": "Classement"
+  },
+  "slideConfirm": {
+    "done": "C’est fait",
+    "error": "Échec, réessaie",
+    "working": "En cours"
+  },
+  "winRateTile": {
+    "placementsTooltip": "Part des adversaires battus, en moyenne par match : finir 2e sur 4 compte pour 67 %. En duel, c'est la part de victoires.",
+    "winRate": "Winrate",
+    "winsShort": "V",
+    "drawsShort": "N",
+    "lossesShort": "D",
+    "matchCount": "{count} match | {count} matchs"
   }
 }

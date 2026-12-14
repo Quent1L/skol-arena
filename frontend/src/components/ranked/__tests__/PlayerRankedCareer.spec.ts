@@ -3,6 +3,7 @@ import { RouterLinkStub } from '@vue/test-utils'
 import { mountWithPlugins } from '@/test-support/mount'
 import { makeCareerSeason, makeTier } from '@/test-support/factories'
 import type { PlayerCareerSeason } from '@skol-arena/shared'
+import WinRateTile from '@/components/player/WinRateTile.vue'
 import PlayerRankedCareer from '../PlayerRankedCareer.vue'
 
 vi.mock('vue-i18n', () => ({
@@ -217,7 +218,7 @@ describe('PlayerRankedCareer detailed view', () => {
     const record = cards.find((c) => c.find('[data-test="career-record"]').exists())!
     const plain = cards.find((c) => !c.find('[data-test="career-record"]').exists())!
 
-    expect(record.classes()).toContain('border-amber-400/40')
+    expect(record.classes()).toContain('border-gold/40')
     expect(record.classes()).not.toContain('ring-1')
     expect(plain.classes()).toContain('border-transparent')
   })
@@ -244,16 +245,14 @@ describe('PlayerRankedCareer discipline totals', () => {
   ]
 
   it('sums the matches over the discipline', () => {
-    const totals = mountCareer(seasons()).find('[data-test="career-totals"]').text()
-
-    expect(strip(totals)).toContain('56')
+    expect(mountCareer(seasons()).findComponent(WinRateTile).props('matches')).toBe(56)
   })
 
   it('sums wins and losses', () => {
     const totals = strip(mountCareer(seasons()).find('[data-test="career-totals"]').text())
 
-    expect(totals).toContain(`44${'playerRankedCareer.winsShort'}`)
-    expect(totals).toContain(`12${'playerRankedCareer.lossesShort'}`)
+    expect(totals).toContain(`44${'winRateTile.winsShort'}`)
+    expect(totals).toContain(`12${'winRateTile.lossesShort'}`)
   })
 
   it('derives the win rate from them', () => {

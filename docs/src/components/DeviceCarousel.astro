@@ -48,12 +48,12 @@ const uid = `dc-${crypto.randomUUID().slice(0, 8)}`
       type="button"
       data-carousel-prev
       aria-label="Previous screenshot"
-      class="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 text-slate-400 transition-colors hover:border-brand-mid/60 hover:text-brand-mid"
+      class="flex h-8 w-8 items-center justify-center rounded-lg border border-outline-variant text-slate-400 transition-colors hover:border-primary hover:text-primary"
     >
       <Icon name="arrow-left" class="h-4 w-4" />
     </button>
 
-    <div class="flex items-center gap-2" role="tablist" aria-label="Screenshots">
+    <div class="flex items-center" role="tablist" aria-label="Screenshots">
       {slides.map((slide, i) => (
         <button
           type="button"
@@ -62,7 +62,7 @@ const uid = `dc-${crypto.randomUUID().slice(0, 8)}`
           aria-controls={`${uid}-slide-${i}`}
           aria-selected={i === 0 ? 'true' : 'false'}
           aria-label={slide.label}
-          class="h-2 w-2 rounded-full bg-white/20 transition-all aria-selected:w-6 aria-selected:bg-brand-mid"
+          class="flex h-6 w-6 cursor-pointer items-center justify-center before:h-2 before:w-2 before:rounded-full before:bg-slate-500 before:transition-colors hover:before:bg-slate-300 aria-selected:before:bg-primary"
         />
       ))}
     </div>
@@ -71,7 +71,7 @@ const uid = `dc-${crypto.randomUUID().slice(0, 8)}`
       type="button"
       data-carousel-next
       aria-label="Next screenshot"
-      class="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 text-slate-400 transition-colors hover:border-brand-mid/60 hover:text-brand-mid"
+      class="flex h-8 w-8 items-center justify-center rounded-lg border border-outline-variant text-slate-400 transition-colors hover:border-primary hover:text-primary"
     >
       <Icon name="arrow-right" class="h-4 w-4" />
     </button>

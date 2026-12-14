@@ -708,6 +708,34 @@
       "when": 1777785600054,
       "tag": "0100_invitation_unlimited_uses",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1777785600055,
+      "tag": "0101_nway_matches",
+      "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1777785600056,
+      "tag": "0102_challenges",
+      "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1777785600057,
+      "tag": "0103_challenge_frozen_terms",
+      "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1777785600058,
+      "tag": "0104_win_rate_beaten_share",
+      "breakpoints": true
     }
   ]
 }

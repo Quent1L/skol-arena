@@ -1,27 +1,32 @@
 <template>
   <UApp :locale="uiLocale" :toaster="{ position: 'top-right' }">
-    <SplashLoader :visible="!isAppReady" />
-    <UpdateOverlay
-      :visible="overlayVisible"
-      :phase="updatePhase"
-      :progress="downloadProgress"
-      :forced="updateForced"
-      :done="downloadDone"
-      :total="downloadTotal"
-      :version="confirmedVersion"
-      @dismiss="dismissUpdate"
-    />
-    <SkillOrLuckOverlay
-      :visible="easterEggVisible"
-      :variant="easterEggVariant"
-      @close="stopEasterEgg"
-    />
-    <AppWrapper v-if="isAppReady" />
+    <!-- motion-v's half of the reduced-motion contract: no transform or layout animation
+         when the OS asks for less motion (main.css flattens the CSS ones). -->
+    <MotionConfig reduced-motion="user">
+      <SplashLoader :visible="!isAppReady" />
+      <UpdateOverlay
+        :visible="overlayVisible"
+        :phase="updatePhase"
+        :progress="downloadProgress"
+        :forced="updateForced"
+        :done="downloadDone"
+        :total="downloadTotal"
+        :version="confirmedVersion"
+        @dismiss="dismissUpdate"
+      />
+      <SkillOrLuckOverlay
+        :visible="easterEggVisible"
+        :variant="easterEggVariant"
+        @close="stopEasterEgg"
+      />
+      <AppWrapper v-if="isAppReady" />
+    </MotionConfig>
   </UApp>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted } from 'vue'
+import { MotionConfig } from 'motion-v'
 import { useI18n } from 'vue-i18n'
 import { en, fr } from '@nuxt/ui/locale'
 import { useRouter } from 'vue-router'

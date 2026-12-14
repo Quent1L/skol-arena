@@ -83,7 +83,7 @@ describe('NotificationItem', () => {
   it('holds the delete affordance back while the action is still owed', () => {
     const wrapper = mountItem(makeNotif({ requiresAction: true }))
 
-    expect(wrapper.text()).toContain('Action')
+    expect(wrapper.text()).toContain(fr.notificationItem.actionLabel)
     expect(wrapper.find('button').exists()).toBe(false)
   })
 
@@ -105,7 +105,7 @@ describe('NotificationItem', () => {
   it('hands it back once the action has been settled elsewhere', () => {
     const wrapper = mountItem(makeNotif({ requiresAction: true, actionResolved: true }))
 
-    expect(wrapper.text()).not.toContain('Action')
+    expect(wrapper.text()).not.toContain(fr.notificationItem.actionLabel)
     expect(wrapper.find('button').exists()).toBe(true)
   })
 })

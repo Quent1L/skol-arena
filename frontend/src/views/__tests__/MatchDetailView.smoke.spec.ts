@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { createI18n } from 'vue-i18n'
 import { nextTick, ref } from 'vue'
 
@@ -8,8 +8,12 @@ import type { ClientMatchDetail, MatchStatus } from '@skol-arena/shared/types/in
 // Static import: vi.mock calls are hoisted above it, and importing inside each test made
 // the first one pay the module-resolution cost and blow the default timeout.
 import MatchDetailView from '../MatchDetailView.vue'
+import OverflowMenuButton from '@/components/OverflowMenuButton.vue'
 
 const match = ref<ClientMatchDetail | null>(null)
+const viewer = vi.hoisted(() => ({ role: 'player' }))
+const restoreMatch = vi.hoisted(() => vi.fn())
+const confirm = vi.hoisted(() => vi.fn())
 
 vi.mock('vue-router', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('vue-router')
@@ -26,6 +30,7 @@ vi.mock('@/composables/match/match.service', () => ({
     respondToMatch: vi.fn(),
     finalizeMatch: vi.fn(),
     cancelMatch: vi.fn(),
+    restoreMatch,
     subscribeToMatchUpdates: () => () => undefined,
   }),
 }))
@@ -42,8 +47,10 @@ vi.mock('@/composables/match/match-message.service', () => ({
 }))
 
 vi.mock('@/composables/useAuth', () => ({
-  useAuth: () => ({ appUser: ref({ id: 'p1', role: 'player', displayName: 'Toto' }) }),
+  useAuth: () => ({ appUser: ref({ id: 'p1', role: viewer.role, displayName: 'Toto' }) }),
 }))
+
+vi.mock('@/composables/useConfirmDialog', () => ({ useConfirmDialog: () => confirm }))
 
 vi.mock('@/composables/ranked/ranked.service', () => ({
   useRankedService: () => ({ tiers: ref([]), loadTiers: vi.fn() }),
@@ -130,6 +137,32 @@ describe('MatchDetailView (render smoke)', () => {
     expect(text).not.toContain(fr.matchDetailView.matchDate)
     // Labels resolved rather than echoing raw i18n keys
     expect(text).not.toMatch(/matchDetailView\./)
+  })
+
+  it('lists the sides of a three-side match in finishing order', async () => {
+    const base = makeMatch('finalized')
+    const side = (position: number, rank: number, name: string) => ({
+      ...base.sides[0],
+      position,
+      rank,
+      score: 10 - rank,
+      isWinner: rank === 1,
+      entryId: `e-${position}`,
+      players: [{ id: `p${position}`, displayName: name, shortName: name }],
+    })
+    const wrapper = await mountView(
+      makeMatch('finalized', {
+        sides: [side(1, 2, 'Toto'), side(2, 3, 'Titi'), side(3, 1, 'Tata')],
+      }),
+    )
+
+    expect(wrapper.find('[data-testid="match-ranking"]').exists()).toBe(true)
+    expect(wrapper.find('.col-span-2').exists()).toBe(false)
+    const places = wrapper.findAll('[data-testid="match-ranking-place"]').map((p) => p.text())
+    expect(places).toEqual(['1', '2', '3'])
+    const rows = wrapper.findAll('[data-testid="match-ranking"] > li')
+    expect(rows[0].text()).toContain('Tata')
+    expect(rows[2].text()).toContain('Titi')
   })
 
   it('gives the score its own row on phones and the middle column from sm:', async () => {
@@ -237,17 +270,36 @@ describe('MatchDetailView (render smoke)', () => {
     expect(wrapper.text()).toContain('+3')
   })
 
-  it('shows no winner on a scheduled match', async () => {
+  it('shows no winner and no score on a scheduled match', async () => {
     const wrapper = await mountView(makeMatch('scheduled'))
+    expect(wrapper.find('.col-span-2').text()).toBe(fr.matchCard.vs)
 
     expect(wrapper.text()).not.toContain(fr.matchDetailView.declaredWinner)
     expect(wrapper.findAll('.crown')).toHaveLength(0)
   })
 
+  it('puts entering the result of a scheduled match in plain sight', async () => {
+    const button = '[data-test="complete-match"]'
+    const menuLabels = (w: Awaited<ReturnType<typeof mountView>>) =>
+      w
+        .findAllComponents(OverflowMenuButton)
+        .flatMap((menu) => menu.props('items').map((item) => item.label))
+
+    const scheduled = await mountView(makeMatch('scheduled'))
+    expect(scheduled.find(button).text()).toContain(fr.matchDetailView.completeMatch)
+    expect(menuLabels(scheduled)).not.toContain(fr.matchDetailView.completeMatch)
+
+    const base = makeMatch('scheduled')
+    const noOpponent = await mountView({ ...base, sides: base.sides.slice(0, 1) })
+    expect(noOpponent.find(button).exists()).toBe(false)
+
+    expect((await mountView(makeMatch('finalized'))).find(button).exists()).toBe(false)
+  })
+
   it('shows the confirmation panel on a reported match a participant can answer', async () => {
     const wrapper = await mountView(makeMatch('reported'))
 
-    expect(wrapper.text()).toContain(fr.matchConfirmation.acceptBtn)
+    expect(wrapper.text()).toContain(fr.matchConfirmation.slideToAccept)
     expect(wrapper.text()).toContain(fr.matchConfirmation.disputeBtn)
   })
 
@@ -323,5 +375,41 @@ describe('MatchDetailView (finalized result correction)', () => {
   it('never offers it to the opponent', async () => {
     const labels = actionLabels(await mountView(selfValidated(1, 'p2')))
     expect(labels).not.toContain(fr.matchDetailView.correctResult)
+  })
+
+  describe('restore', () => {
+    const finalizedThenCancelled = (mode = 'ranked') =>
+      makeMatch('cancelled', {
+        tournament: { ...makeMatch('cancelled').tournament, mode },
+        result: {
+          reportedBy: 'p2',
+          reportedAt: new Date('2026-06-01T14:30:00Z'),
+          finalizedAt: new Date('2026-06-01T15:00:00Z'),
+        },
+      } as Partial<ClientMatchDetail>)
+    const restoreItem = (wrapper: Awaited<ReturnType<typeof mountView>>) =>
+      (
+        wrapper.vm as unknown as { actionItems: { label: string; command: () => unknown }[] }
+      ).actionItems.find((i) => i.label === fr.matchDetailView.restoreMatch)
+
+    afterEach(() => {
+      viewer.role = 'player'
+    })
+
+    it('lets an organiser bring back a match cancelled after it was finalized', async () => {
+      viewer.role = 'tournament_admin'
+      confirm.mockResolvedValue(true)
+      restoreMatch.mockResolvedValue({ id: 'm-1' })
+      const wrapper = await mountView(finalizedThenCancelled())
+      await restoreItem(wrapper)!.command()
+      expect(restoreMatch).toHaveBeenCalledWith('m-1')
+    })
+
+    it('is not offered to a player, on a never-finalized match, or in a bracket', async () => {
+      expect(restoreItem(await mountView(finalizedThenCancelled()))).toBeUndefined()
+      viewer.role = 'tournament_admin'
+      expect(restoreItem(await mountView(makeMatch('cancelled')))).toBeUndefined()
+      expect(restoreItem(await mountView(finalizedThenCancelled('bracket')))).toBeUndefined()
+    })
   })
 })

@@ -46,6 +46,25 @@ export default defineConfig({
       },
       dependencies: ['setup'],
     },
+    // The save → MMR reveal flow leans on socket timing and on animations: it also runs
+    // on the two other engines and at phone size. WebKit needs its host libraries
+    // (`sudo npx playwright install-deps webkit`).
+    ...[
+      { name: 'firefox', device: devices['Desktop Firefox'], phone: false },
+      { name: 'mobile-chrome', device: devices['Pixel 7'], phone: true },
+      { name: 'mobile-safari', device: devices['iPhone 13'], phone: true },
+    ].map(({ name, device, phone }) => ({
+      name,
+      testMatch: /mmr-reveal-after-save\.spec\.ts/,
+      use: {
+        ...device,
+        // useViewport reads the screen size, as in the chromium project.
+        contextOptions: { screen: phone ? device.viewport : { width: 1920, height: 1080 } },
+        ...(phone ? {} : { viewport: { width: 1280, height: 800 } }),
+        storageState: 'e2e/.auth/player.json',
+      },
+      dependencies: ['setup'],
+    })),
   ],
   webServer: [
     {

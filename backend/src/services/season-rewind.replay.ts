@@ -1,4 +1,4 @@
-import { STRONGER_OPPONENT_MMR_GAP } from "@skol-arena/shared/types/index";
+import { beatenShare, STRONGER_OPPONENT_MMR_GAP } from "@skol-arena/shared/types/index";
 import type { MmrChartPoint, MmrHistoryOutcome } from "@skol-arena/shared/types/index";
 import type { SeasonHistoryRow, SeasonSideRow } from "../repository/season-rewind.repository";
 import { compareCodeUnits } from "../utils/compare";
@@ -41,6 +41,8 @@ export interface PlayerAggregate {
   wins: number;
   losses: number;
   draws: number;
+  /** Sum over the matches of the share of opposing sides beaten; equals `wins` in duels. */
+  beaten: number;
   initialMmr: number;
   finalMmr: number;
   peakMmr: number;
@@ -77,6 +79,8 @@ export interface PairTally {
   aWins: number;
   aLosses: number;
   draws: number;
+  /** Sum of the shares of opposing sides `aId` beat; for a duo, shared by both. */
+  aBeaten: number;
 }
 
 export interface ReplayResult {
@@ -124,6 +128,7 @@ function createAggregate(playerId: string, initialMmr: number): PlayerAggregate 
     wins: 0,
     losses: 0,
     draws: 0,
+    beaten: 0,
     initialMmr,
     finalMmr: initialMmr,
     peakMmr: initialMmr,
@@ -265,40 +270,82 @@ function addToTally(
   second: string,
   outcomeOfFirst: MmrHistoryOutcome,
   relation: "opposed" | "shared",
+  beaten = Number(outcomeOfFirst === "win"),
 ): void {
   const [aId, bId] = first < second ? [first, second] : [second, first];
   const flip = relation === "opposed" && aId !== first;
   const key = pairKey(first, second);
-  const tally = store.get(key) ?? { aId, bId, matches: 0, aWins: 0, aLosses: 0, draws: 0 };
+  const tally = store.get(key) ?? { aId, bId, matches: 0, aWins: 0, aLosses: 0, draws: 0, aBeaten: 0 };
 
   tally.matches++;
   if (outcomeOfFirst === "draw") tally.draws++;
   else if ((outcomeOfFirst === "win") !== flip) tally.aWins++;
   else tally.aLosses++;
+  // Against an opponent the pair is a duel: beating them is winning it.
+  tally.aBeaten += flip ? Number(outcomeOfFirst === "loss") : beaten;
 
   store.set(key, tally);
 }
 
-function recordTeammates(state: ReplayState, team: string[], outcomes: Map<string, MmrHistoryOutcome>): void {
+/** Share of opposing sides beaten from `position`; without stored ranks, the outcome decides. */
+function beatenFrom(ranks: Map<number, number>, position: number | undefined, outcome: MmrHistoryOutcome): number {
+  if (position === undefined || !ranks.has(position)) return Number(outcome === "win");
+  return beatenShare(ranks, position);
+}
+
+function positionOf(playerId: string, sides: Map<number, string[]>): number | undefined {
+  return [...sides].find(([, players]) => players.includes(playerId))?.[0];
+}
+
+function recordTeammates(
+  state: ReplayState,
+  team: string[],
+  outcomes: Map<string, MmrHistoryOutcome>,
+  beatenOf: (outcome: MmrHistoryOutcome) => number,
+): void {
   for (let i = 0; i < team.length; i++) {
     for (let j = i + 1; j < team.length; j++) {
       const outcome = outcomes.get(team[i]!);
-      if (outcome) addToTally(state.duos, team[i]!, team[j]!, outcome, "shared");
+      if (outcome) addToTally(state.duos, team[i]!, team[j]!, outcome, "shared", beatenOf(outcome));
     }
   }
 }
 
-function recordPairs(state: ReplayState, sides: Map<number, string[]>, outcomes: Map<string, MmrHistoryOutcome>): void {
-  const teamA = sides.get(1) ?? [];
-  const teamB = sides.get(2) ?? [];
+/**
+ * Outcome of a rivalry duel inside the match, from the first player's side: whoever
+ * finished ahead won it. Without stored ranks (a duel recorded before N-way matches)
+ * the player's own match outcome is that duel's outcome.
+ */
+function duelOutcome(
+  ranks: Map<number, number>,
+  positions: [number, number],
+  ownOutcome: MmrHistoryOutcome | undefined,
+): MmrHistoryOutcome | undefined {
+  const [mine, theirs] = positions.map((p) => ranks.get(p));
+  if (mine === undefined || theirs === undefined) return ownOutcome;
+  if (mine === theirs) return "draw";
+  return mine < theirs ? "win" : "loss";
+}
 
-  recordTeammates(state, teamA, outcomes);
-  recordTeammates(state, teamB, outcomes);
+function recordPairs(
+  state: ReplayState,
+  sides: Map<number, string[]>,
+  outcomes: Map<string, MmrHistoryOutcome>,
+  ranks: Map<number, number>,
+): void {
+  for (const [position, team] of sides) {
+    recordTeammates(state, team, outcomes, (outcome) => beatenFrom(ranks, position, outcome));
+  }
 
-  for (const a of teamA) {
-    for (const b of teamB) {
-      const outcome = outcomes.get(a);
-      if (outcome) addToTally(state.rivalries, a, b, outcome, "opposed");
+  // Every pair of sides is a rivalry: a 1v1v1 holds three duels.
+  const positions = [...sides.keys()].sort((a, b) => a - b);
+  for (let i = 0; i < positions.length; i++) {
+    for (let j = i + 1; j < positions.length; j++) {
+      for (const a of sides.get(positions[i]!)!) {
+        const outcome = duelOutcome(ranks, [positions[i]!, positions[j]!], outcomes.get(a));
+        if (!outcome) continue;
+        for (const b of sides.get(positions[j]!)!) addToTally(state.rivalries, a, b, outcome, "opposed");
+      }
     }
   }
 }
@@ -425,9 +472,13 @@ function returnToStandings(state: ReplayState, participants: string[]): void {
  * player, which keeps `opponents` reading team A as it always did.
  */
 function sideOf(playerId: string, sides: Map<number, string[]>): { allies: string[]; opponents: string[] } {
-  const teamA = sides.get(1) ?? [];
-  const teamB = sides.get(2) ?? [];
-  return teamA.includes(playerId) ? { allies: teamA, opponents: teamB } : { allies: teamB, opponents: teamA };
+  const ownPosition = [...sides.entries()].find(([, players]) => players.includes(playerId))?.[0] ?? 2;
+  const allies = sides.get(ownPosition) ?? [];
+  const opponents = [...sides.entries()]
+    .filter(([position]) => position !== ownPosition)
+    .sort(([a], [b]) => a - b)
+    .flatMap(([, players]) => players);
+  return { allies, opponents };
 }
 
 /**
@@ -460,6 +511,7 @@ function applyRow(
   state: ReplayState,
   row: SeasonHistoryRow,
   sides: Map<number, string[]>,
+  ranks: Map<number, number>,
   side: SideContext,
   leaderId: string | null,
 ): MmrHistoryOutcome {
@@ -477,6 +529,7 @@ function applyRow(
   if (outcome === "win") agg.wins++;
   else if (outcome === "loss") agg.losses++;
   else agg.draws++;
+  agg.beaten += beatenFrom(ranks, positionOf(row.playerId, sides), outcome);
 
   updateStreaks(agg, outcome, row.mmrDelta);
   // Any match that paid MMR qualifies, decided or not: what the card tells is
@@ -537,6 +590,18 @@ function buildSideIndex(sides: SeasonSideRow[]): Map<string, Map<number, string[
   return index;
 }
 
+/** Placement of each side, per match; only sides with a stored rank appear. */
+function buildRankIndex(sides: SeasonSideRow[]): Map<string, Map<number, number>> {
+  const index = new Map<string, Map<number, number>>();
+  for (const side of sides) {
+    if (side.rank == null) continue;
+    const byPosition = index.get(side.matchId) ?? new Map<number, number>();
+    byPosition.set(side.position, side.rank);
+    index.set(side.matchId, byPosition);
+  }
+  return index;
+}
+
 /**
  * The current #1, read *before* the match is applied — otherwise a player who
  * dethrones the leader would be credited with beating the leader they just
@@ -559,10 +624,12 @@ export function replaySeason(history: SeasonHistoryRow[], sides: SeasonSideRow[]
     unresolvedOutcomes: 0,
   };
   const sideIndex = buildSideIndex(sides);
+  const rankIndex = buildRankIndex(sides);
   const matchGroups = groupByMatch(history);
 
   for (const rows of matchGroups) {
     const matchSides = sideIndex.get(rows[0]!.matchId) ?? new Map<number, string[]>();
+    const ranks = rankIndex.get(rows[0]!.matchId) ?? new Map<number, number>();
     const leaderId = currentLeader(state);
     const outcomes = new Map<string, MmrHistoryOutcome>();
     const participants = [...new Set(rows.map((row) => row.playerId))];
@@ -574,9 +641,9 @@ export function replaySeason(history: SeasonHistoryRow[], sides: SeasonSideRow[]
     removeFromStandings(state, participants);
     for (const row of rows) {
       const side = sideContexts.get(row.playerId)!;
-      outcomes.set(row.playerId, applyRow(state, row, matchSides, side, leaderId));
+      outcomes.set(row.playerId, applyRow(state, row, matchSides, ranks, side, leaderId));
     }
-    recordPairs(state, matchSides, outcomes);
+    recordPairs(state, matchSides, outcomes, ranks);
     returnToStandings(state, participants);
   }
 

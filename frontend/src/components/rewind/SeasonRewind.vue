@@ -6,7 +6,7 @@
          the app's bottom nav show through the gap. -->
     <div
       ref="rootRef"
-      class="fixed left-0 top-0 z-[600] flex h-[100dvh] w-full flex-col overscroll-none bg-gradient-to-b from-gray-900 to-black"
+      class="fixed left-0 top-0 z-[600] flex h-[100dvh] w-full flex-col overscroll-none bg-surface-dim"
       role="dialog"
       aria-modal="true"
     >
@@ -25,11 +25,11 @@
       </div>
 
       <div class="flex shrink-0 items-center justify-between px-4 py-3">
-        <span class="text-xs font-semibold uppercase tracking-widest text-gray-400">
+        <span class="text-xs font-semibold uppercase tracking-widest text-muted">
           {{ t('rewind.overlay.title') }}
         </span>
         <button
-          class="flex h-9 w-9 items-center justify-center rounded-full text-gray-400 hover:bg-white/10 hover:text-white"
+          class="flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-surface-container hover:text-white"
           :aria-label="t('rewind.overlay.close')"
           @click="$emit('close')"
         >
@@ -42,11 +42,11 @@
            bottom nav with it — slide in and out mid-swipe. -->
       <div class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div v-if="loading" class="flex h-full items-center justify-center">
-          <i class="fa fa-spinner fa-spin text-2xl text-gray-500" />
+          <i class="fa fa-spinner fa-spin text-2xl text-muted" />
         </div>
 
         <div v-else-if="!bundle" class="flex h-full items-center justify-center px-6 text-center">
-          <p class="text-sm text-gray-400">{{ t('rewind.overlay.unavailable') }}</p>
+          <p class="text-sm text-muted">{{ t('rewind.overlay.unavailable') }}</p>
         </div>
 
         <div v-else class="mx-auto flex min-h-full w-full max-w-md">
@@ -92,7 +92,7 @@
 
         <!-- On mobile the tap zones carry navigation, so the footer is reduced to
              the position indicator. -->
-        <span class="flex-1 text-center text-xs tabular-nums text-gray-500">
+        <span class="flex-1 text-center text-xs tabular-nums text-muted">
           {{ deck.index.value + 1 }} / {{ deck.cards.value.length }}
         </span>
 

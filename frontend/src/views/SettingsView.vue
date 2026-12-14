@@ -3,10 +3,10 @@
     <div class="max-w-2xl mx-auto p-4">
       <h1 class="text-2xl font-bold mb-6">{{ t('settings.title') }}</h1>
 
-      <div class="space-y-6">
+      <div class="space-y-4">
         <!-- Langue -->
         <SettingsSection :title="t('settings.language.title')" icon="fas fa-language">
-          <div class="flex items-center justify-between gap-4">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
             <div class="min-w-0">
               <p class="font-medium">{{ t('settings.language.label') }}</p>
               <p class="text-sm opacity-70">{{ t('settings.language.desc') }}</p>
@@ -18,7 +18,7 @@
               label-key="label"
               size="xl"
               :aria-label="t('settings.language.label')"
-              class="w-44 shrink-0"
+              class="w-full shrink-0 sm:w-44"
               data-testid="language-select"
             >
               <template #leading>
@@ -29,6 +29,16 @@
               </template>
             </USelect>
           </div>
+        </SettingsSection>
+
+        <!-- Appearance: the glass only exists on the mobile bottom nav -->
+        <SettingsSection
+          v-if="isMobile"
+          :title="t('settings.appearance.title')"
+          icon="fas fa-palette"
+          data-testid="appearance-section"
+        >
+          <GlassEffectSettings />
         </SettingsSection>
 
         <!-- Profile picture: saved on its own, separately from the profile form -->
@@ -494,11 +504,14 @@ import { useInvitationService } from '@/composables/invitation/invitation.servic
 import { useDebounceFn } from '@vueuse/core'
 import AvatarEditor from '@/components/avatar/AvatarEditor.vue'
 import PasswordInput from '@/components/forms/PasswordInput.vue'
+import GlassEffectSettings from '@/components/settings/GlassEffectSettings.vue'
 import SettingsSection from '@/components/settings/SettingsSection.vue'
 import { useAppToast } from '@/composables/useAppToast'
+import { useViewport } from '@/composables/useViewport'
 
 const { t } = useI18n()
 const toast = useAppToast()
+const { isMobile } = useViewport()
 const { currentLocale, availableLocales } = useLocale()
 const currentLocaleFlag = computed(
   () => availableLocales.find((l) => l.code === currentLocale.value)?.flag,

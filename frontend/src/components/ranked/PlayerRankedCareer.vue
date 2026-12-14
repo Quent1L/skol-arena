@@ -6,10 +6,10 @@
   <div v-else-if="groups.length" class="space-y-4" data-test="ranked-career">
     <div class="flex items-start gap-3">
       <div class="min-w-0">
-        <div class="text-xs font-bold text-gray-400 uppercase tracking-wide">
+        <div class="font-label text-sm font-semibold text-white/85">
           {{ t('playerRankedCareer.title') }}
         </div>
-        <div class="text-xs text-gray-500 mt-0.5">
+        <div class="text-xs text-muted mt-0.5">
           {{
             detailed ? t('playerRankedCareer.subtitle') : t('playerRankedCareer.subtitleCompact')
           }}
@@ -17,7 +17,7 @@
       </div>
       <button
         type="button"
-        class="ml-auto shrink-0 text-xs font-bold text-gray-400 hover:text-white transition-colors"
+        class="ml-auto shrink-0 text-xs font-bold text-muted hover:text-white transition-colors"
         :aria-expanded="detailed"
         data-test="career-detail-toggle"
         @click="detailed = !detailed"
@@ -29,11 +29,11 @@
     <div v-for="group in groups" :key="group.disciplineId ?? 'none'" class="space-y-2">
       <!-- Discipline header -->
       <div class="flex items-center gap-2">
-        <i :class="group.disciplineIcon || 'fa fa-layer-group'" class="text-sm text-gray-400" />
+        <i :class="group.disciplineIcon || 'fa fa-layer-group'" class="text-sm text-muted" />
         <span class="font-bold text-sm text-white">
           {{ group.disciplineName || t('playerRankedCareer.noDiscipline') }}
         </span>
-        <span class="ml-auto text-xs text-gray-500 shrink-0">
+        <span class="ml-auto text-xs text-muted shrink-0">
           {{ t('playerRankedCareer.seasonCount', group.seasons.length) }}
         </span>
       </div>
@@ -41,32 +41,15 @@
       <!-- Discipline totals. They live here rather than in the generic per-discipline
            block, which skips the seasons this card already covers: the same seasons
            listed twice with the same match counts is what this replaces. -->
-      <div class="grid grid-cols-3 gap-2" data-test="career-totals">
-        <div class="rounded-xl bg-gray-800 p-2.5 text-center">
-          <div class="text-lg font-black text-white tabular-nums">{{ group.totals.matches }}</div>
-          <div class="text-xs text-gray-400 mt-0.5">{{ t('playerRankedCareer.matches') }}</div>
-        </div>
-        <div class="rounded-xl bg-gray-800 p-2.5 text-center">
-          <div class="text-lg font-black text-white tabular-nums">{{ group.totals.winRate }}%</div>
-          <div class="text-xs text-gray-400 mt-0.5">{{ t('playerRankedCareer.winrate') }}</div>
-        </div>
-        <div class="rounded-xl bg-gray-800 p-2.5 text-center">
-          <div class="text-base font-black">
-            <span class="text-green-400"
-              >{{ group.totals.wins }}{{ t('playerRankedCareer.winsShort') }}</span
-            >
-            <span v-if="group.totals.draws > 0" class="text-gray-600 text-sm mx-0.5">/</span>
-            <span v-if="group.totals.draws > 0" class="text-amber-400">
-              {{ group.totals.draws }}{{ t('playerRankedCareer.drawsShort') }}
-            </span>
-            <span class="text-gray-600 text-sm mx-0.5">/</span>
-            <span class="text-red-400"
-              >{{ group.totals.losses }}{{ t('playerRankedCareer.lossesShort') }}</span
-            >
-          </div>
-          <div class="text-xs text-gray-400 mt-0.5">{{ t('playerRankedCareer.wdLabel') }}</div>
-        </div>
-      </div>
+      <WinRateTile
+        class="bg-surface-container-low border border-outline-variant"
+        data-test="career-totals"
+        :win-rate="group.totals.winRate"
+        :wins="group.totals.wins"
+        :draws="group.totals.draws"
+        :losses="group.totals.losses"
+        :matches="group.totals.matches"
+      />
 
       <!-- Compact: one chip per season, peak only, several to a line -->
       <div v-if="!detailed" class="flex flex-wrap gap-2">
@@ -74,8 +57,8 @@
           v-for="season in group.seasons"
           :key="season.seasonId"
           :to="`/tournaments/${season.seasonId}`"
-          class="flex items-center gap-2 rounded-lg px-2.5 py-1.5 bg-gray-800 hover:bg-gray-700 transition-colors border border-transparent"
-          :class="{ 'border-amber-400/40': season.seasonId === group.recordSeasonId }"
+          class="flex items-center gap-2 rounded-lg px-2.5 py-1.5 bg-surface-container-low hover:bg-surface-container transition-colors border border-transparent"
+          :class="{ 'border-gold/40': season.seasonId === group.recordSeasonId }"
           data-test="career-chip"
         >
           <i
@@ -86,20 +69,17 @@
           />
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
-              <span class="text-sm font-black text-white tabular-nums leading-tight">
+              <span class="text-sm font-extrabold text-white tabular-nums leading-tight">
                 {{ season.peakMmr.toLocaleString('fr-FR') }}
               </span>
               <i
                 v-if="season.seasonId === group.recordSeasonId"
-                class="fa fa-trophy text-[10px] text-amber-400"
+                class="fa fa-trophy text-[10px] text-gold"
                 :title="t('playerRankedCareer.recordTooltip')"
                 data-test="career-record"
               />
             </div>
-            <div
-              class="text-[11px] text-gray-500 truncate leading-tight"
-              :title="season.seasonName"
-            >
+            <div class="text-[11px] text-muted truncate leading-tight" :title="season.seasonName">
               {{ season.seasonName }}
             </div>
           </div>
@@ -111,8 +91,8 @@
         <div
           v-for="season in group.seasons"
           :key="season.seasonId"
-          class="rounded-xl p-3 bg-gray-800 border border-transparent"
-          :class="{ 'border-amber-400/40': season.seasonId === group.recordSeasonId }"
+          class="rounded-xl p-3 bg-surface-container-low border border-transparent"
+          :class="{ 'border-gold/40': season.seasonId === group.recordSeasonId }"
           data-test="career-season"
         >
           <div class="flex items-center gap-2 flex-wrap mb-2">
@@ -122,12 +102,12 @@
             >
               {{ season.seasonName }}
             </RouterLink>
-            <span class="text-xs text-gray-500 shrink-0">
+            <span class="text-xs text-muted shrink-0">
               {{ formatDate(season.startDate) }} → {{ formatDate(season.endDate) }}
             </span>
             <span
               v-if="season.seasonId === group.recordSeasonId"
-              class="text-xs font-bold text-amber-400 px-1.5 py-0.5 rounded bg-amber-400/10 shrink-0"
+              class="text-xs font-bold text-gold px-1.5 py-0.5 rounded bg-gold-container shrink-0"
               :title="t('playerRankedCareer.recordTooltip')"
               data-test="career-record"
             >
@@ -135,13 +115,13 @@
             </span>
             <span
               v-if="season.seasonStatus !== 'finished'"
-              class="text-xs font-bold text-green-400 px-1.5 py-0.5 rounded bg-green-400/10 shrink-0"
+              class="text-xs font-bold text-match-win px-1.5 py-0.5 rounded bg-success-container shrink-0"
             >
               {{ t('playerRankedCareer.ongoing') }}
             </span>
             <span
               v-if="!season.placementsComplete"
-              class="text-xs text-gray-400 px-1.5 py-0.5 rounded bg-gray-700 shrink-0"
+              class="text-xs text-muted px-1.5 py-0.5 rounded bg-surface-container-high shrink-0"
               data-test="career-provisional"
             >
               {{ t('playerRankedCareer.provisional') }}
@@ -152,7 +132,7 @@
             <div
               v-for="metric in metricsFor(season)"
               :key="metric.key"
-              class="rounded-lg p-2 text-center bg-gray-900/50"
+              class="rounded-lg p-2 text-center bg-background"
             >
               <div class="flex items-center justify-center gap-1.5">
                 <i
@@ -161,20 +141,20 @@
                   class="text-sm"
                   :title="tierName(metric.tier)"
                 />
-                <span class="text-base font-black text-white tabular-nums">
+                <span class="text-base font-extrabold text-white tabular-nums">
                   {{ metric.value.toLocaleString('fr-FR') }}
                 </span>
               </div>
-              <div class="text-xs text-gray-400 mt-0.5">{{ metric.label }}</div>
+              <div class="text-xs text-muted mt-0.5">{{ metric.label }}</div>
             </div>
 
-            <div class="rounded-lg p-2 text-center bg-gray-900/50">
-              <div class="text-base font-black text-white tabular-nums">
+            <div class="rounded-lg p-2 text-center bg-background">
+              <div class="text-base font-extrabold text-white tabular-nums">
                 {{ season.matchesPlayed }}
               </div>
-              <div class="text-xs text-gray-400 mt-0.5">
+              <div class="text-xs text-muted mt-0.5">
                 {{ t('playerRankedCareer.matches') }}
-                <span class="text-gray-500">· {{ record(season) }}</span>
+                <span class="text-muted">· {{ record(season) }}</span>
               </div>
             </div>
           </div>
@@ -183,7 +163,7 @@
     </div>
   </div>
 
-  <div v-else class="text-center py-8 text-gray-500 text-sm" data-test="ranked-career-empty">
+  <div v-else class="text-center py-8 text-muted text-sm" data-test="ranked-career-empty">
     <i class="fa fa-chart-line text-3xl mb-3 block opacity-30" />
     {{ t('playerRankedCareer.empty') }}
   </div>
@@ -193,6 +173,7 @@
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import WinRateTile from '@/components/player/WinRateTile.vue'
 import type { ClientRankTier, PlayerCareerSeason } from '@skol-arena/shared/types/index'
 import { careerPeak, groupCareerByDiscipline } from '@/composables/ranked/career'
 import { getTierForMmr } from '@/composables/ranked/tier-math'
@@ -240,7 +221,7 @@ function totalsFor(seasons: PlayerCareerSeason[]) {
     wins,
     draws: sum((s) => s.draws),
     losses: sum((s) => s.losses),
-    winRate: matches > 0 ? Math.round((wins / matches) * 100) : 0,
+    winRate: matches > 0 ? Math.round((sum((s) => s.beaten) / matches) * 100) : 0,
   }
 }
 
@@ -279,6 +260,5 @@ function record(season: PlayerCareerSeason): string {
 }
 
 const tierIcon = (tier: ClientRankTier) => getTierIconClass(tier)
-const tierTextClass = (tier: ClientRankTier) =>
-  TIER_TEXT_CLASS[tierStyleIdx(tier)] ?? 'text-gray-400'
+const tierTextClass = (tier: ClientRankTier) => TIER_TEXT_CLASS[tierStyleIdx(tier)] ?? 'text-muted'
 </script>

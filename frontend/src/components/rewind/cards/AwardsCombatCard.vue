@@ -1,7 +1,7 @@
 <template>
   <RewindCardShell
     :eyebrow="t('rewind.awards.eyebrow')"
-    eyebrow-class="bg-orange-500/20 text-orange-300"
+    eyebrow-class="bg-tertiary-container text-tertiary"
     :title="t('rewind.awards.combat.title')"
     :subtitle="t('rewind.awards.combat.subtitle')"
   >

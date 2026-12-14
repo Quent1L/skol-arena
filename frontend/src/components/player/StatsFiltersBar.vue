@@ -1,10 +1,12 @@
 <template>
   <!-- Desktop: collapsible filter card -->
-  <div class="hidden md:block bg-gray-800 rounded-2xl overflow-hidden">
+  <div
+    class="hidden md:block bg-surface-container-low border border-outline-variant rounded-2xl overflow-hidden"
+  >
     <!-- Summary bar -->
     <div class="flex items-center gap-3 px-4 py-3">
       <button
-        class="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors"
+        class="flex items-center gap-2 text-sm text-muted hover:text-white transition-colors"
         @click="showControls = !showControls"
       >
         <i class="fa fa-filter text-xs" />
@@ -35,16 +37,14 @@
     <!-- Expanded controls -->
     <div
       v-if="showControls"
-      class="flex items-center flex-wrap gap-4 px-4 pb-4 pt-2 border-t border-gray-700/50"
+      class="flex items-center flex-wrap gap-4 px-4 pb-4 pt-2 border-t border-outline-variant"
     >
       <!-- Mode A: editable controls -->
       <template v-if="!isLocked">
         <div v-if="hasMultipleDisciplines" class="flex flex-col gap-1">
-          <label
-            for="sfb-discipline"
-            class="text-xs font-bold text-gray-400 uppercase tracking-wide"
-            >{{ t('statsFiltersBar.discipline') }}</label
-          >
+          <label for="sfb-discipline" class="font-label text-sm font-semibold text-white/85">{{
+            t('statsFiltersBar.discipline')
+          }}</label>
           <USelectMenu
             id="sfb-discipline"
             v-model="selectedDisciplineId"
@@ -58,11 +58,9 @@
           />
         </div>
         <div class="flex flex-col gap-1">
-          <label
-            for="sfb-tournament"
-            class="text-xs font-bold text-gray-400 uppercase tracking-wide"
-            >{{ t('statsFiltersBar.tournament') }}</label
-          >
+          <label for="sfb-tournament" class="font-label text-sm font-semibold text-white/85">{{
+            t('statsFiltersBar.tournament')
+          }}</label>
           <USelectMenu
             id="sfb-tournament"
             v-model="selectedTournamentId"
@@ -89,7 +87,7 @@
           </USelectMenu>
         </div>
         <div class="flex flex-col gap-1">
-          <span class="text-xs font-bold text-gray-400 uppercase tracking-wide">{{
+          <span class="font-label text-sm font-semibold text-white/85">{{
             t('statsFiltersBar.mode')
           }}</span>
           <UTabs
@@ -106,7 +104,7 @@
       <template v-else>
         <div class="flex items-center gap-2 flex-wrap">
           <button
-            class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-700/40 text-indigo-200 text-sm font-semibold hover:bg-indigo-700/60 transition-colors"
+            class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-mode-ranked-container text-primary text-sm font-semibold hover:bg-mode-ranked-container transition-colors"
             @click="selectedTournamentId = undefined"
           >
             <i class="fa fa-xmark text-xs" />
@@ -114,7 +112,7 @@
           </button>
           <span
             v-if="selectedTournamentFull?.disciplineName"
-            class="px-2.5 py-1 rounded-lg bg-gray-700 text-gray-300 text-sm"
+            class="px-2.5 py-1 rounded-lg bg-surface-container-high text-default text-sm"
           >
             {{ selectedTournamentFull.disciplineName }}
           </span>
@@ -201,7 +199,7 @@
         <template v-else>
           <div class="flex items-center gap-2 flex-wrap">
             <button
-              class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-700/40 text-indigo-200 text-sm font-semibold hover:bg-indigo-700/60 transition-colors"
+              class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-mode-ranked-container text-primary text-sm font-semibold hover:bg-mode-ranked-container transition-colors"
               @click="draftTournamentId = undefined"
             >
               <i class="fa fa-xmark text-xs" />
@@ -209,7 +207,7 @@
             </button>
             <span
               v-if="draftTournamentFull?.disciplineName"
-              class="px-2.5 py-1 rounded-lg bg-gray-700 text-gray-300 text-sm"
+              class="px-2.5 py-1 rounded-lg bg-surface-container-high text-default text-sm"
             >
               {{ draftTournamentFull.disciplineName }}
             </span>
@@ -368,8 +366,8 @@ function modeColor(mode: string): 'info' | 'warning' | 'success' | 'neutral' {
 /** Tabs need a string value: "all" stands for the undefined mode of the filters. */
 const ALL_MODES = 'all'
 const TABS_UI = {
-  list: 'bg-slate-950',
-  indicator: 'bg-slate-700',
+  list: 'bg-background',
+  indicator: 'bg-surface-container-high',
   trigger: 'data-[state=active]:text-highlighted',
 }
 

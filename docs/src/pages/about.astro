@@ -2,6 +2,8 @@
 import { getEntry, render } from 'astro:content'
 import BaseLayout from '../layouts/BaseLayout.astro'
 import Icon from '../components/Icon.astro'
+import PageHeader from '../components/PageHeader.astro'
+import { SITE } from '../lib/site'
 
 const why = await getEntry('showcase', 'why')
 if (!why) throw new Error('Missing showcase/why.md content entry')
@@ -9,22 +11,18 @@ const { Content } = await render(why)
 
 const principles = [
   {
-    icon: 'users',
     title: 'Players run the day-to-day',
     desc: 'Creating, reporting, confirming, contesting, and cancelling a match all sit with the players in it. Nothing waits on a single person being available.',
   },
   {
-    icon: 'shield',
     title: 'Trust is configurable, not assumed',
     desc: 'Each tournament picks how much confirmation a result needs. Reliable reporters get fast-tracked; a dispute resets that standing.',
   },
   {
-    icon: 'sliders',
     title: 'The discipline shapes the rules',
     desc: 'Disciplines carry their own outcome types, point weights, and MMR multipliers, so scoring reflects the game rather than a generic template.',
   },
   {
-    icon: 'phone',
     title: 'Mobile is the primary surface',
     desc: 'Competitions happen in venues, not at desks. Mobile screens are purpose-built, and the app installs as a PWA.',
   },
@@ -34,14 +32,14 @@ const nonGoals = [
   'Payment handling, ticketing, or registration fees',
   'Live streaming, broadcast overlays, or spectator feeds',
   'Public matchmaking across unrelated communities',
-  'A hosted SaaS plan — you run your own instance',
+  'A hosted SaaS plan: you run your own instance',
 ]
 
 const stack = [
-  { icon: 'bolt', label: 'Frontend', value: 'Vue 3, Vite, TailwindCSS, Nuxt UI' },
-  { icon: 'chart', label: 'Backend', value: 'Hono, Bun, Drizzle ORM, PostgreSQL' },
-  { icon: 'lock', label: 'Auth', value: 'Better Auth — native login or OpenID Connect SSO' },
-  { icon: 'repeat', label: 'API', value: 'Versioned REST + WebSocket, OpenAPI spec' },
+  { label: 'Frontend', value: 'Vue 3, Vite, TailwindCSS, Nuxt UI' },
+  { label: 'Backend', value: 'Hono, Bun, Drizzle ORM, PostgreSQL' },
+  { label: 'Auth', value: 'Better Auth: native login or OpenID Connect SSO' },
+  { label: 'API', value: 'Versioned REST + WebSocket, OpenAPI spec' },
 ]
 ---
 
@@ -49,103 +47,62 @@ const stack = [
   title="About"
   description="Why Skol Arena exists, who it's for, and what it's built with."
 >
-  <section class="relative overflow-hidden">
-    <div class="bg-grid pointer-events-none absolute inset-0"></div>
-    <div class="relative mx-auto max-w-3xl px-6 py-20">
-      <h1 class="animate-fade-up text-3xl font-extrabold sm:text-4xl">
-        <span class="text-gradient">{why.data.title}</span>
-      </h1>
-      <div
-        class="animate-fade-up mt-6 text-lg leading-relaxed text-slate-300 [&_p]:mb-4"
-        style="animation-delay: 0.05s"
-      >
-        <Content />
-      </div>
-
-      <h2 class="mt-14 mb-5 text-xl font-semibold text-white">Design principles</h2>
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {principles.map((item) => (
-          <div class="card-glow flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4">
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-start/15 text-brand-mid">
-              <Icon name={item.icon} class="h-4 w-4" />
-            </div>
-            <div>
-              <p class="text-sm font-semibold text-white">{item.title}</p>
-              <p class="text-sm text-slate-400">{item.desc}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <h2 class="mt-14 mb-5 text-xl font-semibold text-white">What it deliberately isn't</h2>
-      <p class="mb-4 text-sm text-slate-400">
-        Scope kept narrow on purpose — Skol Arena runs the competition, and leaves these to tools
-        built for them:
-      </p>
-      <ul class="flex flex-col gap-2">
-        {nonGoals.map((item) => (
-          <li class="flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-slate-300">
-            <Icon name="cross" class="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
-            {item}
-          </li>
-        ))}
-      </ul>
-
-      <h2 class="mt-14 mb-5 text-xl font-semibold text-white">Stack</h2>
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {stack.map((item) => (
-          <div class="card-glow flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4">
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-start/15 text-brand-mid">
-              <Icon name={item.icon} class="h-4 w-4" />
-            </div>
-            <div>
-              <p class="text-sm font-semibold text-white">{item.label}</p>
-              <p class="text-sm text-slate-400">{item.value}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <h2 class="mt-14 mb-5 text-xl font-semibold text-white">Open source</h2>
-      <div class="card-glow rounded-xl border border-white/10 bg-white/[0.03] p-6">
-        <div class="mb-3 flex items-center gap-3">
-          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-start/15 text-brand-mid">
-            <Icon name="scale" class="h-4 w-4" />
-          </div>
-          <p class="font-semibold text-white">AGPL-3.0</p>
-        </div>
-        <p class="text-sm leading-relaxed text-slate-400">
-          Skol Arena is licensed under the GNU Affero General Public License v3.0. You're free to
-          self-host it, read the code, and modify it for your own community. The one thing AGPL asks
-          in return: if you run a modified version as a network service for others, you make your
-          changes' source available to them too — the copyleft extends to hosted use, not just
-          distributed copies.
-        </p>
-      </div>
-
-      <div class="mt-10 flex flex-wrap gap-3">
-        <a
-          href="https://github.com/Quent1L/skol-arena"
-          target="_blank"
-          rel="noreferrer"
-          class="flex items-center gap-2 rounded-full bg-gradient-to-r from-brand-start to-brand-end px-6 py-3 font-semibold text-white shadow-lg shadow-brand-start/30 transition-transform hover:scale-105"
-        >
-          <Icon name="github" class="h-5 w-5" />
-          View source on GitHub
-        </a>
-        <a
-          href="/docs"
-          class="rounded-full border border-white/15 px-6 py-3 font-semibold text-slate-100 transition-colors hover:border-brand-mid/60 hover:text-brand-mid"
-        >
-          Self-hosting docs
-        </a>
-        <a
-          href="/features"
-          class="rounded-full border border-white/15 px-6 py-3 font-semibold text-slate-100 transition-colors hover:border-brand-mid/60 hover:text-brand-mid"
-        >
-          Explore features
-        </a>
-      </div>
+  <PageHeader title={why.data.title} />
+  <div class="mx-auto max-w-3xl px-6 pb-24">
+    <div class="text-lg leading-relaxed text-slate-300 [&_p]:mb-4">
+      <Content />
     </div>
-  </section>
+
+    <h2 class="mt-16 text-2xl font-bold text-white">Design principles</h2>
+    <dl class="mt-6 grid gap-x-12 gap-y-8 sm:grid-cols-2">
+      {principles.map((item) => (
+        <div>
+          <dt class="font-semibold text-white">{item.title}</dt>
+          <dd class="mt-1.5 text-slate-300">{item.desc}</dd>
+        </div>
+      ))}
+    </dl>
+
+    <h2 class="mt-16 text-2xl font-bold text-white">What it deliberately isn't</h2>
+    <p class="mt-3 text-slate-300">
+      Scope kept narrow on purpose. Skol Arena runs the competition, and leaves these to tools built
+      for them:
+    </p>
+    <ul class="mt-5 flex flex-col gap-3">
+      {nonGoals.map((item) => (
+        <li class="flex items-start gap-3 text-slate-300">
+          <Icon name="cross" class="mt-1 h-4 w-4 shrink-0 text-slate-400" />
+          {item}
+        </li>
+      ))}
+    </ul>
+
+    <h2 class="mt-16 text-2xl font-bold text-white">Stack</h2>
+    <dl class="mt-5 divide-y divide-outline-variant border-y border-outline-variant">
+      {stack.map((item) => (
+        <div class="grid gap-x-8 py-3 sm:grid-cols-[8rem_1fr]">
+          <dt class="font-semibold text-white">{item.label}</dt>
+          <dd class="text-slate-300">{item.value}</dd>
+        </div>
+      ))}
+    </dl>
+
+    <h2 class="mt-16 text-2xl font-bold text-white">Open source under AGPL-3.0</h2>
+    <p class="mt-3 text-slate-300">
+      Skol Arena is licensed under the GNU Affero General Public License v3.0. You're free to
+      self-host it, read the code, and modify it for your own community. The one thing AGPL asks in
+      return: if you run a modified version as a network service for others, you make your changes'
+      source available to them too. The copyleft extends to hosted use, not just distributed copies.
+    </p>
+
+    <div class="mt-8 flex flex-wrap items-center gap-3">
+      <a href={SITE.repo} target="_blank" rel="noreferrer" class="btn btn-primary">
+        <Icon name="github" class="h-[18px] w-[18px]" />
+        View the source
+      </a>
+      <a href="/docs" class="btn btn-secondary">
+        Get started
+      </a>
+    </div>
+  </div>
 </BaseLayout>

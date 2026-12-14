@@ -13,8 +13,8 @@
  * content and takes no input.
  *
  * Deliberately not a toast: `useAppToast` swallows every non-error toast on mobile,
- * which is exactly where these need saying. The header does not stick, so the top of
- * the viewport is the only spot that stays visible however far down the page is read.
+ * which is exactly where these need saying. Right under the sticky header is the spot that
+ * stays visible however far down the page is read.
  */
 defineProps<{ visible: boolean }>()
 </script>
@@ -22,7 +22,7 @@ defineProps<{ visible: boolean }>()
 <style scoped>
 .status-pill {
   position: fixed;
-  top: 12px;
+  top: calc(var(--app-header-h) + 8px);
   left: 50%;
   transform: translateX(-50%);
   /* Under the toasts and far under the brand overlays (9999+). */
@@ -35,11 +35,9 @@ defineProps<{ visible: boolean }>()
   font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
-  color: #ede9fe;
-  background: rgba(30, 27, 55, 0.92);
-  border: 1px solid rgba(167, 139, 250, 0.35);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-  backdrop-filter: blur(6px);
+  color: var(--color-on-surface);
+  background: var(--color-surface-container-high);
+  border: 1px solid var(--color-outline-variant);
   pointer-events: none;
 }
 

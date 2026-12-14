@@ -1,10 +1,10 @@
 <template>
   <div class="rewind-archive">
     <div class="mb-6">
-      <h1 class="mb-2 text-3xl font-bold text-gray-900 dark:text-white">
+      <h1 class="mb-2 text-3xl font-bold text-white">
         {{ t('rewind.archive.title') }}
       </h1>
-      <p class="text-gray-600 dark:text-gray-400">{{ t('rewind.archive.subtitle') }}</p>
+      <p class="text-muted">{{ t('rewind.archive.subtitle') }}</p>
     </div>
 
     <UAlert
@@ -23,7 +23,7 @@
 
     <div v-else-if="groups.length > 0" class="flex flex-col gap-8">
       <section v-for="group in groups" :key="group.discipline ?? 'none'">
-        <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500">
+        <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-muted">
           {{ group.discipline ?? t('rewind.archive.noDiscipline') }}
         </h2>
 
@@ -31,29 +31,29 @@
           <button
             v-for="entry in group.entries"
             :key="entry.seasonId"
-            class="flex items-center gap-4 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-left transition-colors hover:border-indigo-400 dark:border-gray-700 dark:bg-gray-800 dark:hover:border-indigo-500"
+            class="flex items-center gap-4 rounded-2xl border px-4 py-3 text-left transition-colors border-outline-variant bg-surface-container-low hover:border-mode-ranked/40"
             @click="play(entry.seasonId)"
           >
-            <i class="fa fa-film text-xl text-indigo-500 dark:text-indigo-300" />
+            <i class="fa fa-film text-xl text-primary" />
 
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2">
-                <span class="truncate font-semibold text-gray-900 dark:text-white">
+                <span class="truncate font-semibold text-white">
                   {{ entry.seasonName }}
                 </span>
                 <span
                   v-if="!entry.viewedAt"
-                  class="shrink-0 rounded-full bg-indigo-500 px-2 py-0.5 text-[10px] font-bold uppercase text-white"
+                  class="shrink-0 rounded-full bg-primary-container px-2 py-0.5 text-xs font-bold text-white"
                 >
                   {{ t('rewind.archive.unwatched') }}
                 </span>
               </div>
-              <div class="text-xs text-gray-500 dark:text-gray-400">
+              <div class="text-xs text-muted">
                 {{ formatDate(entry.startDate) }} – {{ formatDate(entry.endDate) }}
               </div>
             </div>
 
-            <i class="fa fa-play text-sm text-gray-400" />
+            <i class="fa fa-play text-sm text-muted" />
           </button>
         </div>
       </section>
@@ -61,11 +61,11 @@
 
     <UCard v-else variant="soft" class="py-12 text-center">
       <div class="space-y-4">
-        <i class="fa fa-film block text-4xl text-gray-400" />
-        <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-300">
+        <i class="fa fa-film block text-4xl text-muted" />
+        <h3 class="text-xl font-semibold text-default">
           {{ t('rewind.archive.empty.title') }}
         </h3>
-        <p class="text-gray-500 dark:text-gray-400">{{ t('rewind.archive.empty.hint') }}</p>
+        <p class="text-muted">{{ t('rewind.archive.empty.hint') }}</p>
       </div>
     </UCard>
 

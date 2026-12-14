@@ -4,8 +4,11 @@ import { useI18n } from 'vue-i18n'
 import { useAppToast } from '@/composables/useAppToast'
 import { onWsEvent } from '@/composables/notification/notification.socket'
 import { matchApi } from './match.api'
+import { acceptedOutcome } from './accepted-outcome'
+import { useAuth } from '@/composables/useAuth'
 import { useParticipantService } from '../participant.service'
 import { useVotePrompt } from '../votes/useVotePrompt'
+import { listenForReveal, preloadReveal } from '../ranked/match-save-reveal'
 import type {
   ClientMatchModel,
   ClientMatchDetail,
@@ -16,7 +19,7 @@ import type {
   ContestMatchRequestData,
   RespondToMatchRequestData,
   FinalizeMatchRequestData,
-  ListMatchCardsQuery,
+  ListMatchCardsParams,
   PaginatedMatchCards,
   ClientValidateMatchRequest,
   MatchStatus,
@@ -34,9 +37,10 @@ interface ValidationResult {
   warnings: string[]
 }
 
-// After saving a match, land on the standings (classement) tab when the
-// tournament has one (ranked/championship); otherwise the matches list.
-function tabAfterMatchSave(mode?: TournamentMode): 'standings' | 'matches' {
+// After saving a match, land on the tab that shows what it changed: the bracket, the
+// standings (ranked/championship), or the matches list when the mode is unknown.
+function tabAfterMatchSave(mode?: TournamentMode): 'bracket' | 'standings' | 'matches' {
+  if (mode === 'bracket') return 'bracket'
   return mode === 'ranked' || mode === 'championship' ? 'standings' : 'matches'
 }
 
@@ -44,6 +48,7 @@ export function useMatchService() {
   const router = useRouter()
   const toast = useAppToast()
   const { t } = useI18n()
+  const { appUser } = useAuth()
   const { getTournamentParticipants } = useParticipantService()
 
   const validationResult = ref<ValidationResult | null>(null)
@@ -166,6 +171,13 @@ export function useMatchService() {
     return true
   }
 
+  /** The user saves a ranked match they play in: their MMR reveal may follow. */
+  function playsInRanked(data: ClientCreateMatchRequest, mode?: TournamentMode): boolean {
+    const me = appUser.value?.id
+    if (mode !== 'ranked' || !me) return false
+    return !!data.sides?.some((side) => side.playerIds?.includes(me))
+  }
+
   /**
    * Create match with error handling and navigation
    */
@@ -177,16 +189,23 @@ export function useMatchService() {
     loading.value = true
     error.value = null
 
+    const reveal = playsInRanked(data, tournamentMode) ? listenForReveal(tournamentId) : null
+    // Fetched alongside the save, so the card is ready the moment it lands.
+    if (reveal) preloadReveal()
     try {
       const match = await matchApi.create(data)
 
+      // Finalized on save: the MMR reveal follows at once and is the confirmation.
+      const revealFollows = reveal !== null && match.status === 'finalized'
+      if (revealFollows) reveal.expect(match.id)
+      else reveal?.cancel()
       await router.replace({
         name: 'tournament-tab',
         params: { id: tournamentId, tab: tabAfterMatchSave(tournamentMode) },
       })
       // One element on screen, not two: a vote card carries the "match saved" line
       // itself (and waits for a ranked MMR reveal to end); otherwise the usual toast.
-      if (!(await useVotePrompt().offerForMatch(match.id))) {
+      if (!(await useVotePrompt().offerForMatch(match.id)) && !revealFollows) {
         toast.add({
           severity: 'success',
           summary: t('common.success'),
@@ -196,6 +215,7 @@ export function useMatchService() {
       }
       return match
     } catch (err) {
+      reveal?.cancel()
       const message = err instanceof Error ? err.message : t('matchService.errors.createFailed')
       error.value = message
 
@@ -272,11 +292,7 @@ export function useMatchService() {
     return await matchApi.getById(id)
   }
 
-  const listMatches = async (
-    filters?: Omit<Partial<ListMatchCardsQuery>, 'bracketMode'> & {
-      bracketMode?: 'true' | 'false'
-    },
-  ): Promise<PaginatedMatchCards> => {
+  const listMatches = async (filters?: ListMatchCardsParams): Promise<PaginatedMatchCards> => {
     return await matchApi.list(filters)
   }
 
@@ -304,10 +320,14 @@ export function useMatchService() {
   ): Promise<ClientMatchModel> => {
     try {
       const match = await matchApi.confirmResult(id, data)
+      // The last answer closes the match: that is the moment to say how it ended.
+      const outcome = acceptedOutcome(match, appUser.value?.id)
+      const key =
+        outcome === 'won' ? 'closedWon' : outcome === 'lost' ? 'closedLost' : 'confirmSuccess'
       toast.add({
         severity: 'success',
-        summary: t('matchService.toast.confirmSuccessSummary'),
-        detail: t('matchService.toast.confirmSuccessDetail'),
+        summary: t(`matchService.toast.${key}Summary`),
+        detail: t(`matchService.toast.${key}Detail`),
         life: 3000,
       })
       return match
@@ -391,6 +411,23 @@ export function useMatchService() {
         life: 5000,
       })
       throw err
+    }
+  }
+
+  /** A tournament admin brings back a finalized match that was cancelled. */
+  const restoreMatch = async (id: string): Promise<ClientMatchModel | null> => {
+    try {
+      const match = await matchApi.restore(id)
+      toast.add({
+        severity: 'success',
+        summary: t('matchService.toast.restoreSuccess'),
+        life: 3000,
+      })
+      return match
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : t('common.error')
+      toast.add({ severity: 'error', summary: t('common.error'), detail, life: 5000 })
+      return null
     }
   }
 
@@ -499,6 +536,7 @@ export function useMatchService() {
     contestMatchResult,
     respondToMatch,
     cancelMatch,
+    restoreMatch,
     finalizeMatch,
     validateMatch,
     subscribeToMatchUpdates,

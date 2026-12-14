@@ -1,7 +1,7 @@
 <template>
   <RewindCardShell
     :eyebrow="t('rewind.percentiles.eyebrow')"
-    eyebrow-class="bg-teal-500/20 text-teal-300"
+    eyebrow-class="bg-mode-championship-container text-mode-championship"
     :title="t('rewind.percentiles.title')"
     :subtitle="t('rewind.percentiles.subtitle')"
   >
@@ -9,16 +9,16 @@
       <div
         v-for="row in rows"
         :key="row.key"
-        class="flex flex-col gap-1.5 rounded-2xl bg-white/5 px-4 py-2.5"
+        class="flex flex-col gap-1.5 rounded-2xl bg-surface-container-low ring-1 ring-outline-variant ring-inset px-4 py-2.5"
       >
         <div class="flex items-baseline justify-between gap-2">
-          <span class="text-xs uppercase tracking-wide text-gray-300">{{ row.label }}</span>
+          <span class="text-xs uppercase tracking-wide text-default">{{ row.label }}</span>
           <!-- The absolute position leads: "top 25 %" of eight players is second. -->
           <span class="text-right">
-            <span class="text-lg font-black tabular-nums text-teal-300">
+            <span class="text-lg font-extrabold tabular-nums text-mode-championship">
               {{ t('rewind.percentiles.position', { rank: row.rank, total: row.poolSize }) }}
             </span>
-            <span class="ml-2 text-sm tabular-nums text-gray-300">
+            <span class="ml-2 text-sm tabular-nums text-default">
               {{ t('rewind.percentiles.top', { percent: row.topPercent }) }}
             </span>
           </span>
@@ -33,7 +33,7 @@
           :title="t('rewind.percentiles.betterThan', { percent: row.betterThan })"
         >
           <div
-            class="h-full rounded-full bg-teal-400 transition-[width] duration-1000 ease-out"
+            class="h-full rounded-full bg-mode-championship transition-[width] duration-1000 ease-out"
             :style="{ width: mounted ? `${row.betterThan}%` : '0%' }"
           />
         </div>

@@ -1,0 +1,30 @@
+---
+import Icon from './Icon.astro'
+import { MODE_STYLE, type Mode } from '../lib/mode-style'
+
+interface Props {
+  mode: Mode
+  title: string
+  tagline?: string
+  bestFor?: string[]
+}
+const { mode, title, tagline, bestFor } = Astro.props
+const style = MODE_STYLE[mode]
+---
+
+<div>
+  <h3 class="flex items-center gap-3 text-2xl font-bold text-white">
+    <Icon name={style.icon} class={`h-6 w-6 shrink-0 ${style.text}`} />
+    {title}
+  </h3>
+  {tagline && <p class={`mt-1.5 font-medium ${style.text}`}>{tagline}</p>}
+  <div class="prose prose-invert prose-strong:text-slate-100 mt-4 max-w-[62ch] text-slate-300 [&_p]:mb-3">
+    <slot />
+  </div>
+  {bestFor && (
+    <p class="mt-5 max-w-[62ch] text-slate-400">
+      <span class="font-semibold text-slate-200">Best for</span>{' '}
+      {bestFor.map((item) => item.charAt(0).toLowerCase() + item.slice(1)).join(', ')}
+    </p>
+  )}
+</div>

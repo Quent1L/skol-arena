@@ -16,17 +16,24 @@ vi.mock('@/composables/useAuth', () => ({ useAuth: vi.fn() }))
 
 const tournaments = ref<ClientTournamentSummary[]>([])
 const seasons = ref<ClientTournamentSummary[]>([])
+const tournamentsError = ref<string | null>(null)
+const seasonsError = ref<string | null>(null)
 
 vi.mock('@/composables/tournament/tournament.service', () => ({
   useTournamentService: () => ({
     tournaments,
     loading: ref(false),
-    error: ref(null),
+    error: tournamentsError,
     listTournaments: vi.fn(),
   }),
 }))
 vi.mock('@/composables/ranked/ranked.service', () => ({
-  useRankedService: () => ({ seasons, loading: ref(false), loadSeasons: vi.fn() }),
+  useRankedService: () => ({
+    seasons,
+    loading: ref(false),
+    error: seasonsError,
+    loadSeasons: vi.fn(),
+  }),
 }))
 vi.mock('@/components/rewind/RewindPromoCard.vue', () => ({
   default: { name: 'RewindPromoCard', template: '<div />' },
@@ -83,6 +90,25 @@ describe('TournamentsView', () => {
     vi.clearAllMocks()
     tournaments.value = []
     seasons.value = []
+    tournamentsError.value = null
+    seasonsError.value = null
+  })
+
+  it('offers a retry instead of calling a failed load an empty instance', async () => {
+    tournamentsError.value = 'boom'
+    const wrapper = await mountView()
+
+    expect(wrapper.text()).toContain('tournamentsView.loadError.partial')
+    expect(wrapper.text()).toContain('tournamentsView.loadError.retry')
+    expect(sectionText(wrapper, DISCOVER)).toBeNull()
+  })
+
+  it('says everything failed when both lists did', async () => {
+    tournamentsError.value = 'boom'
+    seasonsError.value = 'boom'
+    const wrapper = await mountView()
+
+    expect(wrapper.text()).toContain('tournamentsView.loadError.all')
   })
 
   it("puts the player's own events in the first section and the rest in discover", async () => {
@@ -146,15 +172,29 @@ describe('TournamentsView', () => {
 
   it('only offers chips for events the filters can actually reach', async () => {
     tournaments.value = [
-      makeEvent({ id: 'mine', name: 'Mon bracket', mode: 'bracket', isParticipant: true }),
-      makeEvent({ id: 'cup', name: 'Open Cup', mode: 'championship' }),
+      makeEvent({ id: 't1', mode: 'bracket', isParticipant: true }),
+      makeEvent({ id: 't2', mode: 'championship' }),
     ]
+    seasons.value = [makeEvent({ id: 's1', mode: 'ranked' })]
 
     const wrapper = await mountView()
 
     // `bracket` only exists among the joined events, which the chips never filter.
     expect(chip(wrapper, 'tournamentsView.tags.bracket')).toBeUndefined()
     expect(chip(wrapper, 'tournamentsView.tags.championship')).toBeDefined()
+    expect(chip(wrapper, 'tournamentsView.tags.ranked')).toBeDefined()
+  })
+
+  it('offers no mode chip when every event to discover has the same mode', async () => {
+    tournaments.value = [makeEvent({ id: 't1', mode: 'championship', isParticipant: true })]
+    seasons.value = [
+      makeEvent({ id: 's1', mode: 'ranked' }),
+      makeEvent({ id: 's2', mode: 'ranked' }),
+    ]
+
+    const wrapper = await mountView()
+
+    expect(chip(wrapper, 'tournamentsView.tags.ranked')).toBeUndefined()
   })
 
   it('hides the my-events section entirely when nothing is joined', async () => {

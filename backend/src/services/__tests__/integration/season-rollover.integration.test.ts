@@ -101,6 +101,10 @@ describe("Ranked season rollover", () => {
       baseMmr: 1000,
       kFactor: 32,
       placementMatches: 2,
+      challengeEnabled: true,
+      challengeStakes: [30, 50],
+      challengeDefaultStake: 50,
+      challengeShieldMinGain: 8,
     });
 
     // A ladder to copy, and players who have settled on it.
@@ -236,6 +240,18 @@ describe("Ranked season rollover", () => {
     expect(carried.enabled).toBe(true);
     expect(carried.nextSeasonId).toBeNull();
     expect(carried.nextRolloverAt).not.toBeNull();
+
+    // The challenge rules carry over with the rest of the configuration.
+    const [nextConfig] = await testDb
+      .select()
+      .from(rankedSeasonConfigs)
+      .where(eq(rankedSeasonConfigs.tournamentId, nextId));
+    expect(nextConfig).toMatchObject({
+      challengeEnabled: true,
+      challengeStakes: [30, 50],
+      challengeDefaultStake: 50,
+      challengeShieldMinGain: 8,
+    });
   });
 
   it("does not create a second successor when the job runs again", async () => {

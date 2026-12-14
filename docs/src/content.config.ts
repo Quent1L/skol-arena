@@ -24,14 +24,18 @@ const showcase = defineCollection({
 // a page: src/pages/blog/[...slug].astro routes it.
 const blog = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/blog' }),
-  schema: z.object({
-    title: z.string(),
-    description: z.string(),
-    date: z.coerce.date(),
-    tag: z.string().optional(),
-    version: z.string().optional(),
-    draft: z.boolean().default(false),
-  }),
+  schema: ({ image }) =>
+    z.object({
+      title: z.string(),
+      description: z.string(),
+      date: z.coerce.date(),
+      tag: z.string().optional(),
+      version: z.string().optional(),
+      /** Captures shown on the blog list: one desktop screen, or up to three phone ones.
+       *  Without any, the list shows the logo. */
+      cover: z.array(image()).min(1).max(3).optional(),
+      draft: z.boolean().default(false),
+    }),
 })
 
 // Functional release notes, one entry per version. Written by

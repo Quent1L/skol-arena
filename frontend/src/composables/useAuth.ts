@@ -8,6 +8,7 @@ import { userApi, type UserResponse } from '@/composables/user/user.api'
 import { NETWORK_ERROR, isNetworkError, isTransientStatus } from '@/utils/HttpErrors'
 import { translateAuthError } from '@/utils/AuthErrors'
 import { i18n } from '@/i18n'
+import { reloadOnto } from '@/utils/app-lifecycle'
 import { useAvatarService } from '@/composables/avatar/avatar.service'
 
 type SessionResult = Awaited<ReturnType<typeof authClient.getSession>>
@@ -283,7 +284,9 @@ export function useAuth() {
   }
 
   /**
-   * Logout
+   * Logout, then leave for /login through a full page load: the stores, the pages kept
+   * alive and the module-level state all hold this player's data, and the next account
+   * on this device must not inherit any of it. Callers have nothing to navigate.
    */
   async function logout() {
     loading.value = true
@@ -293,9 +296,11 @@ export function useAuth() {
       // For an account signed in through an OIDC provider, Better Auth answers with the
       // provider's end-session URL and its client navigates there: the IdP session ends
       // too, then the provider sends the browser back to /login.
-      await authClient.signOut({ callbackURL: `${window.location.origin}/login` })
+      const result = await authClient.signOut({ callbackURL: `${window.location.origin}/login` })
       sessionData.value = undefined
       appUserData.value = null
+      // Already on its way to the provider: a second navigation would cancel that one.
+      if (!result.data?.redirect) reloadOnto('/login')
     } catch (err) {
       const message =
         err instanceof Error ? err.message : i18n.global.t('auth.errors.logoutGeneric')

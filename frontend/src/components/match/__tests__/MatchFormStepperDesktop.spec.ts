@@ -48,6 +48,7 @@ function makeContext(
       allPlayerIds: ['a', 'b'],
       winnerPosition: 1,
       scorePerSide: { 1: 3, 2: 1 },
+      rankPerSide: {},
       outcomeTypeId: 'ot',
       outcomeReasonId: 'or',
       ...overrides,
@@ -68,6 +69,7 @@ function makeContext(
     scoreInstructions: ref(null),
     isLoading: ref(false),
     standings: ref(null),
+    missedChallenge: ref(null),
   }
   return ctx
 }
@@ -129,6 +131,27 @@ describe('MatchFormStepperDesktop — steps', () => {
     expect(vm.needsComposition).toBe(true)
   })
 
+  it('skips the composition when every side is one player, whatever their number', () => {
+    const ctx = makeContext({ allPlayerIds: ['a', 'b', 'c'] }, { maxTeamSize: 1 })
+    const vm = mountStepper(ctx)
+    expect(vm.visibleSteps.map((s) => s.value)).toEqual(['when', 'participants', 'result'])
+    vm.goToStepFromParticipants()
+    expect(ctx.activeStep.value).toBe('result')
+    expect(ctx.formState.value.sides).toEqual([
+      { position: 1, playerIds: ['a'] },
+      { position: 2, playerIds: ['b'] },
+      { position: 3, playerIds: ['c'] },
+    ])
+  })
+
+  it('schedules a locked line-up straight from the date', async () => {
+    const ctx = makeContext({ playedAt: FUTURE })
+    mountStepper(ctx, { lineupLocked: true }).goToStep('when', 'result')
+    await flushPromises()
+    expect(createMatchWithNavigation).toHaveBeenCalledTimes(1)
+    expect(ctx.activeStep.value).toBe('when')
+  })
+
   it('uses a teams step in static mode', () => {
     const vm = mountStepper(makeContext({}, { teamMode: 'static' }))
     expect(vm.isStaticMode).toBe(true)
@@ -144,7 +167,7 @@ describe('MatchFormStepperDesktop — steps', () => {
   })
 
   it('shows only when and result for a bracket match, and only the result for a correction', () => {
-    const bracket = mountStepper(makeContext(), { bracketLocked: true })
+    const bracket = mountStepper(makeContext(), { lineupLocked: true })
     expect(bracket.visibleSteps.map((s) => s.value)).toEqual(['when', 'result'])
     expect(bracket.nextStepAfterWhen).toBe('result')
     const correction = mountStepper(makeContext(), { resultOnly: true })
@@ -168,7 +191,7 @@ describe('MatchFormStepperDesktop — steps', () => {
     expect(staticVm.isLastStepBeforeResult).toBe(true)
 
     const bracketCtx = makeContext()
-    const bracketVm = mountStepper(bracketCtx, { bracketLocked: true })
+    const bracketVm = mountStepper(bracketCtx, { lineupLocked: true })
     expect(bracketVm.isLastStepBeforeResult).toBe(true)
   })
 
@@ -228,7 +251,7 @@ describe('MatchFormStepperDesktop — navigation', () => {
   it.each([
     ['flex 1v1', {}, {}, 'participants'],
     ['composition', { allPlayerIds: ['a', 'b', 'c'] }, {}, 'composition'],
-    ['bracket', {}, { bracketLocked: true }, 'when'],
+    ['bracket', {}, { lineupLocked: true }, 'when'],
   ] as const)(
     'goes back from the result to the right step (%s)',
     (_label, state, props, expected) => {

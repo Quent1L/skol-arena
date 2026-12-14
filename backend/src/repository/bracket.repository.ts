@@ -1,6 +1,14 @@
-import { eq, and } from "drizzle-orm";
+import { eq, and, asc, ne } from "drizzle-orm";
 import { db } from "../config/database";
-import { bracketConfigs, bracketRounds, bracketSeeds, bracketMatchMetadata, matches } from "../db/schema";
+import {
+  bracketConfigs,
+  bracketRounds,
+  bracketSeeds,
+  bracketMatchMetadata,
+  matches,
+  matchSides,
+  tournamentEntryPlayers,
+} from "../db/schema";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type * as schema from "../db/schema";
 
@@ -249,6 +257,34 @@ export class BracketRepository {
       seeds,
       matches: matchesWithMetadata,
     };
+  }
+
+  /** The player's own matches in a bracket, alone or in a team, first round first. */
+  async getPlayerPath(tournamentId: string, playerId: string) {
+    return await db
+      .select({
+        status: matches.status,
+        rank: matchSides.rank,
+        winnerToMatchId: bracketMatchMetadata.winnerToMatchId,
+        bracketType: bracketRounds.bracketType,
+        roundName: bracketRounds.roundName,
+        roundNameKey: bracketRounds.roundNameKey,
+        translationParams: bracketRounds.translationParams,
+      })
+      .from(bracketConfigs)
+      .innerJoin(bracketRounds, eq(bracketRounds.bracketConfigId, bracketConfigs.id))
+      .innerJoin(bracketMatchMetadata, eq(bracketMatchMetadata.bracketRoundId, bracketRounds.id))
+      .innerJoin(matches, eq(matches.id, bracketMatchMetadata.matchId))
+      .innerJoin(matchSides, eq(matchSides.matchId, matches.id))
+      .innerJoin(tournamentEntryPlayers, eq(tournamentEntryPlayers.entryId, matchSides.entryId))
+      .where(
+        and(
+          eq(bracketConfigs.tournamentId, tournamentId),
+          eq(tournamentEntryPlayers.playerId, playerId),
+          ne(matches.status, "cancelled"),
+        ),
+      )
+      .orderBy(asc(bracketRounds.roundNumber));
   }
 
   /**

@@ -63,8 +63,7 @@ test('logging out ends the identity provider session too', async ({ page }) => {
   await page.goto('/login')
   await signInThroughProvider(page, SSO_USERS.linked.username)
 
-  // With RP-initiated logout the IdP sends the browser back to /login: a real document
-  // request, unlike the in-app router.replace('/login') that runs meanwhile.
+  // With RP-initiated logout the IdP sends the browser back to /login.
   const backFromIdp = provider.providerLogout
     ? page.waitForRequest((r) => r.isNavigationRequest() && r.url() === `${APP}/login`)
     : null

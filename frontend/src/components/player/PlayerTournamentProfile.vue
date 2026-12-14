@@ -24,7 +24,7 @@
         :fixed-team="fixedTeam"
       />
     </template>
-    <div v-else class="text-center py-12 text-gray-500 dark:text-gray-400">
+    <div v-else class="text-center py-12 text-muted">
       <i class="fa fa-gamepad text-4xl mb-4 block"></i>
       <p>{{ t('playerTournamentProfile.noMatches') }}</p>
       <PlayerBadges :player-id="playerId" :tournament-id="tournamentId" class="mt-6 text-left" />

@@ -1,4 +1,4 @@
-import { defineConfig } from 'astro/config'
+import { defineConfig, fontProviders } from 'astro/config'
 import tailwindcss from '@tailwindcss/vite'
 import pagefind from 'astro-pagefind'
 import sitemap from '@astrojs/sitemap'
@@ -17,6 +17,33 @@ export default defineConfig({
   markdown: {
     processor: satteri({ hastPlugins: [changelogHeadingIds] }),
   },
+  // Downloaded at build time and served from our own origin: no request to Google.
+  fonts: [
+    {
+      provider: fontProviders.google(),
+      name: 'Instrument Sans',
+      cssVariable: '--font-instrument-sans',
+      weights: [400, 500, 600],
+      styles: ['normal'],
+      subsets: ['latin', 'latin-ext'],
+    },
+    {
+      provider: fontProviders.google(),
+      name: 'Mulish',
+      cssVariable: '--font-mulish',
+      weights: [600, 700],
+      styles: ['normal'],
+      subsets: ['latin', 'latin-ext'],
+    },
+    {
+      provider: fontProviders.google(),
+      name: 'Source Code Pro',
+      cssVariable: '--font-source-code-pro',
+      weights: [400, 500],
+      styles: ['normal'],
+      subsets: ['latin', 'latin-ext'],
+    },
+  ],
   integrations: [
     pagefind(),
     sitemap({

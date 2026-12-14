@@ -5,16 +5,17 @@
       :key="option.value"
       role="tab"
       :aria-selected="modelValue === option.value"
-      class="block w-full text-left px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors"
+      class="flex w-full items-center justify-between gap-2 text-left px-4 py-2.5 rounded-full text-sm font-semibold transition-colors"
       :class="
         modelValue === option.value
-          ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
-          : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700/50'
+          ? 'bg-mode-ranked-container text-on-mode-ranked-container'
+          : 'text-muted hover:bg-surface-container'
       "
       :data-test="`subtab-${option.value}`"
       @click="emit('update:modelValue', option.value)"
     >
       {{ option.label }}
+      <UBadge v-if="option.badge" color="error" size="sm" :label="String(option.badge)" />
     </button>
   </nav>
 </template>

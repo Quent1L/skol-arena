@@ -3,6 +3,7 @@ import { autoFinalizeMatchesJob } from "./auto-finalize-matches.job";
 import { pruneNotificationsJob } from "./prune-notifications.job";
 import { rolloverRankedSeasonsJob } from "./rollover-ranked-seasons.job";
 import { getPool } from "../config/database";
+import { challengeSweepJob } from "./challenge-sweep.job";
 import { enqueueBadgeReconciliation } from "../services/mmr-job-queue.service";
 import { logger } from "../utils/logger";
 
@@ -10,6 +11,7 @@ const LOCK_KEYS = {
   AUTO_FINALIZE: 1,
   PRUNE_NOTIFICATIONS: 2,
   ROLLOVER_SEASONS: 3,
+  CHALLENGE_SWEEP: 4,
 } as const;
 
 export function startJobScheduler(): { stop(): void } {
@@ -41,6 +43,16 @@ export function startJobScheduler(): { stop(): void } {
     }
   });
 
+  // Challenges: invitations past their answer delay are closed, series past their deadline
+  // are announced as expired. Both states are already derived on read; this only notifies.
+  const challengeJob = Bun.cron("15 * * * *", async () => {
+    try {
+      await withAdvisoryLock(getPool(), LOCK_KEYS.CHALLENGE_SWEEP, () => challengeSweepJob());
+    } catch (err) {
+      logger.error({ err }, "[Scheduler] challenge sweep error");
+    }
+  });
+
   // Nightly badge reconciliation: enqueue a worker job (deduped by job key).
   // The worker only runs a full recompute if a badge rule changed (dirty flag).
   const badgeJob = Bun.cron("0 3 * * *", async () => {
@@ -67,12 +79,13 @@ export function startJobScheduler(): { stop(): void } {
   });
 
   logger.info(
-    "[Scheduler] Bun.cron started (auto-finalize hourly, ranked season rollover hourly at :30, badge reconciliation nightly at 03:00, notification prune at 03:30)",
+    "[Scheduler] Bun.cron started (auto-finalize hourly, ranked season rollover hourly at :30, challenge sweep hourly at :15, badge reconciliation nightly at 03:00, notification prune at 03:30)",
   );
   return {
     stop() {
       job.stop();
       rolloverJob.stop();
+      challengeJob.stop();
       badgeJob.stop();
       pruneJob.stop();
     },

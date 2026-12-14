@@ -9,26 +9,55 @@ import type { MmrAnimationEventReason, MmrHistoryOutcome } from "@skol-arena/sha
 import {
   indexRulesetOutcomes,
   resolveRulesetInteractionMode,
+  resolveStoredRanks,
+  sideOutcome,
   RULESET_OUTCOME_DEFAULTS,
+  MIN_MMR,
   type RulesetOutcomeType,
   type TeamInteractionMode,
 } from "@skol-arena/shared/types/index";
 import { tournamentRulesetService } from "./tournament-ruleset.service";
+import { ChallengeLedger } from "./challenge-ledger";
+import type { PlayerSettlement } from "./challenge-settlement";
+import { syncChallengeResults } from "./challenge-replay-sync";
+import { challengeRepository } from "../repository/challenge.repository";
 import { BadRequestError, ErrorCode, NotFoundError } from "../types/errors";
 import {
-  calculateMatchMmr,
+  calculateMultiSideMmr,
   toEnginePlayers,
   type EnginePlayer,
   type EnginePlayerStanding,
-  type MatchResult,
+  type RankedEngineSide,
 } from "./mmr-engine";
 
+/** One side of a match as the replay reads it: who played, how it scored and placed. */
+interface SnapshotSide {
+  position: number;
+  rank: number;
+  score: number;
+  playerIds: string[];
+}
+
+/** A match seen from one player: every side, theirs included, and which one is theirs. */
 interface MatchSideData {
-  opponentPlayerIds: string[];
-  sameTeamPlayerIds: string[];
-  scoreForPlayer: number;
-  scoreForOpponent: number;
-  playerWon: boolean | null;
+  sides: SnapshotSide[];
+  /** Null when the player is on no side — a match recorded without its line-up. */
+  ownPosition: number | null;
+}
+
+const EMPTY_SIDE_DATA: MatchSideData = { sides: [], ownPosition: null };
+
+/** win → true, loss → false, draw → null: the player's record from their side's rank. */
+function playerWonFrom(sides: SnapshotSide[], ownPosition: number | null): boolean | null {
+  if (ownPosition === null) return null;
+  const outcome = sideOutcome(new Map(sides.map((s) => [s.position, s.rank])), ownPosition);
+  if (outcome.isWin) return true;
+  return outcome.isLoss ? false : null;
+}
+
+/** Every player of the match but the given one. */
+function otherPlayerIds(data: MatchSideData, playerId: string): string[] {
+  return data.sides.flatMap((s) => s.playerIds).filter((id) => id !== playerId);
 }
 
 interface CheckpointState {
@@ -59,20 +88,27 @@ interface SeasonRuleset {
 }
 
 type ResolvableSide = {
+  position: number;
+  rank: number | null;
   score: number | null;
   entry?: { players: { playerId: string }[] } | null;
 };
+
+/** The sides of a stored match, ranked (stored rank, else the A/B letter). */
+function snapshotSides(sides: ResolvableSide[], winnerSide: string | null): SnapshotSide[] {
+  const ranks = resolveStoredRanks(sides, winnerSide);
+  return sides.map((side) => ({
+    position: side.position,
+    rank: ranks.get(side.position) ?? 1,
+    score: side.score ?? 0,
+    playerIds: side.entry?.players.map((p) => p.playerId) ?? [],
+  }));
+}
 
 function outcomeFromWin(playerWon: boolean | null): MmrHistoryOutcome {
   if (playerWon === true) return "win";
   if (playerWon === false) return "loss";
   return "draw";
-}
-
-function resultFromWin(playerWon: boolean | null): MatchResult {
-  if (playerWon === true) return 1;
-  if (playerWon === false) return 0;
-  return 0.5;
 }
 
 /**
@@ -108,6 +144,18 @@ function outcomeOf(
 function averageMmr(players: EnginePlayer[], fallback: number): number {
   if (players.length === 0) return fallback;
   return Math.round(players.reduce((sum, p) => sum + p.mmr, 0) / players.length);
+}
+
+type ReplayMatch = Awaited<ReturnType<typeof playerMmrRepository.getFinalizedMatchesPageForSeason>>[number];
+
+/** What one global replay carries from match to match. */
+interface ReplayContext {
+  seasonId: string;
+  config: { baseMmr: number; kFactor: number; placementMatches: number };
+  stateMap: Map<string, CheckpointState>;
+  entryMmrMap: Map<string, number>;
+  ruleset: SeasonRuleset;
+  ledger: ChallengeLedger;
 }
 
 /** A participant's standing at a past instant, as served to the match wizard. */
@@ -200,9 +248,7 @@ export class MmrCalculationService {
     if (playerMatches.length > 0) {
       const matchIds = playerMatches.map((m) => m.id);
       const sidesMap = await this.preloadMatchSides(matchIds, playerId);
-      const allOtherPlayerIds = [
-        ...new Set([...sidesMap.values()].flatMap((s) => [...s.opponentPlayerIds, ...(s.sameTeamPlayerIds ?? [])])),
-      ];
+      const allOtherPlayerIds = [...new Set([...sidesMap.values()].flatMap((s) => otherPlayerIds(s, playerId)))];
       const historiesMap = await playerMmrRepository.preloadOpponentHistories(seasonId, matchIds, allOtherPlayerIds);
       const currentMmrMap = await playerMmrRepository.getPlayerCurrentMmrs(seasonId, allOtherPlayerIds);
       const ruleset = await loadSeasonRuleset(seasonId);
@@ -248,43 +294,26 @@ export class MmrCalculationService {
   ): Promise<CheckpointState> {
     const { sidesMap, historiesMap, currentMmrMap, entryMmrMap, ruleset } = lookups;
     const isPlacement = state.wins + state.losses + state.draws < config.placementMatches;
-    const raw = sidesMap.get(match.id) ?? {
-      opponentPlayerIds: [],
-      sameTeamPlayerIds: [],
-      scoreForPlayer: 0,
-      scoreForOpponent: 0,
-      playerWon: null,
-    };
-    const { opponentPlayerIds, playerWon } = raw;
-    const sameTeamPlayerIds = raw.sameTeamPlayerIds ?? [];
+    const data = sidesMap.get(match.id) ?? EMPTY_SIDE_DATA;
+    const playerWon = playerWonFrom(data.sides, data.ownPosition);
 
     const getOtherPlayerMmr = (id: string) =>
       historiesMap.get(`${id}:${match.id}`) ?? currentMmrMap.get(id) ?? entryMmrMap.get(id) ?? config.baseMmr;
 
-    // Only this player's placement status is known here — the teammates' deltas
-    // are discarded anyway, and placement is applied per player after the split,
-    // so leaving them at false cannot alter the value we persist.
-    const mySidePlayers: EnginePlayer[] = [
-      { id: playerId, mmr: state.mmr, isPlacement },
-      ...sameTeamPlayerIds.map((id) => ({ id, mmr: getOtherPlayerMmr(id), isPlacement: false })),
-    ];
-    const oppSidePlayers: EnginePlayer[] = opponentPlayerIds.map((id) => ({
-      id,
-      mmr: getOtherPlayerMmr(id),
-      isPlacement: false,
-    }));
+    // Only this player's placement status is known here — the other players'
+    // deltas are discarded anyway, and placement is applied per player after the
+    // split, so leaving them at false cannot alter the value we persist.
+    const enginePlayer = (id: string): EnginePlayer =>
+      id === playerId ? { id, mmr: state.mmr, isPlacement } : { id, mmr: getOtherPlayerMmr(id), isPlacement: false };
+    const engineSides = this.playerEngineSides(data, playerId, enginePlayer);
+    const opponents = engineSides
+      .filter((side) => !side.players.some((p) => p.id === playerId))
+      .flatMap((side) => side.players);
 
     const outcomeType = outcomeOf(ruleset, match.outcomeTypeId);
 
-    const calcResults = calculateMatchMmr({
-      sides: [
-        { players: mySidePlayers, score: raw.scoreForPlayer, result: resultFromWin(playerWon) },
-        {
-          players: oppSidePlayers,
-          score: raw.scoreForOpponent,
-          result: resultFromWin(playerWon === null ? null : !playerWon),
-        },
-      ],
+    const calcResults = calculateMultiSideMmr({
+      sides: engineSides,
       kFactor: config.kFactor,
       scoreCountsForMmr: outcomeType.scoreCountsForMmr,
       mmrMultiplier: outcomeType.mmrMultiplier,
@@ -295,7 +324,7 @@ export class MmrCalculationService {
     const delta = playerResult?.mmrDelta ?? 0;
     const mmrBefore = state.mmr;
     const mmrAfter = playerResult?.newMmr ?? Math.max(1, state.mmr + delta);
-    const opponentAvgMmr = averageMmr(oppSidePlayers, config.baseMmr);
+    const opponentAvgMmr = averageMmr(opponents, config.baseMmr);
     const kEffective = playerResult?.kEffective ?? 0;
 
     const newState = this.advanceState(state, playerWon, mmrAfter);
@@ -317,6 +346,28 @@ export class MmrCalculationService {
     });
 
     return newState;
+  }
+
+  /**
+   * The engine sides of a match priced for one player. A match recorded without
+   * the player's side is a lone side against nobody: a draw worth nothing.
+   */
+  private playerEngineSides(
+    data: MatchSideData,
+    playerId: string,
+    enginePlayer: (id: string) => EnginePlayer,
+  ): RankedEngineSide[] {
+    if (data.ownPosition === null) {
+      return [
+        { players: [enginePlayer(playerId)], score: 0, rank: 1 },
+        { players: [], score: 0, rank: 1 },
+      ];
+    }
+    return data.sides.map((side) => ({
+      players: side.playerIds.map(enginePlayer),
+      score: side.score,
+      rank: side.rank,
+    }));
   }
 
   private advanceState(state: CheckpointState, playerWon: boolean | null, mmrAfter: number): CheckpointState {
@@ -394,6 +445,9 @@ export class MmrCalculationService {
     fromPlayedAt: Date,
     initialReason: MmrAnimationEventReason,
   ): Promise<Map<string, { mmrBefore: number; mmrAfter: number; reason: MmrAnimationEventReason }>> {
+    if (await challengeRepository.hasLiveChallengeSince(seasonId, fromPlayedAt)) {
+      return await this.replayFromAndDiff(matchId, seasonId, fromPlayedAt, initialReason);
+    }
     const result = new Map<string, { mmrBefore: number; mmrAfter: number; reason: MmrAnimationEventReason }>();
     const directPlayerIds = await this.getMatchPlayerIds(matchId);
     const processedIds = new Set<string>(directPlayerIds);
@@ -415,6 +469,34 @@ export class MmrCalculationService {
       changedIds = await this.recalcWaveAndCollectChanges(seasonId, nextWave, fromPlayedAt, "cascade", result);
     }
 
+    return result;
+  }
+
+  /**
+   * A challenge is settled from the whole series, not from one match: the
+   * per-player cascade cannot rebuild that without depending on the order it walks players.
+   * While a challenge may be touched, the season is replayed globally from the match's date
+   * instead, and the change map is read off the before/after MMR.
+   */
+  private async replayFromAndDiff(
+    matchId: string,
+    seasonId: string,
+    from: Date,
+    reason: MmrAnimationEventReason,
+  ): Promise<Map<string, { mmrBefore: number; mmrAfter: number; reason: MmrAnimationEventReason }>> {
+    const mmrOf = async () =>
+      new Map((await playerMmrRepository.getAllPlayersBySeasonId(seasonId)).map((p) => [p.playerId, p.currentMmr]));
+    const before = await mmrOf();
+    await this.replaySeasonFrom(seasonId, from);
+    const after = await mmrOf();
+
+    const direct = new Set(await this.getMatchPlayerIds(matchId));
+    const result = new Map<string, { mmrBefore: number; mmrAfter: number; reason: MmrAnimationEventReason }>();
+    for (const playerId of new Set([...before.keys(), ...after.keys()])) {
+      const change = { mmrBefore: before.get(playerId) ?? 0, mmrAfter: after.get(playerId) ?? 0 };
+      if (direct.has(playerId)) result.set(playerId, { ...change, reason });
+      else if (change.mmrBefore !== change.mmrAfter) result.set(playerId, { ...change, reason: "cascade" });
+    }
     return result;
   }
 
@@ -486,54 +568,106 @@ export class MmrCalculationService {
   }
 
   /**
-   * Deterministic full-season MMR recalculation. Unlike the old per-player loop
-   * (which read opponent MMR from tables the same loop was concurrently
-   * rewriting, making the result depend on arbitrary player iteration order),
-   * this replays every finalized match exactly once in a single global
-   * chronological pass (playedAt asc, id asc tiebreak), keeping only one
-   * in-memory CheckpointState per player. Matches are streamed page by page
-   * (keyset pagination) so memory stays bounded by page size + player count,
-   * not total match count.
+   * Deterministic full-season MMR recalculation: every finalized match replayed exactly
+   * once in a single global chronological pass (playedAt asc, id asc tiebreak). See
+   * `replaySeasonFrom`.
    */
   async recalculateSeasonMmrDeterministic(seasonId: string, pageSize = 500): Promise<void> {
+    await this.replaySeasonFrom(seasonId, null, pageSize);
+  }
+
+  /**
+   * Global chronological replay of the season from `from` onwards (the whole season when
+   * null). History before `from` is kept: each player restarts from their checkpoint at that
+   * date, and challenge series already under way are rebuilt from the history they had.
+   * Unlike a per-player loop, every participant of a match is priced against the same
+   * in-memory snapshot, so the result does not depend on any walk order. Matches are streamed
+   * page by page, so memory stays bounded by page size + player count.
+   */
+  async replaySeasonFrom(seasonId: string, from: Date | null, pageSize = 500): Promise<void> {
     const config = await rankedSeasonRepository.getConfigByTournamentId(seasonId);
     if (!config) return;
 
-    const existingPlayers = await playerMmrRepository.getAllPlayersBySeasonId(seasonId);
-    const existingPlayerIds = new Set(existingPlayers.map((p) => p.playerId));
-    // One read for the whole replay: every player's starting MMR, carried over
-    // from the previous season when the season inherits ranks.
+    const existingPlayerIds = (await playerMmrRepository.getAllPlayersBySeasonId(seasonId)).map((p) => p.playerId);
+    // One read each for the whole replay: entry MMRs (carried-over seeds) and the ruleset.
     const entryMmrMap = await mmrSeedRepository.getMapBySeason(seasonId);
-    // One read for the whole replay: the ruleset the season is played under.
     const ruleset = await loadSeasonRuleset(seasonId);
+    const ledger = await this.ledgerAt(seasonId, from);
 
-    await playerMmrRepository.deleteAllMmrHistoryForSeason(seasonId);
+    const stateMap = from ? await this.checkpointsAt(seasonId, existingPlayerIds, from) : new Map();
+    const ctx: ReplayContext = { seasonId, config, stateMap, entryMmrMap, ruleset, ledger };
 
-    const stateMap = new Map<string, CheckpointState>();
+    if (from) await playerMmrRepository.deleteMmrHistoryForSeasonFrom(seasonId, from);
+    else await playerMmrRepository.deleteAllMmrHistoryForSeason(seasonId);
+    await this.replayPages(ctx, from, pageSize);
+
+    await syncChallengeResults(seasonId, ctx.ledger.results());
+    await this.persistReplayedStates(seasonId, existingPlayerIds, stateMap);
+  }
+
+  private async replayPages(ctx: ReplayContext, from: Date | null, pageSize: number): Promise<void> {
     let cursor: { playedAt: Date; id: string } | undefined;
-
     for (;;) {
-      const page = await playerMmrRepository.getFinalizedMatchesPageForSeason(seasonId, cursor, pageSize);
-      if (page.length === 0) break;
+      const page = await playerMmrRepository.getFinalizedMatchesPageForSeason(ctx.seasonId, cursor, pageSize, from);
+      if (page.length === 0) return;
 
       const historyBatch: CreateMmrHistoryData[] = [];
-      for (const match of page) {
-        this.processMatchGlobal(match, seasonId, config, stateMap, historyBatch, entryMmrMap, ruleset);
-      }
+      for (const match of page) this.processMatchGlobal(match, ctx, historyBatch);
       await playerMmrRepository.createMmrHistoryBatch(historyBatch);
 
       const last = page.at(-1)!;
       cursor = { playedAt: last.playedAt, id: last.id };
-
-      if (page.length < pageSize) break;
+      if (page.length < pageSize) return;
     }
+  }
 
+  /** Every player's state just before `from`, rebuilt from the history the replay keeps. */
+  private async checkpointsAt(seasonId: string, playerIds: string[], from: Date) {
+    const stateMap = new Map<string, CheckpointState>();
+    for (const playerId of playerIds) {
+      const checkpoint = await playerMmrRepository.getCheckpointState(seasonId, playerId, from);
+      if (checkpoint) stateMap.set(playerId, checkpoint);
+    }
+    return stateMap;
+  }
+
+  /**
+   * The challenge ledger as it stood just before `from`: every accepted challenge on its frozen
+   * terms, the series already under way rebuilt from the matches the replay keeps.
+   */
+  private async ledgerAt(seasonId: string, from: Date | null): Promise<ChallengeLedger> {
+    const challenges = await challengeRepository.listAcceptedForReplay(seasonId);
+    const ledger = new ChallengeLedger(challenges);
+    if (!from) return ledger;
+    const earlier = challenges.filter((c) => c.acceptedAt < from).map((c) => c.id);
+    for (const played of await this.seriesMatchesBefore(earlier, from)) {
+      ledger.onMatch(played.match, played.deltas);
+    }
+    return ledger;
+  }
+
+  /** The finalized series matches played before `from`, with each player's match delta. */
+  private async seriesMatchesBefore(challengeIds: string[], from: Date) {
+    const rows = await challengeRepository.getSeriesHistoryBefore(challengeIds, from);
+    return rows.map((row) => ({
+      match: {
+        id: row.id,
+        challengeId: row.challengeId,
+        playedAt: row.playedAt,
+        sides: snapshotSides(row.sides, row.winnerSide),
+      },
+      deltas: row.deltas,
+    }));
+  }
+
+  private async persistReplayedStates(
+    seasonId: string,
+    existingPlayerIds: string[],
+    stateMap: Map<string, CheckpointState>,
+  ): Promise<void> {
     for (const playerId of existingPlayerIds) {
-      if (!stateMap.has(playerId)) {
-        await playerMmrRepository.deleteBySeasonAndPlayer(seasonId, playerId);
-      }
+      if (!stateMap.has(playerId)) await playerMmrRepository.deleteBySeasonAndPlayer(seasonId, playerId);
     }
-
     for (const [playerId, state] of stateMap) {
       await playerMmrRepository.upsert({
         seasonId,
@@ -552,82 +686,93 @@ export class MmrCalculationService {
   }
 
   /**
-   * Same per-player math as processOneMatch (calculateMatchMmrBySides/distributeToPlayer
-   * are unchanged), but sources every participant's currentMmr from a single
-   * shared in-memory map instead of live DB reads — this is what removes the
-   * order-dependency. All reads for a match use the pre-match snapshot; the
-   * map is only written once every participant's delta for this match has
-   * been computed.
+   * One match of the global replay. Every participant is priced against the same pre-match
+   * snapshot; the shared state map is only written once every delta of the match is known.
    */
-  private processMatchGlobal(
-    match: Awaited<ReturnType<typeof playerMmrRepository.getFinalizedMatchesPageForSeason>>[number],
-    seasonId: string,
-    config: { baseMmr: number; kFactor: number; placementMatches: number },
-    stateMap: Map<string, CheckpointState>,
-    historyBatch: CreateMmrHistoryData[],
-    entryMmrMap: Map<string, number>,
-    ruleset: SeasonRuleset,
-  ): void {
-    const sides = match.sides;
-    if (!sides || sides.length < 2) return;
-    const [sideA, sideB] = sides;
-    const sideAIds = sideA.entry?.players.map((p) => p.playerId) ?? [];
-    const sideBIds = sideB.entry?.players.map((p) => p.playerId) ?? [];
-    const participantIds = [...new Set([...sideAIds, ...sideBIds])];
+  private processMatchGlobal(match: ReplayMatch, ctx: ReplayContext, historyBatch: CreateMmrHistoryData[]): void {
+    if (!match.sides || match.sides.length < 2) return;
+    const sides = snapshotSides(match.sides, match.winnerSide);
+    const participantIds = [...new Set(sides.flatMap((s) => s.playerIds))];
     if (participantIds.length === 0) return;
 
-    const preState = this.buildPreState(participantIds, stateMap, entryMmrMap, config.baseMmr);
-    const outcomeType = outcomeOf(ruleset, match.outcomeTypeId);
+    const preState = this.buildPreState(participantIds, ctx.stateMap, ctx.entryMmrMap, ctx.config.baseMmr);
+    const { engineSides, results } = this.priceMatch(sides, preState, ctx, match.outcomeTypeId);
+    const settlement = ctx.ledger.onMatch(
+      { id: match.id, challengeId: match.challengeId, playedAt: match.playedAt, sides },
+      new Map(results.map((r) => [r.playerId, r.mmrDelta])),
+    );
 
+    for (const result of results) {
+      const extra = settlement?.get(result.playerId) ?? { challengeDelta: 0, shieldDelta: 0 };
+      const row = this.historyRow(match.id, sides, engineSides, preState, ctx, result, extra);
+      historyBatch.push(row.history);
+      ctx.stateMap.set(result.playerId, row.state);
+    }
+  }
+
+  /** One engine call for the whole match, from the pre-match snapshot. */
+  private priceMatch(
+    sides: SnapshotSide[],
+    preState: Map<string, CheckpointState>,
+    ctx: ReplayContext,
+    outcomeTypeId: string | null,
+  ) {
+    const outcomeType = outcomeOf(ctx.ruleset, outcomeTypeId);
     const standingOf = (playerId: string): EnginePlayerStanding => {
       const s = preState.get(playerId)!;
       return { mmr: s.mmr, matchesPlayed: s.wins + s.losses + s.draws };
     };
-
-    const playersA = toEnginePlayers(sideAIds, config.placementMatches, standingOf);
-    const playersB = toEnginePlayers(sideBIds, config.placementMatches, standingOf);
-    const resultA = resultFromWin(match.winnerSide === null ? null : match.winnerSide === "A");
-
-    // One engine call for the whole match: every participant is priced against
-    // the same pre-match snapshot, which is what keeps the replay deterministic.
-    const results = calculateMatchMmr({
-      sides: [
-        { players: playersA, score: sideA.score ?? 0, result: resultA },
-        { players: playersB, score: sideB.score ?? 0, result: (1 - resultA) as MatchResult },
-      ],
-      kFactor: config.kFactor,
+    const engineSides = sides.map((side) => ({
+      players: toEnginePlayers(side.playerIds, ctx.config.placementMatches, standingOf),
+      score: side.score,
+      rank: side.rank,
+    }));
+    const results = calculateMultiSideMmr({
+      sides: engineSides,
+      kFactor: ctx.config.kFactor,
       scoreCountsForMmr: outcomeType.scoreCountsForMmr,
       mmrMultiplier: outcomeType.mmrMultiplier,
-      teamInteractionMode: ruleset.interactionMode,
+      teamInteractionMode: ctx.ruleset.interactionMode,
     });
+    return { engineSides, results };
+  }
 
-    const avgA = averageMmr(playersA, config.baseMmr);
-    const avgB = averageMmr(playersB, config.baseMmr);
-
-    for (const result of results) {
-      const inSideA = sideAIds.includes(result.playerId);
-      const playerWon = match.winnerSide === null ? null : (match.winnerSide === "A") === inSideA;
-      const playerState = preState.get(result.playerId)!;
-      const newState = this.advanceState(playerState, playerWon, result.newMmr);
-
-      historyBatch.push({
-        seasonId,
-        playerId: result.playerId,
-        matchId: match.id,
-        mmrBefore: playerState.mmr,
-        mmrAfter: result.newMmr,
-        mmrDelta: result.mmrDelta,
-        kEffective: result.kEffective,
-        opponentAvgMmr: inSideA ? avgB : avgA,
-        isPlacement: playerState.wins + playerState.losses + playerState.draws < config.placementMatches,
-        outcome: outcomeFromWin(playerWon),
-        winStreakAfter: newState.winStreak,
-        lossStreakAfter: newState.lossStreak,
-        matchesPlayedAfter: newState.wins + newState.losses + newState.draws,
-      });
-
-      stateMap.set(result.playerId, newState);
-    }
+  /** A player's history row for a match, challenge settlement included, and their new state. */
+  private historyRow(
+    matchId: string,
+    sides: SnapshotSide[],
+    engineSides: { players: EnginePlayer[] }[],
+    preState: Map<string, CheckpointState>,
+    ctx: ReplayContext,
+    result: ReturnType<typeof calculateMultiSideMmr>[number],
+    extra: PlayerSettlement,
+  ): { history: CreateMmrHistoryData; state: CheckpointState } {
+    const position = sides.find((s) => s.playerIds.includes(result.playerId))?.position ?? null;
+    const playerWon = playerWonFrom(sides, position);
+    const before = preState.get(result.playerId)!;
+    // shortcut: the MMR floor clamps a loser without refunding the winners, so the challenge
+    // stops being zero-sum for a player at MIN_MMR; refund like calculateMatchMmr if it ever matters.
+    const newMmr = Math.max(MIN_MMR, result.newMmr + extra.challengeDelta + extra.shieldDelta);
+    const state = this.advanceState(before, playerWon, newMmr);
+    const opponents = engineSides.filter((_, i) => sides[i].position !== position).flatMap((s) => s.players);
+    const history: CreateMmrHistoryData = {
+      seasonId: ctx.seasonId,
+      playerId: result.playerId,
+      matchId,
+      mmrBefore: before.mmr,
+      mmrAfter: newMmr,
+      mmrDelta: result.mmrDelta + (newMmr - result.newMmr),
+      challengeDelta: extra.challengeDelta,
+      shieldDelta: extra.shieldDelta,
+      kEffective: result.kEffective,
+      opponentAvgMmr: averageMmr(opponents, ctx.config.baseMmr),
+      isPlacement: before.wins + before.losses + before.draws < ctx.config.placementMatches,
+      outcome: outcomeFromWin(playerWon),
+      winStreakAfter: state.winStreak,
+      lossStreakAfter: state.lossStreak,
+      matchesPlayedAfter: state.wins + state.losses + state.draws,
+    };
+    return { history, state };
   }
 
   private buildPreState(
@@ -676,7 +821,8 @@ export class MmrCalculationService {
       // Only the id is needed: what the outcome was worth comes from the season
       // snapshot, not from a join onto the live outcome_types row.
       columns: { id: true, playedAt: true, winnerSide: true, outcomeTypeId: true },
-      orderBy: (m, { asc }) => [asc(m.playedAt)],
+      // Same order as the full replay, ties included, so both paths agree on simultaneous matches.
+      orderBy: (m, { asc }) => [asc(m.playedAt), asc(m.id)],
     });
   }
 
@@ -712,84 +858,21 @@ export class MmrCalculationService {
     for (const matchId of matchIds) {
       const sides = sidesByMatch.get(matchId);
       if (!sides || sides.length < 2) {
-        result.set(matchId, {
-          opponentPlayerIds: [],
-          sameTeamPlayerIds: [],
-          scoreForPlayer: 0,
-          scoreForOpponent: 0,
-          playerWon: null,
-        });
+        result.set(matchId, EMPTY_SIDE_DATA);
         continue;
       }
 
       const winnerSide = winnerSideMap.get(matchId) ?? null;
-      result.set(matchId, this.resolveSideData(sides[0], sides[1], playerId, winnerSide));
+      result.set(matchId, this.resolveSideData(sides, playerId, winnerSide));
     }
 
     return result;
   }
 
-  private resolveSideData(
-    sideA: ResolvableSide,
-    sideB: ResolvableSide,
-    playerId: string,
-    winnerSide: string | null,
-  ): MatchSideData {
-    const playerIdsA = sideA.entry?.players.map((p) => p.playerId) ?? [];
-    const playerIdsB = sideB.entry?.players.map((p) => p.playerId) ?? [];
-    const playerInSideA = playerIdsA.includes(playerId);
-    const mySide = playerInSideA ? sideA : sideB;
-    const oppSide = playerInSideA ? sideB : sideA;
-
-    let playerWon: boolean | null = null;
-    if (winnerSide === "A") playerWon = playerInSideA;
-    else if (winnerSide === "B") playerWon = !playerInSideA;
-
-    const myIds = playerInSideA ? playerIdsA : playerIdsB;
-    const oppIds = playerInSideA ? playerIdsB : playerIdsA;
-    return {
-      opponentPlayerIds: oppIds,
-      sameTeamPlayerIds: myIds.filter((id) => id !== playerId),
-      scoreForPlayer: mySide.score ?? 0,
-      scoreForOpponent: oppSide.score ?? 0,
-      playerWon,
-    };
-  }
-
-  private async extractMatchSidesForPlayer(
-    matchId: string,
-    playerId: string,
-  ): Promise<{
-    opponentPlayerIds: string[];
-    scoreForPlayer: number;
-    scoreForOpponent: number;
-    playerWon: boolean | null;
-  }> {
-    const sides = await db.query.matchSides.findMany({
-      where: eq(matchSides.matchId, matchId),
-      orderBy: (s, { asc }) => [asc(s.position)],
-      with: {
-        entry: {
-          with: {
-            players: {
-              with: {
-                player: true,
-              },
-            },
-          },
-        },
-      },
-    });
-
-    const match = await db.query.matches.findFirst({
-      where: eq(matches.id, matchId),
-    });
-
-    if (!match || sides.length < 2) {
-      return { opponentPlayerIds: [], scoreForPlayer: 0, scoreForOpponent: 0, playerWon: null };
-    }
-
-    return this.resolveSideData(sides[0], sides[1], playerId, match.winnerSide);
+  private resolveSideData(sides: ResolvableSide[], playerId: string, winnerSide: string | null): MatchSideData {
+    const snapshot = snapshotSides(sides, winnerSide);
+    const own = snapshot.find((side) => side.playerIds.includes(playerId));
+    return { sides: snapshot, ownPosition: own?.position ?? null };
   }
 
   private async getMatchPlayerIds(matchId: string): Promise<string[]> {

@@ -12,6 +12,7 @@ function entry(over: Partial<PlayerTournamentEntry> = {}): PlayerTournamentEntry
     wins: 6,
     draws: 0,
     losses: 4,
+    beaten: over.wins ?? 6,
     ...over,
   } as PlayerTournamentEntry
 }
@@ -44,6 +45,12 @@ describe('groupTournamentHistory', () => {
     ])
 
     expect(groups[0].winRate).toBe(79)
+  })
+
+  it('counts the opponents beaten, not only the first places', () => {
+    const groups = groupTournamentHistory([entry({ matchesPlayed: 4, wins: 1, beaten: 2.5 })])
+
+    expect(groups[0].winRate).toBe(63)
   })
 
   it('does not divide by zero on a competition without a played match', () => {

@@ -10,7 +10,7 @@ import type {
   RespondToMatchRequestData,
   FinalizeMatchRequestData,
   ClientValidateMatchRequest,
-  ListMatchCardsQuery,
+  ListMatchCardsParams,
   PaginatedMatchCards,
 } from '@skol-arena/shared/types/index'
 
@@ -34,11 +34,7 @@ export const matchApi = {
    * List matches with optional filters (paginated)
    * @returns Paginated match cards with Date objects (converted by interceptor)
    */
-  async list(
-    filters?: Omit<Partial<ListMatchCardsQuery>, 'bracketMode'> & {
-      bracketMode?: 'true' | 'false'
-    },
-  ): Promise<PaginatedMatchCards> {
+  async list(filters?: ListMatchCardsParams): Promise<PaginatedMatchCards> {
     const response = await http.get<PaginatedMatchCards>(BASE_URL, {
       params: filters,
     })
@@ -124,6 +120,11 @@ export const matchApi = {
    */
   async cancel(id: string): Promise<ClientMatchModel> {
     const response = await http.post<ClientMatchModel>(`${BASE_URL}/${id}/cancel`)
+    return response.data
+  },
+
+  async restore(id: string): Promise<ClientMatchModel> {
+    const response = await http.post<ClientMatchModel>(`${BASE_URL}/${id}/restore`)
     return response.data
   },
 

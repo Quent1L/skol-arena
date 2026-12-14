@@ -1,19 +1,17 @@
 <template>
   <div class="space-y-4 sm:space-y-6">
-    <div
-      class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800 p-4 sm:p-6"
-    >
+    <div class="bg-surface-container-low rounded-xl border border-outline-variant p-4 sm:p-6">
       <div class="flex items-center gap-2 mb-6">
         <div
-          class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center shrink-0"
+          class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-mode-ranked-container flex items-center justify-center shrink-0"
         >
-          <i class="fa fa-medal text-purple-600 dark:text-purple-400 text-sm sm:text-base" />
+          <i class="fa fa-medal text-primary text-sm sm:text-base" />
         </div>
         <div>
-          <div class="font-semibold text-gray-900 dark:text-white text-sm sm:text-base">
+          <div class="font-semibold text-white text-sm sm:text-base">
             {{ t('tournamentBadgesTab.title') }}
           </div>
-          <div class="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+          <div class="text-xs sm:text-sm text-muted">
             <template v-if="appUser">{{
               t('tournamentBadgesTab.earnedCount', {
                 earned: earnedCount,
@@ -31,10 +29,7 @@
         <UIcon name="i-lucide-loader-circle" class="size-10 animate-spin text-muted" />
       </div>
 
-      <div
-        v-else-if="availableBadges.length === 0"
-        class="text-center py-8 text-gray-500 dark:text-gray-400"
-      >
+      <div v-else-if="availableBadges.length === 0" class="text-center py-8 text-muted">
         <i class="fa fa-medal text-4xl mb-3 block opacity-30" />
         <p>{{ t('tournamentBadgesTab.emptyState') }}</p>
       </div>
@@ -48,12 +43,12 @@
         >
           <button
             type="button"
-            class="h-full w-full flex flex-col items-center justify-center text-center p-4 rounded-xl gap-2 transition-all hover:scale-[1.03] hover:shadow-md cursor-pointer"
+            class="h-full w-full flex flex-col items-center justify-center text-center p-4 rounded-xl gap-2 transition cursor-pointer"
             :class="
               isEarned(badge.ruleId)
-                ? 'bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-700 hover:border-purple-400 dark:hover:border-purple-500'
+                ? 'bg-mode-ranked-container border border-mode-ranked/40 hover:border-mode-ranked/40'
                 : [
-                    'bg-slate-100 dark:bg-slate-800',
+                    ' bg-surface-container-low',
                     progressOf(badge).length ? '' : 'opacity-50 hover:opacity-80',
                   ]
             "
@@ -61,24 +56,18 @@
             <i
               :class="[
                 badge.icon || 'fa fa-medal',
-                isEarned(badge.ruleId) ? 'text-purple-600' : 'text-gray-400 dark:text-gray-500',
+                isEarned(badge.ruleId) ? 'text-primary' : 'text-muted text-muted',
               ]"
               class="text-3xl"
             />
             <div class="font-semibold text-sm leading-tight">{{ badge.label }}</div>
-            <span
-              v-if="badge.recurrence === 'once'"
-              class="text-[10px] uppercase tracking-wide font-bold text-amber-600 dark:text-amber-400"
-            >
+            <span v-if="badge.recurrence === 'once'" class="text-xs font-bold text-gold">
               {{ t('tournamentBadgesTab.lifetimeBadge') }}
             </span>
-            <div
-              v-if="isEarned(badge.ruleId)"
-              class="text-xs text-purple-600 dark:text-purple-400 font-medium"
-            >
+            <div v-if="isEarned(badge.ruleId)" class="text-xs text-primary font-medium">
               <i class="fa fa-check mr-1" />{{ formatDate(getEarnedDate(badge.ruleId)) }}
             </div>
-            <div v-else-if="previousSeasons(badge.ruleId).length" class="text-xs text-slate-500">
+            <div v-else-if="previousSeasons(badge.ruleId).length" class="text-xs text-muted">
               <i class="fa fa-clock-rotate-left mr-1" />{{
                 t('tournamentBadgesTab.alreadyEarnedIn', {
                   seasons: previousSeasons(badge.ruleId).join(', '),
@@ -88,7 +77,7 @@
             <BadgeProgressBars v-if="progressOf(badge).length" :counters="progressOf(badge)" />
             <div v-if="badge.holders?.length" class="mt-auto flex items-center gap-1.5">
               <PlayerAvatarStack :players="badge.holders" size="xs" />
-              <span class="text-xs text-slate-500">{{
+              <span class="text-xs text-muted">{{
                 t('badgeDetail.holders', badge.holders.length)
               }}</span>
             </div>

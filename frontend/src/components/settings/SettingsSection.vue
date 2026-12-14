@@ -1,13 +1,15 @@
 <template>
-  <UCard variant="soft">
-    <h2 class="flex items-center gap-2 text-xl font-medium mb-3">
-      <i :class="icon"></i>
-      <span>{{ title }}</span>
-    </h2>
+  <SurfacePanel>
+    <template #header>
+      <SectionHeader :icon="icon" :title="title" />
+    </template>
     <slot />
-  </UCard>
+  </SurfacePanel>
 </template>
 
 <script setup lang="ts">
+import SectionHeader from '@/components/ui/SectionHeader.vue'
+import SurfacePanel from '@/components/ui/SurfacePanel.vue'
+
 defineProps<{ title: string; icon: string }>()
 </script>

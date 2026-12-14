@@ -25,19 +25,26 @@
         :title="t('matchMessageThread.empty')"
       />
 
-      <ul v-else class="space-y-2">
-        <li v-for="entry in renderedMessages" :key="entry.message.id">
+      <!-- Only messages arriving after the first render rise in: a loaded thread just shows. -->
+      <AnimatePresence v-else :initial="false" as="ul" class="space-y-2">
+        <motion.li
+          v-for="entry in renderedMessages"
+          :key="entry.message.id"
+          :initial="{ opacity: 0, y: 8 }"
+          :animate="{ opacity: 1, y: 0 }"
+          :transition="SETTLE"
+        >
           <!-- System messages are timeline events, not speech: a hairline, not a bubble -->
           <div v-if="entry.message.kind === 'system'" class="flex items-center gap-2 py-1">
-            <span class="h-px flex-1 bg-slate-700/60" aria-hidden="true" />
-            <span class="font-label text-center text-[11px] uppercase tracking-wide text-muted">
+            <span class="h-px flex-1 bg-surface-container-high" aria-hidden="true" />
+            <span class="font-label text-center text-xs text-muted">
               {{ renderBody(entry.message) }}
               <!-- An event is only readable against a timeline: say when it happened -->
               <span class="whitespace-nowrap text-white/40">
                 · {{ formatDate(entry.message.createdAt) }}
               </span>
             </span>
-            <span class="h-px flex-1 bg-slate-700/60" aria-hidden="true" />
+            <span class="h-px flex-1 bg-surface-container-high" aria-hidden="true" />
           </div>
 
           <div v-else class="flex items-end gap-2" :class="entry.isOwn ? 'flex-row-reverse' : ''">
@@ -69,15 +76,15 @@
                 :class="
                   entry.isOwn
                     ? 'rounded-br-sm bg-primary/15 text-white/90'
-                    : 'rounded-bl-sm bg-slate-700/50 text-white/90'
+                    : 'rounded-bl-sm bg-surface-container-high text-white/90'
                 "
               >
                 {{ renderBody(entry.message) }}
               </p>
             </div>
           </div>
-        </li>
-      </ul>
+        </motion.li>
+      </AnimatePresence>
 
       <!-- Composer. Collapsed to a single pill by default: the thread is mostly read, and
            a permanently open 3-row textarea dominated a panel that is usually empty. -->
@@ -85,7 +92,7 @@
         <button
           v-if="!composerOpen"
           type="button"
-          class="composer-trigger group flex w-full items-center gap-2.5 rounded-2xl border border-slate-700/50 bg-slate-900/40 px-3 py-2.5 text-left transition-all duration-200 hover:border-primary/40 hover:bg-slate-900/70 active:scale-[0.99]"
+          class="composer-trigger group flex w-full items-center gap-2.5 rounded-2xl border border-outline-variant bg-background px-3 py-2.5 text-left transition duration-200 hover:border-primary/40 hover:bg-background active:scale-[0.99]"
           @click="openComposer"
         >
           <PlayerAvatar
@@ -106,7 +113,7 @@
 
         <div
           v-else
-          class="composer-open rounded-2xl border border-primary/40 bg-slate-900/60 p-2 ring-1 ring-primary/10"
+          class="composer-open rounded-2xl border border-primary/40 bg-background p-2 ring-1 ring-primary/10"
         >
           <UTextarea
             id="matchMessageBody"
@@ -126,9 +133,7 @@
           <div class="mt-1 flex items-center justify-between gap-2 px-1">
             <span
               class="font-label text-[11px] tabular-nums"
-              :class="
-                draft.length > MATCH_MESSAGE_MAX_LENGTH - 50 ? 'text-amber-400' : 'text-muted'
-              "
+              :class="draft.length > MATCH_MESSAGE_MAX_LENGTH - 50 ? 'text-gold' : 'text-muted'"
             >
               {{ draft.length }} / {{ MATCH_MESSAGE_MAX_LENGTH }}
             </span>
@@ -161,12 +166,14 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { AnimatePresence, motion } from 'motion-v'
 import { MATCH_MESSAGE_MAX_LENGTH, type ClientMatchMessage } from '@skol-arena/shared/types/index'
 import { useMatchMessageService } from '@/composables/match/match-message.service'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import SectionHeader from '@/components/ui/SectionHeader.vue'
 import SurfacePanel from '@/components/ui/SurfacePanel.vue'
+import { SETTLE } from '@/components/ui/motion-presets'
 
 interface Props {
   matchId: string

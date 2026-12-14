@@ -22,92 +22,65 @@
 
         <!-- Bracket Type -->
         <div class="space-y-2">
-          <span class="block font-medium text-sm text-gray-700 dark:text-gray-300">
+          <span class="block font-medium text-sm text-default">
             {{ t('generateBracketDialog.bracketTypeLabel') }}
           </span>
           <div class="grid grid-cols-2 gap-3">
-            <div
-              class="border rounded-lg p-4 cursor-pointer transition-all"
-              :class="
-                formData.bracketType === 'single_elimination'
-                  ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                  : 'border-gray-300 dark:border-gray-600 hover:border-gray-400'
-              "
-              @click="formData.bracketType = 'single_elimination'"
+            <button
+              v-for="option in bracketTypeOptions"
+              :key="option.value"
+              type="button"
+              class="flex flex-col items-start rounded-xl border p-4 text-left transition-colors duration-150"
+              :class="choiceClass(formData.bracketType === option.value)"
+              :aria-pressed="formData.bracketType === option.value"
+              @click="formData.bracketType = option.value"
             >
-              <i class="fa fa-trophy text-2xl mb-2 block text-blue-600" />
-              <div class="font-medium">{{ t('generateBracketDialog.singleEliminationTitle') }}</div>
-              <div class="text-xs text-gray-600 dark:text-gray-400 mt-1">
-                {{ t('generateBracketDialog.singleEliminationDesc') }}
-              </div>
-            </div>
-
-            <div
-              class="border rounded-lg p-4 cursor-pointer transition-all"
-              :class="
-                formData.bracketType === 'double_elimination'
-                  ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                  : 'border-gray-300 dark:border-gray-600 hover:border-gray-400'
-              "
-              @click="formData.bracketType = 'double_elimination'"
-            >
-              <i class="fa fa-shield-alt text-2xl mb-2 block text-green-600" />
-              <div class="font-medium">{{ t('generateBracketDialog.doubleEliminationTitle') }}</div>
-              <div class="text-xs text-gray-600 dark:text-gray-400 mt-1">
-                {{ t('generateBracketDialog.doubleEliminationDesc') }}
-              </div>
-            </div>
+              <i
+                :class="[
+                  option.icon,
+                  formData.bracketType === option.value ? 'text-primary' : 'text-muted',
+                ]"
+                class="mb-2 block text-xl"
+                aria-hidden="true"
+              />
+              <span class="block font-semibold text-highlighted">{{ option.title }}</span>
+              <span class="mt-1 block text-xs text-muted">{{ option.description }}</span>
+            </button>
           </div>
         </div>
 
         <!-- Seeding Type -->
         <div class="space-y-2">
-          <span class="block font-medium text-sm text-gray-700 dark:text-gray-300">
+          <span class="block font-medium text-sm text-default">
             {{ t('generateBracketDialog.seedingTypeLabel') }}
           </span>
           <div class="grid grid-cols-2 gap-3">
-            <div
-              class="border rounded-lg p-4 cursor-pointer transition-all"
-              :class="
-                formData.seedingType === 'random'
-                  ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                  : 'border-gray-300 dark:border-gray-600 hover:border-gray-400'
-              "
-              @click="
-                ((formData.seedingType = 'random'), (formData.sourceTournamentId = undefined))
-              "
+            <button
+              v-for="option in seedingTypeOptions"
+              :key="option.value"
+              type="button"
+              class="flex flex-col items-start rounded-xl border p-4 text-left transition-colors duration-150"
+              :class="choiceClass(formData.seedingType === option.value)"
+              :aria-pressed="formData.seedingType === option.value"
+              @click="selectSeeding(option.value)"
             >
-              <i class="fa fa-random text-2xl mb-2 block text-purple-600" />
-              <div class="font-medium">{{ t('generateBracketDialog.randomTitle') }}</div>
-              <div class="text-xs text-gray-600 dark:text-gray-400 mt-1">
-                {{ t('generateBracketDialog.randomDesc') }}
-              </div>
-            </div>
-
-            <div
-              class="border rounded-lg p-4 cursor-pointer transition-all"
-              :class="
-                formData.seedingType === 'championship_based'
-                  ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                  : 'border-gray-300 dark:border-gray-600 hover:border-gray-400'
-              "
-              @click="formData.seedingType = 'championship_based'"
-            >
-              <i class="fa fa-medal text-2xl mb-2 block text-yellow-600" />
-              <div class="font-medium">{{ t('generateBracketDialog.championshipTitle') }}</div>
-              <div class="text-xs text-gray-600 dark:text-gray-400 mt-1">
-                {{ t('generateBracketDialog.championshipDesc') }}
-              </div>
-            </div>
+              <i
+                :class="[
+                  option.icon,
+                  formData.seedingType === option.value ? 'text-primary' : 'text-muted',
+                ]"
+                class="mb-2 block text-xl"
+                aria-hidden="true"
+              />
+              <span class="block font-semibold text-highlighted">{{ option.title }}</span>
+              <span class="mt-1 block text-xs text-muted">{{ option.description }}</span>
+            </button>
           </div>
         </div>
 
         <!-- Source Tournament (championship seeding only) -->
         <div v-if="formData.seedingType === 'championship_based'" class="space-y-2">
-          <label
-            for="source-tournament"
-            class="block font-medium text-sm text-gray-700 dark:text-gray-300"
-          >
+          <label for="source-tournament" class="block font-medium text-sm text-default">
             {{ t('generateBracketDialog.sourceTournamentLabel') }}
           </label>
           <USelectMenu
@@ -121,7 +94,7 @@
             size="xl"
             class="w-full"
           />
-          <small class="text-gray-600 dark:text-gray-400">
+          <small class="text-muted">
             {{ t('generateBracketDialog.sourceTournamentHint') }}
           </small>
         </div>
@@ -192,6 +165,47 @@ const formData = ref<GenerateBracketInput>({
   seedingType: 'random',
   hasBronzeMatch: false,
 })
+
+const bracketTypeOptions = computed(() => [
+  {
+    value: 'single_elimination' as const,
+    icon: 'fa fa-trophy',
+    title: t('generateBracketDialog.singleEliminationTitle'),
+    description: t('generateBracketDialog.singleEliminationDesc'),
+  },
+  {
+    value: 'double_elimination' as const,
+    icon: 'fa fa-shield-halved',
+    title: t('generateBracketDialog.doubleEliminationTitle'),
+    description: t('generateBracketDialog.doubleEliminationDesc'),
+  },
+])
+
+const seedingTypeOptions = computed(() => [
+  {
+    value: 'random' as const,
+    icon: 'fa fa-shuffle',
+    title: t('generateBracketDialog.randomTitle'),
+    description: t('generateBracketDialog.randomDesc'),
+  },
+  {
+    value: 'championship_based' as const,
+    icon: 'fa fa-medal',
+    title: t('generateBracketDialog.championshipTitle'),
+    description: t('generateBracketDialog.championshipDesc'),
+  },
+])
+
+function choiceClass(selected: boolean): string {
+  return selected
+    ? 'border-primary bg-primary/10'
+    : 'border-outline-variant bg-surface-container-low hover:bg-surface-container'
+}
+
+function selectSeeding(value: GenerateBracketInput['seedingType']) {
+  formData.value.seedingType = value
+  if (value === 'random') formData.value.sourceTournamentId = undefined
+}
 
 const isFormValid = computed(() => {
   if (formData.value.seedingType === 'championship_based') {
@@ -270,7 +284,3 @@ watch(visible, (isVisible) => {
   }
 })
 </script>
-
-<style scoped>
-/* Additional custom styles if needed */
-</style>

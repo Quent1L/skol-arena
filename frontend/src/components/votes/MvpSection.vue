@@ -2,24 +2,23 @@
   <SurfacePanel data-testid="mvp-section">
     <template #header>
       <div class="flex items-center justify-between gap-3">
-        <SectionHeader
-          icon="fa fa-medal"
-          :title="t('matchVotes.mvp.title')"
-          accent-class="bg-amber-400"
-        />
+        <SectionHeader icon="fa fa-medal" :title="t('matchVotes.mvp.title')" />
         <span
           v-if="mvp.spectatorCount > 0"
           class="shrink-0 text-xs text-muted"
           data-testid="mvp-spectators"
         >
-          👀 {{ t('matchVotes.mvp.spectators', { count: mvp.spectatorCount }) }}
+          <i class="fa fa-eye" aria-hidden="true" />
+          {{ t('matchVotes.mvp.spectators', { count: mvp.spectatorCount }) }}
         </span>
       </div>
     </template>
 
     <div class="space-y-3">
       <p class="text-sm text-white/90" data-testid="mvp-result">
-        <template v-if="mvp.mvpPlayerIds.length > 0">🏅 {{ mvpNames }}</template>
+        <template v-if="mvp.mvpPlayerIds.length > 0"
+          ><i class="fa fa-medal text-gold" aria-hidden="true" /> {{ mvpNames }}</template
+        >
         <span v-else class="text-muted">{{ t('matchVotes.mvp.none') }}</span>
         <span v-if="timeLeft" class="text-muted" data-testid="mvp-time-left">
           · {{ timeLeft }}</span
@@ -32,11 +31,10 @@
         variant="soft"
         size="sm"
         :disabled="saving"
+        icon="i-fa7-solid:eye"
         data-testid="mvp-declare-spectator"
         @click="emit('declareSpectator')"
-      >
-        <template #leading>👀</template>
-      </UButton>
+      />
 
       <div v-if="canVote" class="space-y-2">
         <p class="text-xs text-muted">{{ t('matchVotes.mvp.yourVote') }}</p>

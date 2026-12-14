@@ -55,3 +55,17 @@ test('creates a complete match via the stepper', async ({ page }) => {
     timeout: 15_000,
   })
 })
+
+test.describe('on a phone', () => {
+  const phone = { width: 390, height: 664 }
+  test.use({ viewport: phone, contextOptions: { screen: phone } })
+
+  test('the form fits the screen: the page has nothing to scroll', async ({ page }) => {
+    await page.goto(`/tournaments/${CHAMPIONSHIP_ID}/create-match`)
+    await expect(page.getByText('Étape 1 sur')).toBeInViewport()
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollHeight - window.innerHeight,
+    )
+    expect(overflow).toBe(0)
+  })
+})

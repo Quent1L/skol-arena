@@ -43,6 +43,6 @@ describe('BracketMatchCard', () => {
 
     const avatars = wrapper.findAllComponents(PlayerAvatar)
     expect(avatars.map((a) => a.props('playerId'))).toEqual(['p1', null])
-    expect(avatars.map((a) => a.props('name'))).toEqual(['TMA', 'Blue'])
+    expect(avatars.map((a) => a.props('name'))).toEqual(['Theo', 'Blue'])
   })
 })

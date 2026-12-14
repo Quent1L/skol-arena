@@ -37,6 +37,16 @@ describe("localizeNotificationParams", () => {
     expect(localizeNotificationParams(legacy, "fr", "Europe/Paris").matchDate).toBe("05/06/2026 12:34");
   });
 
+  it("keeps a short match format and compacts a long one", () => {
+    const format = (matchFormat: string, lng = "fr") => localizeNotificationParams({ matchFormat }, lng).matchFormat;
+    expect(format("1v1")).toBe("1v1");
+    expect(format("2v2v2")).toBe("2v2v2");
+    expect(format("1v1v1v1v1")).toBe("5×1");
+    expect(format("2v2v2v2")).toBe("4×2");
+    expect(format("1v2v1v1")).toBe("4 camps");
+    expect(format("1v2v1v1", "en")).toBe("4 sides");
+  });
+
   it("leaves params without a matchDate untouched", () => {
     const params = { scoreA: "5", scoreB: "3" };
     expect(localizeNotificationParams(params, "fr")).toEqual(params);

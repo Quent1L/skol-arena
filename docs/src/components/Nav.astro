@@ -17,21 +17,21 @@ const path = Astro.url.pathname
 const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href))
 ---
 
-<header class="sticky top-0 z-50 border-b border-white/10 bg-slate-900/70 backdrop-blur-lg">
-  <nav class="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
+<header class="sticky top-0 z-50 border-b border-outline-variant bg-background">
+  <nav class="mx-auto flex max-w-6xl items-center justify-between px-6 py-2.5">
     <a href="/" class="flex items-center">
       <Logo width={130} />
     </a>
-    <ul class="hidden items-center gap-1 text-sm font-medium sm:flex">
+    <ul class="hidden items-center gap-1 text-sm font-medium lg:flex">
       {links.map((link) => (
         <li>
           <a
             href={link.href}
             aria-current={isActive(link.href) ? 'page' : undefined}
-            class={`rounded-full px-4 py-2 transition-colors ${
+            class={`flex h-9 items-center rounded-lg px-3 transition-colors ${
               isActive(link.href)
-                ? 'bg-white/10 text-brand-mid'
-                : 'text-slate-300 hover:bg-white/5 hover:text-brand-mid'
+                ? 'bg-surface-container text-white'
+                : 'text-slate-300 hover:bg-surface-container-low hover:text-white'
             }`}
           >
             {link.label}
@@ -46,7 +46,7 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWit
           href="https://github.com/Quent1L/skol-arena"
           target="_blank"
           rel="noreferrer"
-          class="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-slate-200 transition-colors hover:border-brand-mid/60 hover:text-brand-mid"
+          class="flex h-9 items-center gap-2 rounded-lg border border-outline-variant px-3 text-slate-200 transition-colors hover:border-primary hover:text-primary"
         >
           <Icon name="github" class="h-4 w-4" />
           GitHub
@@ -54,26 +54,20 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWit
       </li>
     </ul>
 
-    <div class="flex items-center gap-2 sm:hidden">
+    <div class="flex items-center gap-2 lg:hidden">
       <Search compact />
       <details class="group relative">
-        <summary class="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg border border-white/15 text-slate-200">
-          <svg
-            class="h-5 w-5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"></path>
-          </svg>
+        <summary class="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg border border-outline-variant text-slate-200">
+          <Icon name="menu" class="h-5 w-5" />
+          <span class="sr-only">Menu</span>
         </summary>
-        <ul class="absolute top-11 right-0 flex w-48 flex-col gap-1 rounded-xl border border-white/10 bg-slate-900 p-2 text-sm shadow-xl shadow-black/40">
+        <ul class="absolute top-11 right-0 flex w-48 flex-col gap-1 rounded-xl border border-outline-variant bg-surface-container-low p-2 text-sm">
           {links.map((link) => (
             <li>
               <a
                 href={link.href}
-                class={`block rounded-lg px-3 py-2 ${isActive(link.href) ? 'bg-white/10 text-brand-mid' : 'text-slate-300 hover:bg-white/5'}`}
+                aria-current={isActive(link.href) ? 'page' : undefined}
+                class={`block rounded-lg px-3 py-2 ${isActive(link.href) ? 'bg-surface-container text-white' : 'text-slate-300 hover:bg-surface-container'}`}
               >
                 {link.label}
               </a>
@@ -84,7 +78,7 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWit
               href="https://github.com/Quent1L/skol-arena"
               target="_blank"
               rel="noreferrer"
-              class="flex items-center gap-2 rounded-lg px-3 py-2 text-slate-300 hover:bg-white/5"
+              class="flex items-center gap-2 rounded-lg px-3 py-2 text-slate-300 hover:bg-surface-container"
             >
               <Icon name="github" class="h-4 w-4" />
               GitHub

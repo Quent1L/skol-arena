@@ -10,10 +10,15 @@ import {
   getCurrentWeekStart,
   splitByPlacement,
 } from '@/composables/ranked/ranked.service'
+import { useBracketService } from '@/composables/bracket/bracket.service'
 import { useTournamentStatsService } from '@/composables/tournament/tournament-stats.service'
 import { useBackgroundRefresh } from '@/composables/ui/useBackgroundRefresh'
 import { playerApi } from '@/composables/player/player.api'
 import { rankedApi } from '@/composables/ranked/ranked.api'
+import {
+  useChallengeAvailability,
+  useChallengeSummary,
+} from '@/composables/challenge/challenge.service'
 import { careerPeak } from '@/composables/ranked/career'
 import { calculateDuration } from '@/utils/DateUtils'
 import { assignCompetitionRanks } from '@/utils/competition-rank'
@@ -40,6 +45,7 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
   const participantSvc = useParticipantService()
   const rankedSvc = useRankedService()
   const statsSvc = useTournamentStatsService()
+  const bracketSvc = useBracketService()
   // Refreshes that happen under the reader — a tab return, a finalization landing
   // over the socket — swap the data with no warning. This makes them legible
   // without ever taking the current data off screen.
@@ -98,6 +104,23 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
   // Computed permissions
   const isParticipant = computed(() => participantSvc.isUserParticipant(appUser.value?.id))
 
+  // Challenges exist in ranked seasons only; the summary also says whether they are on.
+  const challengeTournamentId = computed(() =>
+    tournament.value?.mode === 'ranked' && tournament.value.id === tournamentId.value
+      ? tournamentId.value
+      : null,
+  )
+  const { summary: challengeSummary, refresh: refreshChallengeSummary } =
+    useChallengeSummary(challengeTournamentId)
+  const challengesEnabled = computed(() => !!challengeSummary.value?.enabled)
+  const canChallenge = computed(() => challengesEnabled.value && isParticipant.value)
+  // Only fetched for a season whose challenges are on.
+  const challengeAvailabilityId = computed(() =>
+    challengesEnabled.value ? challengeTournamentId.value : null,
+  )
+  const { blockersById: challengeBlockers, refresh: refreshChallengeAvailability } =
+    useChallengeAvailability(challengeAvailabilityId)
+
   const canJoinTournament = computed(
     () =>
       tournamentSvc.isTournamentOpenForJoin(tournament.value) && appUser.value?.role !== 'kiosk',
@@ -150,6 +173,14 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
   /** The organizer's announcements dialog, opened from the overflow menu. */
   const announcementsOpen = ref(false)
 
+  /** The bracket dialog on screen. BracketView renders it, the overflow menu opens it too. */
+  const bracketDialog = ref<'generate' | 'delete' | null>(null)
+
+  function openBracketDialog(dialog: 'generate' | 'delete') {
+    bracketDialog.value = dialog
+    router.push({ name: 'tournament-tab', params: { id: tournamentId.value, tab: 'bracket' } })
+  }
+
   const menuItems = computed(() => {
     const items: { label: string; icon: string; command: () => void }[] = []
     if (canManageTournament.value) {
@@ -188,6 +219,25 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
           command: () => recalculatePoints(),
         })
       }
+      if (tournament.value?.mode === 'bracket' && bracketSvc.hasBracket.value) {
+        items.push(
+          {
+            label: i18n.global.t('tournamentDetailMenu.refreshBracket'),
+            icon: 'i-fa7-solid:arrows-rotate',
+            command: () => reloadBracket(),
+          },
+          {
+            label: i18n.global.t('tournamentDetailMenu.regenerateBracket'),
+            icon: 'i-fa7-solid:sitemap',
+            command: () => openBracketDialog('generate'),
+          },
+          {
+            label: i18n.global.t('tournamentDetailMenu.deleteBracket'),
+            icon: 'i-fa7-solid:trash',
+            command: () => openBracketDialog('delete'),
+          },
+        )
+      }
       items.push({
         label: i18n.global.t('tournamentDetailMenu.clearCache'),
         icon: 'i-fa7-solid:trash-can',
@@ -206,10 +256,9 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
 
   // Actions
 
-  // This store is a singleton but is instantiated by several components outside
-  // TournamentDetailView (match detail, match stepper), so $dispose() on unmount is not a
-  // reliable reset. Clear every tournament-scoped cache here, otherwise the `ensure*`
-  // guards below short-circuit and render the previous tournament's data.
+  // One store serves every tournament page and the components outside them, and it is never
+  // disposed. Clear every tournament-scoped cache here, otherwise the `ensure*` guards
+  // below short-circuit and render the previous tournament's data.
   function resetTournamentScopedState() {
     weeklyMmrLeaders.value = null
     weeklyMmrWeekStart.value = null
@@ -223,14 +272,15 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
     rankedProvisionalLeaderboard.value = []
     rankedSeasonMmrLeaderboard.value = []
     isLeaderboardRecalculating.value = false
+    bracketSvc.clearBracket()
+    bracketDialog.value = null
   }
 
-  // Pinia keeps `pinia.state.value[$id]` when a store is disposed, so a remount rehydrates
-  // the previous caches and every `ensure*` guard below short-circuits on them. Coming back
-  // from match entry — a sibling route, so the view really unmounts — that means rendering
-  // pre-match MMR, weekly gain and stats. The WS refresh doesn't cover it either: the view
-  // was unmounted when `leaderboard_updated` fired. initialize() already refetches the
-  // tournament, the participants and the leaderboard, so revalidate the rest here.
+  // The caches outlive the page, so every `ensure*` guard below short-circuits on them when
+  // the same tournament is opened again, showing pre-match MMR, weekly gain and stats.
+  // The WS refresh doesn't cover it: the page was gone when `leaderboard_updated` fired.
+  // initialize() already refetches the tournament, the participants and the leaderboard, so
+  // revalidate the rest here.
   async function revalidateWarmCaches() {
     const promises: Promise<unknown>[] = []
     // Every mode loads the player's stats with the profile; a ranked one adds the MMR.
@@ -249,6 +299,8 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
       await tournamentSvc.loadTournamentWithErrorHandling(id)
       // The mode decides what else to fetch; past that, nothing depends on anything.
       if (tournament.value) {
+        // Not awaited: only its own tab shows it, with its own spinner.
+        if (tournament.value.mode === 'bracket') void reloadBracket()
         await Promise.all([
           participantSvc.getTournamentParticipants(id),
           tournament.value.mode === 'ranked' ? rankedSvc.loadLeaderboard(id) : null,
@@ -276,6 +328,11 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
     } finally {
       leaving.value = false
     }
+  }
+
+  async function reloadBracket() {
+    // The service has already told the user about a failure.
+    await bracketSvc.loadBracket(tournamentId.value).catch(() => undefined)
   }
 
   async function reloadParticipants() {
@@ -416,6 +473,7 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
       if (tournament.value?.mode === 'ranked' && rankedLeaderboard.value.length) {
         promises.push(reloadLeaderboard())
       }
+      if (tournament.value?.mode === 'bracket') promises.push(reloadBracket())
       if (playerStats.value !== null) {
         promises.push(reloadPlayerProfile())
       }
@@ -446,6 +504,8 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
       if (playerStats.value !== null) promises.push(reloadPlayerProfile())
       if (tournamentStats.value !== null) promises.push(reloadStats())
       if (weeklyMmrLeaders.value !== null) promises.push(reloadWeeklyMmrLeaders())
+      // A player leaving placement becomes challengeable.
+      if (challengesEnabled.value) promises.push(refreshChallengeAvailability())
       await Promise.all(promises)
       // A finalization is exactly the moment a new match must show up in the list.
       matchesRefreshKey.value += 1
@@ -480,6 +540,12 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
   return {
     // Identity
     tournamentId,
+    // Challenges
+    challengeSummary,
+    challengesEnabled,
+    canChallenge,
+    challengeBlockers,
+    refreshChallengeSummary,
     // UI state
     isInitialLoading,
     joining,
@@ -531,6 +597,10 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
     canCreateMatch,
     menuItems,
     announcementsOpen,
+    // Bracket
+    bracketData: bracketSvc.bracketData,
+    bracketLoading: bracketSvc.loading,
+    bracketDialog,
     // Auth pass-through
     isAuthenticated,
     appUser,
@@ -539,6 +609,11 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
     joinTournament,
     leaveTournament,
     reloadParticipants,
+    reloadBracket,
+    checkCanGenerateBracket: bracketSvc.checkCanGenerate,
+    generateBracket: bracketSvc.generateBracket,
+    regenerateBracket: bracketSvc.regenerateBracket,
+    deleteBracket: bracketSvc.deleteBracket,
     recalculatePoints,
     clearCache,
     ensureLeaderboard,

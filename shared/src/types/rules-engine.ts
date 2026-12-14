@@ -51,8 +51,14 @@ export interface MatchSubmittedContext {
   loserIds: string[];
   /** Whether the evaluated player is on the winning side. */
   isWinner: boolean;
+  /** Placement of the evaluated player's side (1 = first, ties share a rank). */
+  rank: number;
+  /** Number of sides the match opposed: 2 for a duel, 3 for a 1v1v1… */
+  sideCount: number;
+  /** Best and worst score of the match, whatever the number of sides. */
   scoreWinner: number;
   scoreLoser: number;
+  /** Every side's score in position order: "2-1", "3-1-0"… */
   matchScore: string;
 
   // Declared outcome, from the discipline's outcome catalog. Empty/false when the
@@ -95,6 +101,19 @@ export interface MatchSubmittedContext {
   // Global context
   discipline: string;
   site: string;
+
+  // Challenges (ranked). Empty/false/0 outside a challenge series.
+  isChallengeMatch: boolean;
+  /** The match that decided its challenge series. */
+  isChallengeDecider: boolean;
+  /** On the decider: the evaluated player's side took the series. */
+  challengeWon: boolean;
+  challengeFormat: string; // 'bo1' | 'bo3' | 'bo5'
+  challengeStake: number;
+  /** The evaluated player's side's chance to win the series, 0-100, frozen when the challenge was sent. */
+  challengeWinProbability: number;
+  /** On the decider: the shield topped the winners up. */
+  shieldApplied: boolean;
 }
 
 // ============================================
@@ -121,6 +140,8 @@ export const MATCH_SUBMITTED_FACTS: FactDefinition[] = [
   { key: "winnerIds", label: "Winning side", type: "stringList", sample: [], ref: "player" },
   { key: "loserIds", label: "Losing side", type: "stringList", sample: [], ref: "player" },
   { key: "isWinner", label: "The player won", type: "boolean", sample: true },
+  { key: "rank", label: "Player's place in the match (1 = first)", type: "number", sample: 1 },
+  { key: "sideCount", label: "Number of sides in the match", type: "number", sample: 2 },
   { key: "scoreWinner", label: "Winner's score", type: "number", sample: 2 },
   { key: "scoreLoser", label: "Loser's score", type: "number", sample: 1 },
   { key: "matchScore", label: "Match score", type: "string", sample: "2-1" },
@@ -151,6 +172,13 @@ export const MATCH_SUBMITTED_FACTS: FactDefinition[] = [
   { key: "discipline", label: "Discipline", type: "string", sample: "", ref: "discipline" },
   { key: "site", label: "Organization", type: "string", sample: "", ref: "site" },
   { key: "randomRoll", label: "Random roll (0-99)", type: "number", sample: 50 },
+  { key: "isChallengeMatch", label: "Challenge match", type: "boolean", sample: true },
+  { key: "isChallengeDecider", label: "Match deciding a challenge", type: "boolean", sample: true },
+  { key: "challengeWon", label: "Challenge won", type: "boolean", sample: true },
+  { key: "challengeFormat", label: "Challenge format (bo1, bo3, bo5)", type: "string", sample: "bo3" },
+  { key: "challengeStake", label: "Challenge stake", type: "number", sample: 40 },
+  { key: "challengeWinProbability", label: "Chance to win the challenge (%)", type: "number", sample: 25 },
+  { key: "shieldApplied", label: "Shield applied", type: "boolean", sample: false },
 ];
 
 /**

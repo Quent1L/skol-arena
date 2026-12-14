@@ -26,6 +26,7 @@ import { matchMessageService } from "../match-message.service";
 import { matchRealtimeService } from "../match-realtime.service";
 import { matchFinalizationOrchestrator } from "../match-finalization.orchestrator";
 import { tournamentRulesetService } from "../tournament-ruleset.service";
+import { challengeService } from "../challenge.service";
 import {
   NotFoundError,
   BadRequestError,
@@ -510,8 +511,8 @@ describe("MatchService - basic flows", () => {
     repo.update = async (_id: string, data: UpdateMatchData) => ({ id: "m-1", ...data }) as any;
     repo.getParticipationsByMatchId = async () =>
       [
-        { playerId: "u-rep", teamSide: "A" },
-        { playerId: "u-conf", teamSide: "B" },
+        { playerId: "u-rep", sidePosition: 1 },
+        { playerId: "u-conf", sidePosition: 2 },
       ] as any;
     confRepo.getByMatchId = async () =>
       [
@@ -539,8 +540,8 @@ describe("MatchService - basic flows", () => {
     repo.update = async (_id: string, data: UpdateMatchData) => ({ id: "m-2", ...data }) as any;
     repo.getParticipationsByMatchId = async () =>
       [
-        { playerId: "u-rep", teamSide: "A" },
-        { playerId: "u-conf", teamSide: "B" },
+        { playerId: "u-rep", sidePosition: 1 },
+        { playerId: "u-conf", sidePosition: 2 },
       ] as any;
     confRepo.getByMatchId = async () =>
       [
@@ -803,7 +804,7 @@ describe("MatchService - basic flows", () => {
       }) as any;
     repo.isUserInMatch = async () => true;
     repo.update = async (_id: string, data: UpdateMatchData) => ({ id: "m-1", ...data }) as any;
-    repo.getParticipationsByMatchId = async () => [{ playerId: "u-rep", teamSide: "A" }] as any;
+    repo.getParticipationsByMatchId = async () => [{ playerId: "u-rep", sidePosition: 1 }] as any;
     confRepo.getByMatchId = async () => [{ playerId: "u-rep", isConfirmed: true, isContested: false }] as any;
 
     const res = await matchService.confirmMatch("m-1", {} as ConfirmMatchRequestData, "u-rep");
@@ -1394,10 +1395,10 @@ describe("MatchService - Finalization Logic", () => {
     repo.isUserInMatch = async () => true; // p3 is a participant
     repo.getParticipationsByMatchId = async () =>
       [
-        { playerId: "p1", teamSide: "A" },
-        { playerId: "p2", teamSide: "A" },
-        { playerId: "p3", teamSide: "B" },
-        { playerId: "p4", teamSide: "B" },
+        { playerId: "p1", sidePosition: 1 },
+        { playerId: "p2", sidePosition: 1 },
+        { playerId: "p3", sidePosition: 2 },
+        { playerId: "p4", sidePosition: 2 },
       ] as any;
     confRepo.getByMatchId = async () =>
       [
@@ -1425,8 +1426,8 @@ describe("MatchService - Finalization Logic", () => {
     repo.isUserInMatch = async () => true; // p1 is a participant
     repo.getParticipationsByMatchId = async () =>
       [
-        { playerId: "p1", teamSide: "A" },
-        { playerId: "p2", teamSide: "B" },
+        { playerId: "p1", sidePosition: 1 },
+        { playerId: "p2", sidePosition: 2 },
       ] as any;
     confRepo.getByMatchId = async () =>
       [
@@ -1843,6 +1844,106 @@ describe("MatchService - Kiosk role permissions", () => {
   });
 });
 
+describe("MatchService - Restore and challenge matches", () => {
+  const finalizedThenCancelled = (over: Record<string, unknown> = {}) =>
+    ({
+      id: "m-r",
+      tournamentId: "t-1",
+      status: "cancelled",
+      challengeId: "ch-1",
+      tournament: { mode: "ranked" },
+      result: { finalizedAt: new Date() },
+      sides: [],
+      ...over,
+    }) as any;
+
+  let challengeEvents: string[];
+  let postFinalization: string[];
+
+  beforeEach(() => {
+    challengeEvents = [];
+    postFinalization = [];
+    (challengeService as any).onMatchStatusChanged = async (id: string | null, _by: string, event: string) => {
+      if (id) challengeEvents.push(event);
+    };
+    (matchFinalizationOrchestrator as any).runPostFinalizationEffects = async (id: string) => {
+      postFinalization.push(id);
+    };
+    tourRepo.isUserTournamentAdmin = async () => true;
+  });
+
+  it("restores a finalized-then-cancelled match and replays it", async () => {
+    repo.getById = async () => finalizedThenCancelled();
+    let updated: UpdateMatchData | null = null;
+    repo.update = async (_id: string, data: UpdateMatchData) => {
+      updated = data;
+      return { id: _id } as any;
+    };
+
+    await matchService.restoreMatch("m-r", "u-admin");
+
+    expect(updated!.status).toBe("finalized");
+    expect(postFinalization).toEqual(["m-r"]);
+    expect(challengeEvents).toEqual(["MATCH_RESTORED"]);
+  });
+
+  it("refuses a match that never was finalized, and a bracket match", async () => {
+    repo.getById = async () => finalizedThenCancelled({ result: {} });
+    await expect(matchService.restoreMatch("m-r", "u-admin")).rejects.toBeInstanceOf(ConflictError);
+    repo.getById = async () => finalizedThenCancelled({ tournament: { mode: "bracket" } });
+    await expect(matchService.restoreMatch("m-r", "u-admin")).rejects.toBeInstanceOf(ConflictError);
+  });
+
+  it("refuses a player who does not manage the tournament", async () => {
+    tourRepo.isUserTournamentAdmin = async () => false;
+    repo.getById = async () => finalizedThenCancelled();
+    await expect(matchService.restoreMatch("m-r", "u-player")).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it("checks a new match's link against the challenge before creating it", async () => {
+    repo.getTournament = async () => ({ id: "t-1", status: "open", teamMode: "flex" }) as any;
+    let created: any = null;
+    repo.create = async (data: any) => {
+      created = data;
+      return "m-1";
+    };
+    repo.getById = async (id: string) => ({ id, tournamentId: "t-1", status: "scheduled" }) as any;
+    const checks: unknown[][] = [];
+    (challengeService as any).assertMatchLinkable = async (...args: unknown[]) => {
+      checks.push(args);
+    };
+    const input = {
+      tournamentId: "t-1",
+      challengeId: "ch-1",
+      sides: [
+        { position: 1, playerIds: ["u-1"] },
+        { position: 2, playerIds: ["u-2"] },
+      ],
+    } as CreateMatchRequestData;
+
+    await matchService.createMatch(input, "u-1");
+    expect(checks[0]?.slice(0, 3)).toEqual(["ch-1", "t-1", [["u-1"], ["u-2"]]]);
+    expect(checks[0]?.[3]).toMatchObject({ requireActive: true });
+    expect(created.challengeId).toBe("ch-1");
+
+    created = null;
+    (challengeService as any).assertMatchLinkable = async () => {
+      throw new ConflictError(ErrorCode.CHALLENGE_MATCH_MISMATCH);
+    };
+    await expect(matchService.createMatch(input, "u-1")).rejects.toBeInstanceOf(ConflictError);
+    expect(created).toBeNull();
+  });
+
+  it("tells the challenge when one of its matches is cancelled", async () => {
+    repo.getById = async () => finalizedThenCancelled({ status: "reported", createdBy: "u-other" });
+    usrRepo.getById = async () => ({ id: "u-admin", role: "super_admin" }) as any;
+
+    await matchService.cancelMatch("m-r", "u-admin");
+
+    expect(challengeEvents).toEqual(["MATCH_CANCELLED"]);
+  });
+});
+
 describe("MatchService - Dispute handling", () => {
   it("a dispute parks the match on 'disputed', clears the deadline and alerts the organizers", async () => {
     repo.getById = async (id: string) =>
@@ -1856,8 +1957,8 @@ describe("MatchService - Dispute handling", () => {
     repo.isUserInMatch = async () => true;
     repo.getParticipationsByMatchId = async () =>
       [
-        { playerId: "p1", teamSide: "A" },
-        { playerId: "p2", teamSide: "B" },
+        { playerId: "p1", sidePosition: 1 },
+        { playerId: "p2", sidePosition: 2 },
       ] as any;
     tourRepo.getAdminUserIds = async () => ["admin-1"];
 
@@ -1893,8 +1994,8 @@ describe("MatchService - Dispute handling", () => {
     repo.isUserInMatch = async () => true;
     repo.getParticipationsByMatchId = async () =>
       [
-        { playerId: "p1", teamSide: "A" },
-        { playerId: "p2", teamSide: "B" },
+        { playerId: "p1", sidePosition: 1 },
+        { playerId: "p2", sidePosition: 2 },
       ] as any;
 
     const upserted: any[] = [];
@@ -1938,8 +2039,8 @@ describe("MatchService - Dispute handling", () => {
     repo.isUserInMatch = async () => true;
     repo.getParticipationsByMatchId = async () =>
       [
-        { playerId: "p1", teamSide: "A" },
-        { playerId: "p2", teamSide: "B" },
+        { playerId: "p1", sidePosition: 1 },
+        { playerId: "p2", sidePosition: 2 },
       ] as any;
     // p1 drops their contestation, nobody else contests
     confRepo.getByMatchId = async () =>
@@ -1990,8 +2091,8 @@ describe("MatchService - Dispute handling", () => {
     repo.isUserInMatch = async () => true;
     repo.getParticipationsByMatchId = async () =>
       [
-        { playerId: "p1", teamSide: "A" },
-        { playerId: "p2", teamSide: "B" },
+        { playerId: "p1", sidePosition: 1 },
+        { playerId: "p2", sidePosition: 2 },
       ] as any;
     confRepo.getByMatchId = async () =>
       [{ playerId: "p1", isConfirmed: true, isContested: false, isPostFinalization: false }] as any;
@@ -2024,9 +2125,9 @@ describe("MatchService - Dispute handling", () => {
     repo.isUserInMatch = async () => true;
     repo.getParticipationsByMatchId = async () =>
       [
-        { playerId: "p1", teamSide: "A" },
-        { playerId: "p2", teamSide: "A" },
-        { playerId: "p3", teamSide: "B" },
+        { playerId: "p1", sidePosition: 1 },
+        { playerId: "p2", sidePosition: 1 },
+        { playerId: "p3", sidePosition: 2 },
       ] as any;
     confRepo.getByMatchId = async () =>
       [
@@ -2073,8 +2174,8 @@ describe("MatchService - Post-finalization contestation", () => {
     repo.isUserInMatch = async () => true;
     repo.getParticipationsByMatchId = async () =>
       [
-        { playerId: "p1", teamSide: "A" },
-        { playerId: "p2", teamSide: "B" },
+        { playerId: "p1", sidePosition: 1 },
+        { playerId: "p2", sidePosition: 2 },
       ] as any;
     confRepo.hasPlayerDisputedPostFinalization = async () => false;
     confRepo.upsert = async (data: any) => ({ id: "conf-1", ...data }) as any;
@@ -2730,8 +2831,8 @@ describe("MatchService - lifecycle guards", () => {
     repo.isUserInMatch = async () => true;
     repo.getParticipationsByMatchId = async () =>
       [
-        { playerId: "u-a", teamSide: "A" },
-        { playerId: "u-b", teamSide: "B" },
+        { playerId: "u-a", sidePosition: 1 },
+        { playerId: "u-b", sidePosition: 2 },
       ] as any;
     repo.update = async (_id: string, data: UpdateMatchData) => {
       if (data.status === "finalized") finalized.push(_id);
@@ -2749,6 +2850,47 @@ describe("MatchService - lifecycle guards", () => {
       ] as any;
     await matchService.confirmMatch("m-s", {}, "u-b");
     expect(finalized).toEqual(["m-s"]);
+  });
+
+  describe("a result with three sides or more needs a majority of the sides", () => {
+    const run = async (sideCount: number, confirmingSides: number[], reportedBy = "u-1") => {
+      const finalized: string[] = [];
+      repo.getById = async () => scheduled({ status: "reported", result: { reportedBy } });
+      repo.getTournament = async () => ({ id: "t-1", validationMode: "strict" }) as any;
+      repo.isUserInMatch = async () => true;
+      repo.getParticipationsByMatchId = async () =>
+        Array.from({ length: sideCount }, (_, i) => ({
+          playerId: `u-${i + 1}`,
+          sidePosition: i + 1,
+        })) as any;
+      repo.update = async (_id: string, data: UpdateMatchData) => {
+        if (data.status === "finalized") finalized.push(_id);
+        return { id: _id } as any;
+      };
+      confRepo.getByMatchId = async () =>
+        confirmingSides.map((side) => ({
+          playerId: `u-${side}`,
+          isConfirmed: true,
+          isContested: false,
+        })) as any;
+      await matchService.confirmMatch("m-s", {}, `u-${confirmingSides.at(-1) ?? 2}`);
+      return finalized.length > 0;
+    };
+
+    it("settles a 1v1v1 once one other side agrees with the reporter", async () => {
+      expect(await run(3, [1])).toBe(false);
+      expect(await run(3, [1, 3])).toBe(true);
+    });
+
+    it("waits for two other sides out of four", async () => {
+      expect(await run(4, [1, 2])).toBe(false);
+      expect(await run(4, [1, 2, 4])).toBe(true);
+    });
+
+    it("needs a majority of confirmations when an outsider entered it", async () => {
+      expect(await run(3, [1], "u-kiosk")).toBe(false);
+      expect(await run(3, [1, 2], "u-kiosk")).toBe(true);
+    });
   });
 });
 

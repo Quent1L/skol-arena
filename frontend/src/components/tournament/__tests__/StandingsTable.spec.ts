@@ -67,10 +67,11 @@ async function mountTable(props: Record<string, unknown> = {}) {
 }
 
 describe('StandingsTable', () => {
-  it('loads the official standings on mount and renders one row per entry', async () => {
+  // Live first: right after a result is entered, it is the view that moves.
+  it('loads the live standings on mount and renders one row per entry', async () => {
     const wrapper = await mountTable()
-    expect(loadOfficialStandings).toHaveBeenCalledWith('t1')
-    expect(loadProvisionalStandings).not.toHaveBeenCalled()
+    expect(loadProvisionalStandings).toHaveBeenCalledWith('t1')
+    expect(loadOfficialStandings).not.toHaveBeenCalled()
     expect(wrapper.findAll('[data-testid="standings-row"]')).toHaveLength(2)
     expect(wrapper.text()).toContain('Alice')
     expect(wrapper.text()).toContain('Bob')
@@ -122,26 +123,26 @@ describe('StandingsTable', () => {
     expect(rows[0].text()).not.toContain('rankedLeaderboard.you')
   })
 
-  it('desktop: the sidebar switches to the provisional standings', async () => {
+  it('desktop: the sidebar switches to the official standings', async () => {
     const wrapper = await mountTable()
-    await wrapper.find('[data-test="subtab-provisional"]').trigger('click')
+    await wrapper.find('[data-test="subtab-official"]').trigger('click')
     await flushPromises()
-    expect(loadProvisionalStandings).toHaveBeenCalledWith('t1')
+    expect(loadOfficialStandings).toHaveBeenCalledWith('t1')
   })
 
   it('refetches a view each time it is shown again', async () => {
     const wrapper = await mountTable()
-    await wrapper.find('[data-test="subtab-provisional"]').trigger('click')
-    await flushPromises()
     await wrapper.find('[data-test="subtab-official"]').trigger('click')
     await flushPromises()
-    expect(loadOfficialStandings).toHaveBeenCalledTimes(2)
-    expect(loadProvisionalStandings).toHaveBeenCalledTimes(1)
+    await wrapper.find('[data-test="subtab-provisional"]').trigger('click')
+    await flushPromises()
+    expect(loadProvisionalStandings).toHaveBeenCalledTimes(2)
+    expect(loadOfficialStandings).toHaveBeenCalledTimes(1)
   })
 
   it('refreshKey bump: refetches every view already shown, and only those', async () => {
     const wrapper = await mountTable({ refreshKey: 0 })
-    await wrapper.find('[data-test="subtab-provisional"]').trigger('click')
+    await wrapper.find('[data-test="subtab-official"]').trigger('click')
     await flushPromises()
     vi.clearAllMocks()
 
@@ -151,13 +152,13 @@ describe('StandingsTable', () => {
     expect(loadProvisionalStandings).toHaveBeenCalledTimes(1)
   })
 
-  it('refreshKey bump before the provisional view was opened: official only', async () => {
+  it('refreshKey bump before the official view was opened: live only', async () => {
     const wrapper = await mountTable({ refreshKey: 0 })
     vi.clearAllMocks()
     await wrapper.setProps({ refreshKey: 1 })
     await flushPromises()
-    expect(loadOfficialStandings).toHaveBeenCalledTimes(1)
-    expect(loadProvisionalStandings).not.toHaveBeenCalled()
+    expect(loadProvisionalStandings).toHaveBeenCalledTimes(1)
+    expect(loadOfficialStandings).not.toHaveBeenCalled()
   })
 
   it('mobile: the same views sit in the draggable track used by ranked', async () => {
@@ -186,6 +187,32 @@ describe('StandingsTable', () => {
 
     const noDraw = await mountTable({ allowDraw: false })
     expect(noDraw.find('[data-testid="standings-columns"]').text()).not.toContain(
+      'standingsTable.columnWinLossRatio',
+    )
+  })
+
+  it('phone rows: every tiebreaker is readable without opening anything', async () => {
+    standings.value = [
+      makeStandingRow({
+        id: 'p1',
+        matchesPlayed: 5,
+        winLossRatio: 4,
+        buchholzScore: 33,
+        victoryQuality: 9,
+        winRate: 0.8,
+      }),
+      makeStandingRow({ id: 'p2', matchesPlayed: 0 }),
+    ]
+    const lines = (await mountTable({ allowDraw: true })).findAll(
+      '[data-testid="standings-tiebreakers"]',
+    )
+    expect(lines).toHaveLength(1)
+    expect(lines[0].text().replace(/\s+/g, ' ')).toBe(
+      'standingsTable.columnWinLossRatio 4.00 · standingsTable.columnBuchholz 33 · standingsTable.columnVictoryQuality +9 · 80%',
+    )
+
+    const noDraw = await mountTable({ allowDraw: false })
+    expect(noDraw.find('[data-testid="standings-tiebreakers"]').text()).not.toContain(
       'standingsTable.columnWinLossRatio',
     )
   })

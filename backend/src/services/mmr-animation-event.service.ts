@@ -4,20 +4,18 @@ import { db } from "../config/database";
 import { matches, matchSides, tournamentEntries, tournamentEntryPlayers } from "../db/schema";
 import { mmrAnimationEventRepository } from "../repository/mmr-animation-event.repository";
 import type { UpsertMmrAnimationEventData } from "../repository/mmr-animation-event.repository";
-import { playerMmrRepository } from "../repository/player-mmr.repository";
+import { playerMmrRepository, type HistoryDeltaRow } from "../repository/player-mmr.repository";
 import { mmrSeedRepository } from "../repository/mmr-seed.repository";
 import { rankedSeasonRepository } from "../repository/ranked-season.repository";
 import { ruleFiringRepository } from "../repository/rule-firing.repository";
 import { notificationService } from "./notification.service";
-import {
-  calculateMatchMmr,
-  toEnginePlayers,
-  type EnginePlayerStanding,
-  type MatchResult,
-  type PlayerMmrDelta,
-} from "./mmr-engine";
+import { calculateMultiSideMmr, toEnginePlayers, type EnginePlayerStanding, type PlayerMmrDelta } from "./mmr-engine";
 import { tournamentRulesetService } from "./tournament-ruleset.service";
-import { resolveRulesetInteractionMode, resolveRulesetOutcome } from "@skol-arena/shared/types/index";
+import {
+  resolveRulesetInteractionMode,
+  resolveRulesetOutcome,
+  resolveStoredRanks,
+} from "@skol-arena/shared/types/index";
 import { webSocketService } from "./websocket.service";
 import { logger } from "../utils/logger";
 import type { MmrAnimationEventReason, PlayerRulesOutput, RuleFiringSurface } from "@skol-arena/shared";
@@ -29,8 +27,6 @@ type MmrAnimationEventRecord = Awaited<ReturnType<typeof mmrAnimationEventReposi
 interface ProvisionalContext {
   matchId: string;
   seasonId: string;
-  playerIdsA: string[];
-  playerIdsB: string[];
   baseMmr: number;
   tiers: TierData[];
   mmrRecords: Map<string, MmrRecord>;
@@ -63,11 +59,6 @@ function translateEncouragement(
 function getTierForMmr(mmr: number, tiers: TierData[]): TierData | null {
   if (tiers.length === 0) return null;
   return [...tiers].sort((a, b) => b.level - a.level).find((t) => mmr >= t.minMmr) ?? tiers[0];
-}
-
-function resolveResult(winnerSide: string | null, playerInSideA: boolean): MatchResult {
-  if (winnerSide === null) return 0.5;
-  return (winnerSide === "A") === playerInSideA ? 1 : 0;
 }
 
 function standingFromRecords(
@@ -114,11 +105,9 @@ export class MmrAnimationEventService {
     });
     if (sides.length < 2) return;
 
-    const sideA = sides[0];
-    const sideB = sides[1];
-    const playerIdsA = sideA.entry?.players.map((p) => p.playerId) ?? [];
-    const playerIdsB = sideB.entry?.players.map((p) => p.playerId) ?? [];
-    const allPlayerIds = [...playerIdsA, ...playerIdsB];
+    const idsBySide = sides.map((side) => side.entry?.players.map((p) => p.playerId) ?? []);
+    const allPlayerIds = idsBySide.flat();
+    const ranks = resolveStoredRanks(sides, match.winnerSide);
 
     const mmrRecords = await this.loadMmrRecords(allPlayerIds, tournamentId, config.baseMmr);
 
@@ -126,19 +115,12 @@ export class MmrAnimationEventService {
 
     // Same engine as the finalization path, fed with the current MMR snapshot:
     // what the player is shown before validation is what they will actually get.
-    const deltas = calculateMatchMmr({
-      sides: [
-        {
-          players: toEnginePlayers(playerIdsA, config.placementMatches, standingOf),
-          score: sideA.score ?? 0,
-          result: resolveResult(match.winnerSide, true),
-        },
-        {
-          players: toEnginePlayers(playerIdsB, config.placementMatches, standingOf),
-          score: sideB.score ?? 0,
-          result: resolveResult(match.winnerSide, false),
-        },
-      ],
+    const deltas = calculateMultiSideMmr({
+      sides: sides.map((side, i) => ({
+        players: toEnginePlayers(idsBySide[i], config.placementMatches, standingOf),
+        score: side.score ?? 0,
+        rank: ranks.get(side.position) ?? 1,
+      })),
       kFactor: config.kFactor,
       scoreCountsForMmr: outcome.scoreCountsForMmr,
       mmrMultiplier: outcome.mmrMultiplier,
@@ -148,8 +130,6 @@ export class MmrAnimationEventService {
     const ctx: ProvisionalContext = {
       matchId,
       seasonId: tournamentId,
-      playerIdsA,
-      playerIdsB,
       baseMmr: config.baseMmr,
       tiers,
       mmrRecords,
@@ -297,6 +277,8 @@ export class MmrAnimationEventService {
         mmrBefore: history.mmrBefore,
         mmrAfter: history.mmrAfter,
         mmrDelta: history.mmrDelta,
+        challengeDelta: history.challengeDelta,
+        shieldDelta: history.shieldDelta,
         displayDelta,
         tierBeforeLevel: tierBefore?.level ?? null,
         tierAfterLevel: tierAfter?.level ?? null,
@@ -447,7 +429,7 @@ export class MmrAnimationEventService {
   private buildOfficialRow(
     playerId: string,
     seasonId: string,
-    history: { matchId: string; mmrBefore: number; mmrAfter: number; mmrDelta: number },
+    history: HistoryDeltaRow,
     tiers: TierData[],
     display: { reason: MmrAnimationEventReason; displayDelta: number },
   ): UpsertMmrAnimationEventData {
@@ -462,6 +444,8 @@ export class MmrAnimationEventService {
       mmrBefore: history.mmrBefore,
       mmrAfter: history.mmrAfter,
       mmrDelta: history.mmrDelta,
+      challengeDelta: history.challengeDelta,
+      shieldDelta: history.shieldDelta,
       displayDelta: display.displayDelta,
       tierBeforeLevel: tierBefore?.level ?? null,
       tierAfterLevel: tierAfter?.level ?? null,
@@ -510,6 +494,8 @@ export class MmrAnimationEventService {
           mmrBefore: h.mmrBefore,
           mmrAfter: h.mmrAfter,
           mmrDelta: h.mmrDelta,
+          challengeDelta: h.challengeDelta,
+          shieldDelta: h.shieldDelta,
           // Only the change since the player last saw this match (prev is present
           // and its full delta differs — guaranteed by the continue guard above).
           // Baseline is seenDelta, not the stored full delta, so back-to-back
@@ -541,6 +527,8 @@ export class MmrAnimationEventService {
       mmrAfter: event.mmrAfter,
       mmrDelta: event.mmrDelta,
       displayDelta: event.displayDelta ?? event.mmrDelta,
+      challengeDelta: event.challengeDelta,
+      shieldDelta: event.shieldDelta,
       tierBeforeLevel: event.tierBeforeLevel,
       tierAfterLevel: event.tierAfterLevel,
       tierBeforeName: event.tierBeforeName,
@@ -570,13 +558,13 @@ export class MmrAnimationEventService {
   async markViewed(ids: string[], playerId: string, surface?: RuleFiringSurface) {
     const viewed = await mmrAnimationEventRepository.markViewed(ids, playerId);
     // Seeing the match's MMR outcome means the player knows they played it: the
-    // "added to a match" notification has nothing left to say.
-    await notificationService
-      .markMatchCreatedRead(
-        playerId,
-        viewed.map((e) => e.matchId),
-      )
-      .catch((err) => logger.error({ err }, "[Notification] auto-read after MMR reveal failed"));
+    // "added to a match" notification has nothing left to say. Nor do those of a challenge
+    // this match decided: its stake was part of that outcome.
+    const matchIds = viewed.map((e) => e.matchId);
+    await Promise.all([
+      notificationService.markMatchCreatedRead(playerId, matchIds),
+      notificationService.markDecidedChallengesRead(playerId, matchIds),
+    ]).catch((err) => logger.error({ err }, "[Notification] auto-read after MMR reveal failed"));
     if (!surface || viewed.length === 0) return;
     await ruleFiringRepository
       .markSeen(

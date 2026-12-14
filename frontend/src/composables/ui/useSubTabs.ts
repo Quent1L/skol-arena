@@ -12,6 +12,8 @@ import { useRoute, useRouter } from 'vue-router'
 export interface SubTabOption<V extends string = string> {
   value: V
   label: string
+  /** Items waiting behind this tab; 0 or undefined shows nothing. */
+  badge?: number
 }
 
 export interface UseSubTabsOptions<V extends string> {

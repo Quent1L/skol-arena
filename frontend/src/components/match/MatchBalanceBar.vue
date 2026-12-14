@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col gap-2">
     <div class="flex items-baseline justify-between text-xs">
-      <span v-if="!hideTitle" class="font-semibold text-slate-600 dark:text-slate-300">{{
+      <span v-if="!hideTitle" class="font-semibold text-default">{{
         t('matchBalance.title')
       }}</span>
       <span class="text-muted" :class="{ 'ms-auto': !hideTitle }">{{
@@ -10,30 +10,30 @@
     </div>
 
     <div
-      class="flex h-3 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"
+      class="flex h-3 w-full overflow-hidden rounded-full bg-surface-container-high"
       role="img"
       :aria-label="t(ariaLabelKey, { teamA: percents.a, teamB: percents.b })"
     >
       <div
-        class="h-full bg-sky-500 transition-[width] duration-300 ease-out"
+        class="h-full bg-mode-championship transition-[width] duration-300 ease-out"
         :style="{ width: `${percents.a}%` }"
       />
       <div
-        class="h-full bg-amber-500 transition-[width] duration-300 ease-out"
+        class="h-full bg-gold transition-[width] duration-300 ease-out"
         :style="{ width: `${percents.b}%` }"
       />
     </div>
 
     <div class="flex items-center justify-between text-xs">
       <span class="flex items-center gap-1.5">
-        <span class="inline-block h-2 w-2 rounded-full bg-sky-500" />
+        <span class="inline-block h-2 w-2 rounded-full bg-mode-championship" />
         <span class="font-semibold tabular-nums">{{ percents.a }}%</span>
         <span class="text-muted">{{ t('matchBalance.avgMmr', { mmr: balance.avgA }) }}</span>
       </span>
       <span class="flex items-center gap-1.5">
         <span class="text-muted">{{ t('matchBalance.avgMmr', { mmr: balance.avgB }) }}</span>
         <span class="font-semibold tabular-nums">{{ percents.b }}%</span>
-        <span class="inline-block h-2 w-2 rounded-full bg-amber-500" />
+        <span class="inline-block h-2 w-2 rounded-full bg-gold" />
       </span>
     </div>
 

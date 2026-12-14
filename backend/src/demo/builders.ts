@@ -8,7 +8,15 @@
  * the data is what the app would have produced by hand.
  */
 import { and, eq } from "drizzle-orm";
-import { FAIR_PLAY_TAGS } from "@skol-arena/shared/types/index";
+import {
+  FAIR_PLAY_TAGS,
+  challengeTerms,
+  ranksFromScores,
+  resolveRanks,
+  winnerSideFromRanks,
+  winnerSideToPosition,
+  type ChallengeFormat,
+} from "@skol-arena/shared/types/index";
 import { db } from "../config/database";
 import {
   user,
@@ -36,7 +44,10 @@ import {
 import { newId } from "../utils/uuid";
 import { entryRepository } from "../repository/entry.repository";
 import { tournamentRulesetRepository } from "../repository/tournament-ruleset.repository";
+import { challengeRepository } from "../repository/challenge.repository";
+import { challengeNotifier } from "../services/challenge-notifier";
 import { bracketService } from "../services/bracket.service";
+import { startOfWeekInZone } from "../utils/week";
 import type { Random } from "./random";
 
 // ---------------------------------------------------------------------------
@@ -216,7 +227,8 @@ export type MatchSideInput = {
 
 export type MatchInput = {
   tournamentId: string;
-  sides: [MatchSideInput, MatchSideInput];
+  /** Two or more; position = index + 1. */
+  sides: MatchSideInput[];
   outcomeTypeId: string;
   outcomeReasonId?: string;
   playedAt: Date;
@@ -227,17 +239,19 @@ export type MatchInput = {
   winnerSide?: "A" | "B" | null;
   contestationReason?: string;
   validationTimerHours?: number;
+  /** A game of that challenge's series. */
+  challengeId?: string;
 };
 
-function winnerOf(input: MatchInput): "A" | "B" | null {
-  if (input.winnerSide !== undefined) return input.winnerSide;
-  const [a, b] = input.sides.map((s) => s.score ?? 0);
-  if (a! > b!) return "A";
-  return b! > a! ? "B" : null;
+/** Rank per side position: the explicit winner pick if any, else the scores. */
+function ranksOf(input: MatchInput): Map<number, number> {
+  const sides = input.sides.map((side, index) => ({ position: index + 1, score: side.score }));
+  if (input.winnerSide !== undefined) return resolveRanks(sides, winnerSideToPosition(input.winnerSide));
+  return ranksFromScores(sides);
 }
 
-function sidePositionOf(input: MatchInput, playerId: string): 1 | 2 {
-  return input.sides[0].playerIds.includes(playerId) ? 1 : 2;
+function sidePositionOf(input: MatchInput, playerId: string): number {
+  return input.sides.findIndex((s) => s.playerIds.includes(playerId)) + 1;
 }
 
 async function insertMatchRow(input: MatchInput, matchId: string, reportedBy: string) {
@@ -248,16 +262,18 @@ async function insertMatchRow(input: MatchInput, matchId: string, reportedBy: st
     tournamentId: input.tournamentId,
     status,
     playedAt: input.playedAt,
-    winnerSide: winnerOf(input),
+    winnerSide: winnerSideFromRanks(ranksOf(input)),
     outcomeTypeId: input.outcomeTypeId,
     outcomeReasonId: input.outcomeReasonId ?? null,
     createdBy: reportedBy,
     createdAt: input.playedAt,
+    challengeId: input.challengeId ?? null,
     confirmationDeadline: status === "finalized" ? null : new Date(input.playedAt.getTime() + timer * 3_600_000),
   });
 }
 
 async function insertSides(input: MatchInput, matchId: string) {
+  const ranks = ranksOf(input);
   for (const [index, side] of input.sides.entries()) {
     // The real lookup: a flex composition or a static team that already played
     // reuses its entry, exactly like a match entered through the app.
@@ -267,7 +283,13 @@ async function insertSides(input: MatchInput, matchId: string) {
       side.teamId ? undefined : side.playerIds,
     );
     if (!entry) throw new Error("Entry lookup returned nothing");
-    await db.insert(matchSides).values({ matchId, entryId: entry.id, position: index + 1, score: side.score });
+    await db.insert(matchSides).values({
+      matchId,
+      entryId: entry.id,
+      position: index + 1,
+      score: side.score,
+      rank: ranks.get(index + 1),
+    });
   }
 }
 
@@ -297,7 +319,7 @@ async function insertConfirmations(input: MatchInput, matchId: string, reportedB
   if (input.status !== "disputed") return;
 
   const reporterSide = sidePositionOf(input, reportedBy);
-  const contester = input.sides[reporterSide === 1 ? 1 : 0].playerIds[0]!;
+  const contester = input.sides.find((_, index) => index + 1 !== reporterSide)!.playerIds[0]!;
   await db.insert(matchConfirmations).values({
     matchId,
     playerId: contester,
@@ -317,6 +339,60 @@ export async function insertMatch(input: MatchInput): Promise<string> {
   await insertResult(input, matchId, reportedBy);
   await insertConfirmations(input, matchId, reportedBy);
   return matchId;
+}
+
+// ---------------------------------------------------------------------------
+// Challenges
+// ---------------------------------------------------------------------------
+
+export type ChallengeInput = {
+  tournamentId: string;
+  /** app_users ids; the first player of side A is the challenger. */
+  sideA: string[];
+  sideB: string[];
+  format: ChallengeFormat;
+  stake: number;
+  message?: string;
+  /** Undefined leaves the challenge waiting for side B's answer. */
+  acceptedAt?: Date;
+  now: Date;
+};
+
+/** Frozen terms are priced on the ratings at the time of the call. */
+export async function insertChallenge(input: ChallengeInput): Promise<string> {
+  const { sideA, sideB, acceptedAt } = input;
+  // shortcut: priced on end-of-season MMR, not the MMR on the day it was sent; fine for a seed.
+  const mmrs = await challengeRepository.getCurrentMmrs(db, input.tournamentId, [...sideA, ...sideB]);
+  const mmrOf = (ids: string[]) => ids.map((id) => mmrs.get(id) ?? 1000);
+  const { stakeA, stakeB, winProbabilityA } = challengeTerms(mmrOf(sideA), mmrOf(sideB), input.format, input.stake);
+  const createdAt = new Date(acceptedAt ? acceptedAt.getTime() - 5 * 3_600_000 : input.now.getTime() - 6 * 3_600_000);
+  const row = {
+    tournamentId: input.tournamentId,
+    challengerId: sideA[0]!,
+    format: input.format,
+    stake: input.stake,
+    shieldMinGain: 5,
+    message: input.message ?? null,
+    createdAt,
+    respondBy: new Date(createdAt.getTime() + 48 * 3_600_000),
+    stakeA,
+    stakeB,
+    winProbabilityA,
+    ...(acceptedAt && {
+      status: "accepted" as const,
+      acceptedAt,
+      deadline: new Date(acceptedAt.getTime() + 14 * 86_400_000),
+      quotaWeek: startOfWeekInZone(acceptedAt),
+    }),
+  };
+  const response = (id: string) => (acceptedAt || id === sideA[0] ? ("accepted" as const) : ("pending" as const));
+  const participants = [
+    ...sideA.map((playerId) => ({ playerId, side: "A" as const, response: response(playerId) })),
+    ...sideB.map((playerId) => ({ playerId, side: "B" as const, response: response(playerId) })),
+  ];
+  const inserted = await db.transaction((tx) => challengeRepository.insert(tx, row, participants));
+  if (!acceptedAt) await challengeNotifier.notify(inserted, sideB, "RECEIVED");
+  return inserted.id;
 }
 
 // ---------------------------------------------------------------------------

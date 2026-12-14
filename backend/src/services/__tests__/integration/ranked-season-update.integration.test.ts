@@ -156,6 +156,29 @@ describe("Ranked season updates", () => {
     expect(config.kFactor).toBe(48);
   });
 
+  it("switches challenges on a running season, keeping the default stake among the stakes", async () => {
+    const season = await createSeason("ongoing");
+    await enterResult(season.id);
+    await rankedSeasonService.updateSeason(
+      season.id,
+      { challengeEnabled: true, challengeStakes: [20, 60], challengeDefaultStake: 60 } as never,
+      adminId,
+    );
+    const config = async () =>
+      (await testDb.select().from(rankedSeasonConfigs).where(eq(rankedSeasonConfigs.tournamentId, season.id)))[0];
+    expect(await config()).toMatchObject({
+      challengeEnabled: true,
+      challengeStakes: [20, 60],
+      challengeDefaultStake: 60,
+    });
+
+    // The form sends only what changed: a lone default stake is checked against the stored stakes.
+    const err = await updateFails(season.id, { challengeDefaultStake: 40 });
+    expect(err.code).toBe(ErrorCode.CHALLENGE_DEFAULT_STAKE_NOT_ALLOWED);
+    await updateFails(season.id, { challengeStakes: [10, 20] });
+    expect((await config()).challengeDefaultStake).toBe(60);
+  });
+
   it("still allows everything while the season is a draft", async () => {
     const season = await createSeason("draft");
 

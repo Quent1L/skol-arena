@@ -6,60 +6,60 @@
       <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
         <button
           v-if="!props.playerMode && props.currentPlayerId"
+          :aria-pressed="myMatchesActive"
           @click="toggleMyMatches"
-          class="flex items-center gap-1.5 px-4 py-1.5 rounded-full border whitespace-nowrap transition-all duration-150 active:scale-95 shrink-0 cursor-pointer"
+          class="flex items-center gap-1.5 px-4 py-1.5 rounded-full border whitespace-nowrap transition duration-150 active:scale-95 shrink-0 cursor-pointer"
           :class="
             myMatchesActive
-              ? 'bg-primary border-primary text-inverted'
-              : 'bg-slate-800 border-slate-700/20 text-muted'
+              ? 'bg-primary border-primary text-on-primary-container'
+              : 'bg-surface-container-low border-outline-variant text-muted'
           "
         >
           <i class="fa fa-user text-xs"></i>
-          <span class="font-label text-xs font-bold uppercase tracking-wider">{{
-            t('matchList.myMatches')
-          }}</span>
+          <span class="font-label text-sm font-semibold">{{ t('matchList.myMatches') }}</span>
         </button>
 
         <template v-if="myMatchesActive || props.playerMode">
           <button
             v-for="f in outcomeFilters"
             :key="f.value"
+            :aria-pressed="activeOutcomes.has(f.value)"
             @click="toggleOutcome(f.value)"
-            class="flex items-center gap-1.5 px-4 py-1.5 rounded-full border whitespace-nowrap transition-all duration-150 active:scale-95 shrink-0 cursor-pointer"
+            class="flex items-center gap-1.5 px-4 py-1.5 rounded-full border whitespace-nowrap transition duration-150 active:scale-95 shrink-0 cursor-pointer"
             :class="
               activeOutcomes.has(f.value)
-                ? 'bg-slate-600 border-slate-500 text-highlighted'
-                : 'bg-slate-800 border-slate-700/20 text-muted'
+                ? 'bg-surface-container-highest border-slate-600 text-highlighted'
+                : 'bg-surface-container-low border-outline-variant text-muted'
             "
           >
             <i :class="f.icon" class="text-xs"></i>
-            <span class="font-label text-xs font-bold uppercase tracking-wider">{{ f.label }}</span>
+            <span class="font-label text-sm font-semibold">{{ f.label }}</span>
           </button>
         </template>
 
         <button
           v-if="props.showDisputedFilter"
+          :aria-pressed="disputedOnly"
           @click="toggleDisputedOnly"
-          class="flex items-center gap-1.5 px-4 py-1.5 rounded-full border whitespace-nowrap transition-all duration-150 active:scale-95 shrink-0 cursor-pointer"
+          class="flex items-center gap-1.5 px-4 py-1.5 rounded-full border whitespace-nowrap transition duration-150 active:scale-95 shrink-0 cursor-pointer"
           :class="
             disputedOnly
-              ? 'bg-amber-500 border-amber-500 text-slate-950'
-              : 'bg-slate-800 border-slate-700/20 text-muted'
+              ? 'bg-gold border-gold text-slate-950'
+              : 'bg-surface-container-low border-outline-variant text-muted'
           "
         >
           <i class="fa fa-gavel text-xs"></i>
-          <span class="font-label text-xs font-bold uppercase tracking-wider">{{
-            t('matchList.disputedOnly')
-          }}</span>
+          <span class="font-label text-sm font-semibold">{{ t('matchList.disputedOnly') }}</span>
         </button>
 
         <button
           v-if="isAnyFilterActive"
           @click="resetFilters"
-          class="flex items-center justify-center w-8 h-8 rounded-full border bg-slate-800 border-slate-700/20 text-muted hover:text-red-400 transition-all duration-150 active:scale-95 shrink-0 cursor-pointer"
+          class="flex items-center justify-center w-8 h-8 rounded-full border bg-surface-container-low border-outline-variant text-muted hover:text-match-loss transition duration-150 active:scale-95 shrink-0 cursor-pointer"
           :title="t('matchList.resetFilters')"
+          :aria-label="t('matchList.resetFilters')"
         >
-          <i class="fa fa-filter-circle-xmark text-xs"></i>
+          <i class="fa fa-filter-circle-xmark text-xs" aria-hidden="true"></i>
         </button>
       </div>
 
@@ -86,7 +86,7 @@
             {{ t('matchList.filters') }}
             <span
               v-if="selectedPlayers.length > 0"
-              class="ml-2 bg-primary text-inverted rounded-full text-xs w-5 h-5 flex items-center justify-center"
+              class="ml-2 bg-primary text-on-primary-containerrounded-full text-xs w-5 h-5 flex items-center justify-center"
             >
               {{ selectedPlayers.length }}
             </span>
@@ -151,6 +151,7 @@
 </template>
 
 <script setup lang="ts">
+import { isNwayMatch, placementOutcome } from '@/utils/match-sides'
 import { ref, computed, defineAsyncComponent, nextTick, onActivated, onUnmounted, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
@@ -286,6 +287,11 @@ function toggleOutcome(value: OutcomeFilter) {
 }
 
 function getOutcome(entry: ClientMatchCard): OutcomeFilter {
+  // Three sides or more: the placement decides, as on the card itself.
+  if (isNwayMatch(entry.sides)) {
+    const mySide = entry.sides.find((s) => s.players.some((p) => p.id === entry.playerId))
+    return placementOutcome(entry.sides, mySide) ?? 'DRAW'
+  }
   if (entry.mmrDelta != null) {
     if (entry.mmrDelta > 0) return 'WIN'
     if (entry.mmrDelta < 0) return 'LOSS'

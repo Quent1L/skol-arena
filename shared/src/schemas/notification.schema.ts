@@ -14,6 +14,8 @@ export const NotificationTypeEnum = z.enum([
   "MATCH_RESULT_CORRECTED",
   "ANNOUNCEMENT",
   "FAIR_PLAY_ALERT",
+  "CHALLENGE_RECEIVED",
+  "CHALLENGE_UPDATED",
 ]);
 
 export const DeviceTypeEnum = z.enum(["WEB", "ANDROID", "IOS"]);
@@ -28,6 +30,7 @@ export const CreateNotificationSchema = z.object({
   requiresAction: z.boolean().default(false),
   matchId: z.uuid().optional(),
   announcementId: z.uuid().optional(),
+  challengeId: z.uuid().optional(),
 });
 
 export const RegisterDeviceSchema = z.object({

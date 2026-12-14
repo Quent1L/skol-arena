@@ -1,0 +1,98 @@
+---
+// Opens the images of an article full screen: side by side on a phone, two captures are
+// too small to read. Done client-side like CodeCopy, so posts stay plain markdown.
+import Icon from './Icon.astro'
+---
+
+<dialog id="image-zoom" aria-label="Enlarged image">
+  <button type="button" data-zoom-close aria-label="Close">
+    <Icon name="cross" class="h-4 w-4" />
+  </button>
+  <img alt="" />
+  <p aria-hidden="true"></p>
+</dialog>
+
+<style is:global>
+  .zoomable {
+    display: block;
+    width: 100%;
+    cursor: zoom-in;
+  }
+
+  #image-zoom {
+    width: fit-content;
+    max-width: min(96vw, 1440px);
+    max-height: 96dvh;
+    margin: auto;
+    overflow: auto;
+    border: 1px solid var(--color-outline-variant);
+    border-radius: 1rem;
+    background: var(--color-background);
+    padding: 0.75rem;
+    color: #cbd5e1;
+  }
+
+  #image-zoom::backdrop {
+    background: rgb(9 12 23 / 0.85);
+  }
+
+  #image-zoom img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    max-height: 78dvh;
+    margin: 0.75rem auto 0;
+    border-radius: 0.75rem;
+  }
+
+  /* Takes the width of the image instead of stretching the dialog. */
+  #image-zoom p {
+    width: 0;
+    min-width: 100%;
+    margin-top: 0.75rem;
+    text-align: center;
+    font-size: 0.875rem;
+  }
+
+  #image-zoom [data-zoom-close] {
+    display: flex;
+    width: 2.25rem;
+    height: 2.25rem;
+    margin-left: auto;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--color-outline-variant);
+    border-radius: 999px;
+  }
+</style>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('#image-zoom')
+  const target = dialog?.querySelector('img')
+  const caption = dialog?.querySelector('p')
+
+  if (dialog && target && caption) {
+    document.querySelectorAll<HTMLImageElement>('.prose img').forEach((img) => {
+      if (img.closest('a')) return
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'zoomable'
+      button.setAttribute('aria-haspopup', 'dialog')
+      button.setAttribute('aria-label', `Enlarge image: ${img.alt}`)
+      img.replaceWith(button)
+      button.append(img)
+      button.addEventListener('click', () => {
+        target.src = img.src
+        target.alt = img.alt
+        caption.textContent = img.alt
+        dialog.showModal()
+      })
+    })
+
+    // The dialog's padding counts as the backdrop: anything but the picture closes it.
+    dialog.addEventListener('click', (event) => {
+      if (event.target !== target && event.target !== caption) dialog.close()
+    })
+  }
+</script>

@@ -39,7 +39,7 @@
         <div v-else-if="!store.playerProfileLoaded" class="flex justify-center py-12">
           <UIcon name="i-lucide-loader-circle" class="size-10 animate-spin text-muted" />
         </div>
-        <div v-else-if="isRanked" class="text-center py-12 text-gray-500 dark:text-gray-400">
+        <div v-else-if="isRanked" class="text-center py-12 text-muted">
           <i class="fa fa-user-slash text-4xl mb-4 block"></i>
           <p>{{ t('tournamentStatsCombinedTab.noMmr') }}</p>
           <p class="text-sm mt-2">{{ t('tournamentStatsCombinedTab.noMmrHint') }}</p>

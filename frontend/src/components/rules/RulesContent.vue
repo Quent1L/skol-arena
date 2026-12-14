@@ -8,13 +8,13 @@
 
     <UCard v-else-if="rule" variant="soft">
       <article
-        class="prose prose-gray dark:prose-invert max-w-none"
+        class="prose prose-gray prose-invert max-w-none"
         v-html="sanitizeHtml(rule.content)"
       />
     </UCard>
 
     <UCard v-else variant="soft">
-      <div class="text-center py-8 text-gray-500 dark:text-gray-400">
+      <div class="text-center py-8 text-muted">
         {{ t('rulesContent.noRules') }}
       </div>
     </UCard>

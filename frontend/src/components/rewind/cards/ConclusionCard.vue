@@ -6,31 +6,30 @@
   >
     <div class="flex flex-col items-center gap-3">
       <div class="relative flex h-16 w-16 items-center justify-center">
-        <div class="absolute inset-0 rounded-full bg-indigo-500/20 blur-2xl" />
-        <i class="fa fa-hand-peace relative text-4xl text-indigo-300" />
+        <i class="fa fa-hand-peace relative text-4xl text-primary" />
       </div>
 
       <div
         v-if="nextSeason"
-        class="flex w-full flex-col items-center gap-2 rounded-2xl bg-white/5 px-4 py-4"
+        class="flex w-full flex-col items-center gap-2 rounded-2xl bg-surface-container-low ring-1 ring-outline-variant ring-inset px-4 py-4"
       >
-        <span class="text-xs uppercase tracking-wide text-gray-400">
+        <span class="text-xs uppercase tracking-wide text-muted">
           {{ t('rewind.conclusion.nextSeason') }}
         </span>
         <span class="text-lg font-bold">{{ nextSeason.name }}</span>
-        <span class="text-sm text-gray-400">
+        <span class="text-sm text-muted">
           {{ t('rewind.conclusion.startsOn', { date: startDate }) }}
         </span>
         <!-- z-30 keeps this above the deck's mobile tap zones (z-20). -->
         <button
-          class="relative z-30 w-full rounded-xl bg-indigo-500 py-3 text-sm font-semibold transition-colors hover:bg-indigo-400"
+          class="relative z-30 w-full rounded-xl bg-primary-container py-3 text-sm font-semibold transition-colors hover:bg-mode-ranked"
           @click="$emit('join', nextSeason.id)"
         >
           {{ t('rewind.conclusion.join') }}
         </button>
       </div>
 
-      <p v-else class="text-center text-sm text-gray-400">
+      <p v-else class="text-center text-sm text-muted">
         {{ t('rewind.conclusion.noNextSeason') }}
       </p>
     </div>

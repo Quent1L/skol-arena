@@ -1,41 +1,42 @@
 <template>
   <div
-    class="side-panel relative flex flex-col items-center rounded-xl px-2 py-3 text-center transition-all duration-300 sm:px-3 sm:py-4"
+    class="side-panel relative flex flex-col items-center rounded-xl px-2 py-3 text-center transition duration-300 sm:px-3 sm:py-4"
     :class="[
       isWinner
         ? 'bg-match-win/[0.07] ring-1 ring-match-win/30'
-        : 'bg-slate-900/40 ring-1 ring-slate-700/40',
+        : 'bg-background ring-1 ring-outline-variant',
       dimmed ? 'opacity-70 saturate-[0.55]' : '',
     ]"
   >
     <!-- Crown marks the outcome the moment the eye lands on the panel. Before
-         finalization it is dimmed: the result is claimed, not settled. -->
-    <div class="mb-1 flex h-5 items-center justify-center">
+         finalization it is dimmed and says out loud that the green is the reporter's
+         claim, so a participant knows what they are validating even when the score does
+         not imply the winner. Both panels keep this row, so the names line up. -->
+    <div class="mb-1 flex h-5 items-center justify-center gap-1.5">
       <i
         v-if="isWinner"
         class="crown fa fa-crown text-sm"
         :class="isFinalized ? 'text-match-win' : 'text-match-win/50'"
         aria-hidden="true"
       />
+      <span
+        v-if="isWinner && !isFinalized"
+        class="font-label truncate text-xs font-bold text-match-win/90"
+      >
+        {{ t('matchDetailView.declaredWinner') }}
+      </span>
     </div>
 
     <PlayerAvatarStack v-if="side?.players?.length" :players="side.players" size="md" />
 
+    <!-- A lone player is a person, not a team: "Team A" over one name says nothing. -->
     <div
-      class="font-headline mt-2 max-w-full truncate text-sm font-black uppercase tracking-tight"
+      v-if="side?.entryName || (side?.players?.length ?? 0) !== 1"
+      class="font-headline mt-2 max-w-full truncate text-sm font-extrabold uppercase tracking-tight"
       :class="isWinner ? 'text-match-win' : 'text-white/80'"
     >
       {{ side?.entryName ?? fallbackName }}
     </div>
-
-    <!-- Says out loud that the green is the reporter's claim, so a participant knows
-         what they are validating even when the score does not imply the winner. -->
-    <span
-      v-if="isWinner && !isFinalized"
-      class="font-label mt-1 rounded-full border border-match-win/30 bg-match-win/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-match-win/90"
-    >
-      {{ t('matchDetailView.declaredWinner') }}
-    </span>
 
     <div v-if="side?.players?.length" class="mt-2.5 flex w-full flex-col items-center gap-1.5">
       <!-- One line per player, never two: the name is the only part allowed to shrink,
@@ -68,13 +69,13 @@
         >
           <span
             v-if="player.exceededMatchLimit"
-            class="font-label shrink-0 rounded-full border border-slate-600 bg-slate-700/50 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted"
+            class="font-label shrink-0 rounded-full border border-outline-variant bg-surface-container-high px-1.5 py-0.5 text-xs font-bold text-muted"
           >
             {{ t('matchDetailView.overLimit') }}
           </span>
           <span
             v-else
-            class="font-headline shrink-0 rounded-full border px-1.5 py-0.5 text-xs font-black tabular-nums"
+            class="font-headline shrink-0 rounded-full border px-1.5 py-0.5 text-xs font-extrabold tabular-nums"
             :class="deltaPillClass(player.effectivePointsAwarded)"
           >
             <i class="fa fa-star mr-0.5 text-[9px]" aria-hidden="true" />
@@ -89,7 +90,7 @@
             player.mmrDelta !== undefined &&
             player.mmrDelta !== null
           "
-          class="font-headline shrink-0 rounded-full border px-1.5 py-0.5 text-xs font-black tabular-nums"
+          class="font-headline shrink-0 rounded-full border px-1.5 py-0.5 text-xs font-extrabold tabular-nums"
           :class="deltaPillClass(player.mmrDelta)"
         >
           <i class="fa fa-bolt mr-0.5 text-[9px]" aria-hidden="true" />
@@ -167,7 +168,7 @@ function deltaPillClass(delta: number): string {
 
 <style scoped>
 .crown {
-  animation: crown-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: crown-pop 420ms cubic-bezier(0.25, 1, 0.5, 1) both;
 }
 
 @keyframes crown-pop {

@@ -10,7 +10,7 @@ import { rankedCacheRepository } from "../repository/ranked-cache.repository";
 import { participantRepository } from "../repository/participant.repository";
 import { partitionInactive } from "../utils/inactive-players";
 import { seasonRewindRepository } from "../repository/season-rewind.repository";
-import { calculateMatchMmr, toEnginePlayers, type EnginePlayer } from "./mmr-engine";
+import { calculateMultiSideMmr, toEnginePlayers, type EnginePlayer } from "./mmr-engine";
 import { enqueueMmrSeasonRecalculation, enqueueSeasonRewindGeneration } from "./mmr-job-queue.service";
 import { tournamentRulesetService } from "./tournament-ruleset.service";
 import { tournamentRulesetRepository } from "../repository/tournament-ruleset.repository";
@@ -23,8 +23,11 @@ import {
   resolveRulesetInteractionMode,
   REWIND_VERSION,
   RULESET_OUTCOME_DEFAULTS,
+  resolveStoredRanks,
+  sideOutcome,
 } from "@skol-arena/shared/types/index";
 import type {
+  ChallengeConfig,
   CreateRankedSeasonInput,
   UpdateRankedSeasonInput,
   CreateRankTierInput,
@@ -47,7 +50,6 @@ import { sanitizeOptionalRichText } from "../utils/sanitize-html";
 import { isOrganizationVisible, visibleOrganizationIdsFor } from "./visibility";
 
 type ProvisionalOutcome = "win" | "loss" | "draw";
-type MatchResult = 1 | 0 | 0.5;
 type SeasonPlayers = Awaited<ReturnType<typeof playerMmrRepository.getBySeasonOrdered>>;
 
 interface ProvisionalReplayCtx {
@@ -145,6 +147,7 @@ export function buildPlayerCareer(
   tiers: ClientRankTier[],
   mmrRows: CareerPlayerMmrRef[],
   placementBySeason: Map<string, number>,
+  beatenBySeason: Map<string, number>,
 ): PlayerCareerSeason[] {
   const seasonById = new Map(seasons.map((season) => [season.id, season]));
   const mmrBySeason = new Map(mmrRows.map((row) => [row.seasonId, row]));
@@ -180,6 +183,7 @@ export function buildPlayerCareer(
         wins: record?.wins ?? 0,
         losses: record?.losses ?? 0,
         draws: record?.draws ?? 0,
+        beaten: beatenBySeason.get(stat.seasonId) ?? 0,
         placementMatches,
         placementsComplete: stat.matchesPlayed >= placementMatches,
         tiers: tiersBySeason.get(season.id) ?? [],
@@ -271,7 +275,7 @@ function loadUnfinalizedMatches(seasonId: string) {
     with: {
       sides: {
         orderBy: (s, { asc }) => [asc(s.position)],
-        columns: { position: true, score: true },
+        columns: { position: true, score: true, rank: true },
         with: {
           entry: {
             columns: { id: true },
@@ -286,16 +290,11 @@ function loadUnfinalizedMatches(seasonId: string) {
 
 type UnfinalizedMatch = Awaited<ReturnType<typeof loadUnfinalizedMatches>>[number];
 
-function sideResult(winnerSide: string | null, side: "A" | "B"): MatchResult {
-  if (winnerSide === "A") return side === "A" ? 1 : 0;
-  if (winnerSide === "B") return side === "B" ? 1 : 0;
-  return 0.5;
-}
-
-function resultToOutcome(result: MatchResult): ProvisionalOutcome {
-  if (result === 1) return "win";
-  if (result === 0) return "loss";
-  return "draw";
+/** win / loss / draw of the side at `position`, from the match's placements. */
+function provisionalOutcome(ranks: Map<number, number>, position: number): ProvisionalOutcome {
+  const { isWin, isLoss } = sideOutcome(ranks, position);
+  if (isWin) return "win";
+  return isLoss ? "loss" : "draw";
 }
 
 /** Today as `YYYY-MM-DD`, the shape the season date columns are stored in. */
@@ -393,6 +392,26 @@ function currentSeasonValue(season: SeasonWithConfig, field: string): unknown {
   }
 }
 
+const CHALLENGE_CONFIG_KEYS = [
+  "challengeEnabled",
+  "challengeFormats",
+  "challengeStakes",
+  "challengeDefaultStake",
+  "challengeResponseDelayHours",
+  "challengeDurationDays",
+  "challengeMaxActive",
+  "challengeShieldMinGain",
+] as const satisfies readonly (keyof ChallengeConfig)[];
+
+/** The challenge settings an input carries. They never change what a past match was worth. */
+function pickChallengeConfig(input: Partial<ChallengeConfig>): Partial<ChallengeConfig> {
+  const picked: Record<string, unknown> = {};
+  for (const key of CHALLENGE_CONFIG_KEYS) {
+    if (input[key] !== undefined) picked[key] = input[key];
+  }
+  return picked as Partial<ChallengeConfig>;
+}
+
 /** `null` and `undefined` both mean "not set" across the form, the API and the row. */
 function isSameSeasonValue(submitted: unknown, current: unknown): boolean {
   if (submitted == null && current == null) return true;
@@ -410,6 +429,11 @@ function assertTeamSizeRange(season: SeasonWithConfig, input: UpdateRankedSeason
 export class RankedSeasonService {
   async createSeason(input: CreateRankedSeasonInput, createdBy: string) {
     await this.assertCanManage(createdBy);
+    // Without a default stake the column default (40) applies: it must be an allowed stake too.
+    const stakes = input.challengeStakes;
+    if (stakes && !stakes.includes(input.challengeDefaultStake ?? 40)) {
+      throw new BadRequestError(ErrorCode.CHALLENGE_DEFAULT_STAKE_NOT_ALLOWED);
+    }
     return await this.runCreateSeason(input, createdBy);
   }
 
@@ -435,6 +459,7 @@ export class RankedSeasonService {
         endDate: input.endDate,
         minTeamSize: input.minTeamSize,
         maxTeamSize: input.maxTeamSize,
+        maxSidesPerMatch: input.maxSidesPerMatch,
         rulesId: input.rulesId,
         organizationId: input.organizationId,
         scoreEnabled: input.scoreEnabled ?? true,
@@ -455,6 +480,7 @@ export class RankedSeasonService {
         sourceTierSeasonId: input.sourceTierSeasonId ?? null,
         tierScalingMode: input.tierScalingMode ?? "keep",
         sourceMmrSeasonId: input.sourceMmrSeasonId ?? null,
+        ...pickChallengeConfig(input),
       },
     );
 
@@ -738,6 +764,7 @@ export class RankedSeasonService {
       input.minScore !== undefined ||
       input.maxScore !== undefined ||
       input.allowDraw !== undefined ||
+      input.maxSidesPerMatch !== undefined ||
       input.validationMode !== undefined ||
       input.validationTimerHours !== undefined;
 
@@ -756,11 +783,23 @@ export class RankedSeasonService {
       ...(input.minScore !== undefined && { minScore: input.minScore }),
       ...(input.maxScore !== undefined && { maxScore: input.maxScore }),
       ...(input.allowDraw !== undefined && { allowDraw: input.allowDraw }),
+      // Only bounds the matches created from now on, so it stays editable all season.
+      ...(input.maxSidesPerMatch !== undefined && { maxSidesPerMatch: input.maxSidesPerMatch }),
       ...(input.validationMode !== undefined && { validationMode: input.validationMode }),
       ...(input.validationTimerHours !== undefined && {
         validationTimerHours: input.validationTimerHours,
       }),
     });
+  }
+
+  /** The form sends only changed fields, so a new default stake is checked against the stored stakes. */
+  private async assertDefaultStakeAllowed(id: string, update: Partial<ChallengeConfig>): Promise<void> {
+    const current = await rankedSeasonRepository.getConfigByTournamentId(id);
+    const stakes = update.challengeStakes ?? current?.challengeStakes ?? [];
+    const defaultStake = update.challengeDefaultStake ?? current?.challengeDefaultStake;
+    if (defaultStake === undefined || !stakes.includes(defaultStake)) {
+      throw new BadRequestError(ErrorCode.CHALLENGE_DEFAULT_STAKE_NOT_ALLOWED);
+    }
   }
 
   /** @returns whether the change alters what past matches were worth. */
@@ -775,6 +814,11 @@ export class RankedSeasonService {
     if (input.sourceTierSeasonId !== undefined) configUpdate.sourceTierSeasonId = input.sourceTierSeasonId;
     if (input.tierScalingMode !== undefined) configUpdate.tierScalingMode = input.tierScalingMode;
     if (input.sourceMmrSeasonId !== undefined) configUpdate.sourceMmrSeasonId = input.sourceMmrSeasonId;
+    const challengeUpdate = pickChallengeConfig(input);
+    if (challengeUpdate.challengeStakes || challengeUpdate.challengeDefaultStake !== undefined) {
+      await this.assertDefaultStakeAllowed(id, challengeUpdate);
+    }
+    Object.assign(configUpdate, challengeUpdate);
 
     if (Object.keys(configUpdate).length === 0) return false;
 
@@ -1020,10 +1064,11 @@ export class RankedSeasonService {
     if (stats.length === 0) return [];
     const seasonIds = seasons.map((season) => season.id);
 
-    const [tiers, configs, mmrRows] = await Promise.all([
+    const [tiers, configs, mmrRows, beatenBySeason] = await Promise.all([
       rankedSeasonRepository.getRankTiersForSeasons(seasonIds),
       rankedSeasonRepository.getConfigsByTournamentIds(seasonIds),
       playerMmrRepository.getByPlayerAcrossSeasons(playerId),
+      playerMmrRepository.getBeatenBySeason(playerId),
     ]);
 
     const placementBySeason = new Map(configs.map((config) => [config.tournamentId, config.placementMatches]));
@@ -1033,6 +1078,7 @@ export class RankedSeasonService {
       tiers as ClientRankTier[],
       mmrRows,
       placementBySeason,
+      beatenBySeason,
     );
     return career.sort((a, b) => new Date(b.endDate).getTime() - new Date(a.endDate).getTime());
   }
@@ -1106,28 +1152,24 @@ export class RankedSeasonService {
   }
 
   private replayMatch(match: UnfinalizedMatch, ctx: ProvisionalReplayCtx, touched: Set<string>): void {
-    const sideA = match.sides[0];
-    const sideB = match.sides[1];
-    if (!sideA || !sideB) return;
+    if (match.sides.length < 2) return;
+    const idsBySide = match.sides.map((side) => side.entry?.players.map((p) => p.playerId) ?? []);
+    if (idsBySide.some((ids) => ids.length === 0)) return;
 
-    const idsA = sideA.entry?.players.map((p) => p.playerId) ?? [];
-    const idsB = sideB.entry?.players.map((p) => p.playerId) ?? [];
-    if (!idsA.length || !idsB.length) return;
+    for (const id of idsBySide.flat()) touched.add(id);
 
-    for (const id of [...idsA, ...idsB]) touched.add(id);
-
-    const resultA = sideResult(match.winnerSide, "A");
+    const ranks = resolveStoredRanks(match.sides, match.winnerSide);
+    const positionOf = new Map(
+      match.sides.flatMap((side, i) => idsBySide[i].map((id) => [id, side.position] as const)),
+    );
     const matchOutcome =
       (match.outcomeTypeId ? ctx.outcomes.get(match.outcomeTypeId) : undefined) ?? RULESET_OUTCOME_DEFAULTS;
-    const deltas = calculateMatchMmr({
-      sides: [
-        { players: toReplayPlayers(idsA, ctx), score: sideA.score ?? 0, result: resultA },
-        {
-          players: toReplayPlayers(idsB, ctx),
-          score: sideB.score ?? 0,
-          result: sideResult(match.winnerSide, "B"),
-        },
-      ],
+    const deltas = calculateMultiSideMmr({
+      sides: match.sides.map((side, i) => ({
+        players: toReplayPlayers(idsBySide[i], ctx),
+        score: side.score ?? 0,
+        rank: ranks.get(side.position) ?? 1,
+      })),
       kFactor: ctx.kFactor,
       scoreCountsForMmr: matchOutcome.scoreCountsForMmr,
       mmrMultiplier: matchOutcome.mmrMultiplier,
@@ -1135,7 +1177,7 @@ export class RankedSeasonService {
     });
 
     for (const delta of deltas) {
-      const outcome = resultToOutcome(idsA.includes(delta.playerId) ? resultA : sideResult(match.winnerSide, "B"));
+      const outcome = provisionalOutcome(ranks, positionOf.get(delta.playerId) ?? 0);
       ctx.provisionalMmr.set(delta.playerId, delta.newMmr);
       ctx.matchesPlayed.set(delta.playerId, (ctx.matchesPlayed.get(delta.playerId) ?? 0) + 1);
       const prev = ctx.provisionalResults.get(delta.playerId) ?? [];
@@ -1146,8 +1188,9 @@ export class RankedSeasonService {
   private findProvisionalOnlyPlayerIds(unfinalizedMatches: UnfinalizedMatch[], players: SeasonPlayers): string[] {
     const allUnfinalizedPlayerIds = new Set<string>();
     for (const match of unfinalizedMatches) {
-      for (const p of match.sides[0]?.entry?.players ?? []) allUnfinalizedPlayerIds.add(p.playerId);
-      for (const p of match.sides[1]?.entry?.players ?? []) allUnfinalizedPlayerIds.add(p.playerId);
+      for (const side of match.sides) {
+        for (const p of side.entry?.players ?? []) allUnfinalizedPlayerIds.add(p.playerId);
+      }
     }
     const officialPlayerIds = new Set(players.map((p) => p.playerId));
     return [...allUnfinalizedPlayerIds].filter((id) => !officialPlayerIds.has(id));

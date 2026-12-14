@@ -4,7 +4,7 @@
       <div class="text-center mb-8 text-white">
         <SkolLogo :width="240" class="mx-auto" />
         <p class="mt-2">{{ t('submitInvitationView.subtitle') }}</p>
-        <p class="mt-1 text-sm text-gray-300">{{ t('submitInvitationView.hint') }}</p>
+        <p class="mt-1 text-sm text-default">{{ t('submitInvitationView.hint') }}</p>
       </div>
 
       <UCard variant="soft">
@@ -200,7 +200,6 @@ async function submitCode() {
 async function logout() {
   try {
     await authLogout()
-    router.push('/login')
   } catch (err) {
     console.error('Erreur lors de la déconnexion:', err)
   }

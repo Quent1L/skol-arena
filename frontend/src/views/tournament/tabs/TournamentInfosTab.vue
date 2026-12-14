@@ -2,28 +2,28 @@
   <div class="space-y-4 sm:space-y-6">
     <!-- Dates: same card chrome as the links below, but nothing to open. -->
     <div
-      class="flex items-center gap-3 p-4 sm:p-5 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800"
+      class="flex items-center gap-3 p-4 sm:p-5 bg-surface-container-low rounded-xl border border-outline-variant"
       data-testid="tournament-dates"
     >
       <div
-        class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-sky-100 dark:bg-sky-900/30 flex items-center justify-center shrink-0"
+        class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-mode-championship-container flex items-center justify-center shrink-0"
       >
-        <i class="fa fa-calendar-days text-sky-600 dark:text-sky-400 text-sm sm:text-base" />
+        <i class="fa fa-calendar-days text-mode-championship text-sm sm:text-base" />
       </div>
       <div class="grid grid-cols-2 gap-3 flex-1 min-w-0">
         <div class="min-w-0">
-          <div class="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+          <div class="text-xs sm:text-sm text-muted">
             {{ t('tournamentInfosTab.dates.start') }}
           </div>
-          <div class="font-semibold text-gray-900 dark:text-white text-sm sm:text-base truncate">
+          <div class="font-semibold text-white text-sm sm:text-base truncate">
             {{ formatDay(store.tournament!.startDate) }}
           </div>
         </div>
         <div class="min-w-0">
-          <div class="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+          <div class="text-xs sm:text-sm text-muted">
             {{ t('tournamentInfosTab.dates.end') }}
           </div>
-          <div class="font-semibold text-gray-900 dark:text-white text-sm sm:text-base truncate">
+          <div class="font-semibold text-white text-sm sm:text-base truncate">
             {{ formatDay(store.tournament!.endDate) }}
           </div>
         </div>
@@ -37,27 +37,27 @@
       <!-- Participants -->
       <button
         @click="navigateTo('participants')"
-        class="group flex items-center justify-between p-4 sm:p-5 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-primary-400 dark:hover:border-primary-500 hover:shadow-md active:scale-[0.98] transition-all text-left cursor-pointer"
+        class="group flex items-center justify-between p-4 sm:p-5 bg-surface-container-low rounded-xl border border-outline-variant hover:border-primary-500 active:scale-[0.98] transition text-left cursor-pointer"
       >
         <div class="flex items-center gap-3">
           <div
-            class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center shrink-0"
+            class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-mode-championship-container flex items-center justify-center shrink-0"
           >
-            <i class="fa fa-users text-blue-600 dark:text-blue-400 text-sm sm:text-base" />
+            <i class="fa fa-users text-mode-championship text-sm sm:text-base" />
           </div>
           <div>
-            <div class="font-semibold text-gray-900 dark:text-white text-sm sm:text-base">
+            <div class="font-semibold text-white text-sm sm:text-base">
               {{ t('tournamentInfosTab.participants.title') }}
             </div>
-            <div class="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+            <div class="text-xs sm:text-sm text-muted">
               {{ t('tournamentInfosTab.participants.subtitle') }}
             </div>
           </div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <UBadge :label="store.participantCount" color="info" size="sm" />
+          <UBadge :label="store.participantCount" color="neutral" variant="soft" size="md" />
           <i
-            class="fa fa-chevron-right text-gray-400 text-xs sm:text-sm group-hover:text-primary-500 transition-colors"
+            class="fa fa-chevron-right text-muted text-xs sm:text-sm group-hover:text-primary transition-colors"
           />
         </div>
       </button>
@@ -65,26 +65,26 @@
       <!-- Format -->
       <button
         @click="navigateTo('settings')"
-        class="group flex items-center justify-between p-4 sm:p-5 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-primary-400 dark:hover:border-primary-500 hover:shadow-md active:scale-[0.98] transition-all text-left cursor-pointer"
+        class="group flex items-center justify-between p-4 sm:p-5 bg-surface-container-low rounded-xl border border-outline-variant hover:border-primary-500 active:scale-[0.98] transition text-left cursor-pointer"
         data-testid="settings-card"
       >
         <div class="flex items-center gap-3">
           <div
-            class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-violet-100 dark:bg-violet-900/30 flex items-center justify-center shrink-0"
+            class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-mode-ranked-container flex items-center justify-center shrink-0"
           >
-            <i class="fa fa-sliders text-violet-600 dark:text-violet-400 text-sm sm:text-base" />
+            <i class="fa fa-sliders text-primary text-sm sm:text-base" />
           </div>
           <div>
-            <div class="font-semibold text-gray-900 dark:text-white text-sm sm:text-base">
+            <div class="font-semibold text-white text-sm sm:text-base">
               {{ t('tournamentInfosTab.settings.title') }}
             </div>
-            <div class="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+            <div class="text-xs sm:text-sm text-muted">
               {{ t('tournamentInfosTab.settings.subtitle') }}
             </div>
           </div>
         </div>
         <i
-          class="fa fa-chevron-right text-gray-400 text-xs sm:text-sm group-hover:text-primary-500 transition-colors shrink-0"
+          class="fa fa-chevron-right text-muted text-xs sm:text-sm group-hover:text-primary transition-colors shrink-0"
         />
       </button>
 
@@ -92,27 +92,25 @@
       <button
         v-if="store.tournament!.teamMode === 'static'"
         @click="navigateTo('teams')"
-        class="group flex items-center justify-between p-4 sm:p-5 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-primary-400 dark:hover:border-primary-500 hover:shadow-md active:scale-[0.98] transition-all text-left cursor-pointer"
+        class="group flex items-center justify-between p-4 sm:p-5 bg-surface-container-low rounded-xl border border-outline-variant hover:border-primary-500 active:scale-[0.98] transition text-left cursor-pointer"
       >
         <div class="flex items-center gap-3">
           <div
-            class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-green-100 dark:bg-green-900/30 flex items-center justify-center shrink-0"
+            class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-success-container flex items-center justify-center shrink-0"
           >
-            <i
-              class="fa fa-shield-halved text-green-600 dark:text-green-400 text-sm sm:text-base"
-            />
+            <i class="fa fa-shield-halved text-match-win text-sm sm:text-base" />
           </div>
           <div>
-            <div class="font-semibold text-gray-900 dark:text-white text-sm sm:text-base">
+            <div class="font-semibold text-white text-sm sm:text-base">
               {{ t('tournamentInfosTab.teams.title') }}
             </div>
-            <div class="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+            <div class="text-xs sm:text-sm text-muted">
               {{ t('tournamentInfosTab.teams.subtitle') }}
             </div>
           </div>
         </div>
         <i
-          class="fa fa-chevron-right text-gray-400 text-xs sm:text-sm group-hover:text-primary-500 transition-colors shrink-0"
+          class="fa fa-chevron-right text-muted text-xs sm:text-sm group-hover:text-primary transition-colors shrink-0"
         />
       </button>
 
@@ -120,25 +118,25 @@
       <button
         v-if="store.tournament!.mode === 'ranked'"
         @click="navigateTo('badges')"
-        class="group flex items-center justify-between p-4 sm:p-5 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-primary-400 dark:hover:border-primary-500 hover:shadow-md active:scale-[0.98] transition-all text-left cursor-pointer"
+        class="group flex items-center justify-between p-4 sm:p-5 bg-surface-container-low rounded-xl border border-outline-variant hover:border-primary-500 active:scale-[0.98] transition text-left cursor-pointer"
       >
         <div class="flex items-center gap-3">
           <div
-            class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center shrink-0"
+            class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-mode-ranked-container flex items-center justify-center shrink-0"
           >
-            <i class="fa fa-medal text-purple-600 dark:text-purple-400 text-sm sm:text-base" />
+            <i class="fa fa-medal text-primary text-sm sm:text-base" />
           </div>
           <div>
-            <div class="font-semibold text-gray-900 dark:text-white text-sm sm:text-base">
+            <div class="font-semibold text-white text-sm sm:text-base">
               {{ t('tournamentInfosTab.badges.title') }}
             </div>
-            <div class="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+            <div class="text-xs sm:text-sm text-muted">
               {{ t('tournamentInfosTab.badges.subtitle') }}
             </div>
           </div>
         </div>
         <i
-          class="fa fa-chevron-right text-gray-400 text-xs sm:text-sm group-hover:text-primary-500 transition-colors shrink-0"
+          class="fa fa-chevron-right text-muted text-xs sm:text-sm group-hover:text-primary transition-colors shrink-0"
         />
       </button>
 
@@ -146,32 +144,32 @@
       <button
         v-if="store.tournament!.rulesId"
         @click="router.push(`/rules/${store.tournament!.rulesId}`)"
-        class="group flex items-center justify-between p-4 sm:p-5 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-primary-400 dark:hover:border-primary-500 hover:shadow-md active:scale-[0.98] transition-all text-left cursor-pointer"
+        class="group flex items-center justify-between p-4 sm:p-5 bg-surface-container-low rounded-xl border border-outline-variant hover:border-primary-500 active:scale-[0.98] transition text-left cursor-pointer"
       >
         <div class="flex items-center gap-3">
           <div
-            class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center shrink-0"
+            class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-gold-container flex items-center justify-center shrink-0"
           >
-            <i class="fa fa-scroll text-amber-600 dark:text-amber-400 text-sm sm:text-base" />
+            <i class="fa fa-scroll text-gold text-sm sm:text-base" />
           </div>
           <div>
-            <div class="font-semibold text-gray-900 dark:text-white text-sm sm:text-base">
+            <div class="font-semibold text-white text-sm sm:text-base">
               {{ t('tournamentInfosTab.rules.title') }}
             </div>
-            <div class="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+            <div class="text-xs sm:text-sm text-muted">
               {{ t('tournamentInfosTab.rules.subtitle') }}
             </div>
           </div>
         </div>
         <i
-          class="fa fa-chevron-right text-gray-400 text-xs sm:text-sm group-hover:text-primary-500 transition-colors shrink-0"
+          class="fa fa-chevron-right text-muted text-xs sm:text-sm group-hover:text-primary transition-colors shrink-0"
         />
       </button>
     </div>
 
     <div
       v-if="store.tournament!.description"
-      class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800 p-4 sm:p-6 tournament-description text-gray-700 dark:text-gray-300"
+      class="bg-surface-container-low rounded-xl border border-outline-variant p-4 sm:p-6 tournament-description text-default"
       v-html="safeDescription"
     />
   </div>
@@ -237,7 +235,7 @@ function navigateTo(tab: string) {
   text-decoration: underline;
 }
 :deep(.tournament-description a) {
-  color: rgb(59 130 246);
+  color: var(--ui-primary);
   text-decoration: underline;
 }
 </style>

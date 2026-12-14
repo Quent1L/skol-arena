@@ -19,7 +19,7 @@
       <!-- Mobile version -->
       <div v-if="isMobile" class="h-full">
         <!-- Sub-tabs (participants, teams, stats): accessible via cards, not in the bottom nav -->
-        <div v-if="isMobileSubTab" class="flex flex-col min-h-screen bg-gray-50 dark:bg-gray-900">
+        <div v-if="isMobileSubTab" class="flex flex-col min-h-screen bg-background">
           <PageTitleBar :title="t('tournamentDetailView.tabs.' + (activeTabName ?? ''))" />
           <div class="flex-1 overflow-y-auto p-4">
             <RouterView />
@@ -29,10 +29,10 @@
       </div>
 
       <!-- Desktop version -->
-      <div v-else class="bg-gray-50 dark:bg-gray-900">
+      <div v-else class="bg-background">
         <!-- Hero header -->
-        <div class="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800">
-          <div class="max-w-5xl mx-auto px-6 pt-5" :class="isScrolled ? 'pb-3' : 'pb-5'">
+        <div class="bg-background">
+          <div class="max-w-6xl mx-auto px-6 pt-5" :class="isScrolled ? 'pb-3' : 'pb-5'">
             <div class="flex items-start gap-3">
               <UTooltip :text="t('tournamentDetailView.backToHome')" :content="{ side: 'bottom' }">
                 <UButton
@@ -45,20 +45,18 @@
                 />
               </UTooltip>
               <div class="flex-1 min-w-0">
-                <h1 class="text-2xl font-bold text-gray-900 dark:text-white leading-tight truncate">
+                <h1
+                  data-vt-title
+                  class="w-fit max-w-full font-headline text-[28px] font-bold text-highlighted leading-[34px] truncate"
+                >
                   {{ store.tournament.name }}
                 </h1>
                 <div class="flex items-center gap-2 mt-1.5 flex-wrap">
                   <span
                     v-if="store.tournament.status === 'ongoing'"
-                    class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 text-xs font-semibold"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gold-container text-gold text-xs font-semibold"
                   >
-                    <span class="relative flex h-2 w-2">
-                      <span
-                        class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"
-                      ></span>
-                      <span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
-                    </span>
+                    <span class="inline-flex h-2 w-2 rounded-full bg-gold"></span>
                     {{ t('tournamentDetailView.status.ongoing') }}
                   </span>
                   <span
@@ -69,8 +67,10 @@
                     {{ t('tournamentDetailView.status.' + store.tournament.status) }}
                   </span>
                   <span
-                    class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 text-xs font-semibold"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                    :class="MODE_STYLE[store.tournament.mode].badge"
                   >
+                    <i :class="MODE_STYLE[store.tournament.mode].icon" aria-hidden="true" />
                     {{ t('tournamentDetailView.mode.' + store.tournament.mode) }}
                   </span>
                 </div>
@@ -86,7 +86,7 @@
                 />
                 <div
                   v-if="store.isAuthenticated && store.isParticipant && !store.canLeaveTournament"
-                  class="flex items-center gap-2 text-green-600 text-sm font-medium"
+                  class="flex items-center gap-2 text-match-win text-sm font-medium"
                 >
                   <i class="fa fa-check-circle"></i>
                   <span>{{ t('tournamentDetailView.registered') }}</span>
@@ -104,27 +104,24 @@
           </div>
         </div>
 
-        <div
-          class="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 shadow-sm"
-        >
-          <div class="max-w-5xl mx-auto px-6">
+        <div class="bg-background border-b border-outline-variant">
+          <div class="max-w-6xl mx-auto px-6">
             <div ref="tabBarRef" class="flex relative">
               <button
                 v-for="tab in visibleTabs"
                 :key="tab.value"
                 :ref="(el) => setTabRef(tab.value, el)"
                 @click="navigateToTab(tab.value)"
-                class="px-4 py-3.5 text-sm font-medium whitespace-nowrap transition-colors duration-150 flex items-center gap-1.5 cursor-pointer"
+                class="px-4 py-3.5 text-sm font-semibold whitespace-nowrap transition-colors duration-150 flex items-center gap-1.5 cursor-pointer"
                 :class="
-                  activeTabName === tab.value
-                    ? 'text-primary-600 dark:text-primary-400'
-                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+                  activeTabName === tab.value ? 'text-primary' : 'text-muted hover:text-highlighted'
                 "
               >
                 {{ tab.label }}
+                <UBadge v-if="tab.badge" color="error" size="sm" :label="String(tab.badge)" />
               </button>
               <div
-                class="absolute bottom-0 h-0.5 bg-primary-600 dark:bg-primary-400 transition-all duration-300 ease-out"
+                class="absolute bottom-0 h-0.5 rounded-full bg-mode-ranked transition duration-300 ease-out"
                 :style="indicatorStyle"
               />
             </div>
@@ -150,11 +147,11 @@
     <div v-else class="tournament-detail-view">
       <UCard variant="soft" class="text-center py-12">
         <div class="space-y-4">
-          <i class="fa fa-triangle-exclamation text-4xl text-orange-400"></i>
-          <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-300">
+          <i class="fa fa-triangle-exclamation text-4xl text-tertiary"></i>
+          <h3 class="text-xl font-semibold text-default">
             {{ t('tournamentDetailView.notFound.title') }}
           </h3>
-          <p class="text-gray-500 dark:text-gray-400">
+          <p class="text-muted">
             {{ t('tournamentDetailView.notFound.description') }}
           </p>
           <div>
@@ -172,10 +169,9 @@
       @close="animationQueue.dismissAll()"
     />
     <MmrRevealAnimation
-      v-else-if="
-        isActive && store.tournament?.mode === 'ranked' && animationQueue.currentEvent.value
-      "
-      :event="animationQueue.currentEvent.value"
+      v-else-if="isActive && store.tournament?.mode === 'ranked' && revealEvent"
+      :event="revealEvent"
+      :pending="!animationQueue.currentEvent.value"
       :tiers="store.rankedTiers"
       @close="animationQueue.acknowledgeCurrentEvent()"
     />
@@ -223,7 +219,7 @@ import { useTournamentDetailStore } from '@/stores/tournamentDetail.store'
 import { useAnnouncementPopups } from '@/composables/announcement/announcement.service'
 import TournamentAnnouncementsModal from '@/components/announcement/TournamentAnnouncementsModal.vue'
 import { useViewport } from '@/composables/useViewport'
-import { acquireScreen } from '@/composables/useScreenTakeover'
+import { acquireScreen, holdScreenWhile, screenTakenOver } from '@/composables/useScreenTakeover'
 // Loaded on demand: the mobile shell is dead weight on desktop, the reveal
 // animations only exist for ranked seasons, and the rewind opens on a click.
 const TournamentDetailMobile = defineAsyncComponent(
@@ -233,11 +229,13 @@ import TournamentDetailSkeleton from '@/components/tournament/TournamentDetailSk
 import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicator.vue'
 import PageTitleBar from '@/components/ui/PageTitleBar.vue'
 import type {
+  MmrAnimationEventResponse,
   MmrAnimationWsPayload,
   BadgeAnimationWsPayload,
   MmrRecapReadyPayload,
   StandingsUpdatedEvent,
 } from '@skol-arena/shared'
+import { MODE_STYLE } from '@/utils/mode-style'
 import OverflowMenuButton from '@/components/OverflowMenuButton.vue'
 import {
   onWsEvent,
@@ -246,6 +244,7 @@ import {
   useNotificationSocket,
 } from '@/composables/notification/notification.socket'
 import { useMMrAnimationQueue } from '@/composables/ranked/useMMrAnimationQueue'
+import { clearExpectedReveal, expectedReveal } from '@/composables/ranked/match-save-reveal'
 const MmrRevealAnimation = defineAsyncComponent(
   () => import('@/components/ranked/MmrRevealAnimation.vue'),
 )
@@ -263,7 +262,11 @@ const router = useRouter()
 // Overlays teleport to <body>: mounted while the view is hidden, they would cover the
 // match page. They wait for the return instead.
 const isActive = ref(true)
-onActivated(() => (isActive.value = true))
+onActivated(() => {
+  isActive.value = true
+  // Another tournament opened in between took over the shared store.
+  if (store.tournamentId !== tournamentId.value) void store.initialize(tournamentId.value)
+})
 onDeactivated(() => (isActive.value = false))
 const { t } = useI18n()
 const toast = useAppToast()
@@ -282,6 +285,82 @@ const { promoted: promotedRewind, loadPromoted } = useRewindService()
 const showRewind = ref(false)
 
 const tournamentId = computed(() => route.params.id as string)
+
+// Just saved a ranked match from here: the reveal card opens at once on the player's
+// current rating and starts counting when the server's move lands.
+const waitingForReveal = computed(() => expectedReveal.value?.tournamentId === tournamentId.value)
+const revealPlaceholder = computed<MmrAnimationEventResponse | null>(() => {
+  const mine = store.rankedLeaderboard.find((p) => p.player?.id === store.appUser?.id)
+  const matchId = expectedReveal.value?.matchId
+  if (!waitingForReveal.value || !mine || !matchId) return null
+  // In placement there is no rank to wait on: the card would guess one, then switch.
+  if (mine.matchesPlayed < store.rankedPlacementMatches) return null
+  const mmr = mine.currentMmr
+  return {
+    id: `pending-${matchId}`,
+    matchId,
+    seasonId: tournamentId.value,
+    eventType: 'official',
+    reason: 'match_finalized',
+    mmrBefore: mmr,
+    mmrAfter: mmr,
+    mmrDelta: 0,
+    tierBeforeLevel: null,
+    tierAfterLevel: null,
+    tierBeforeName: null,
+    tierAfterName: null,
+    rankChanged: false,
+    encouragementMessage: null,
+    createdAt: '',
+  }
+})
+const revealEvent = computed(() =>
+  animationQueue.queue.value.length ? animationQueue.currentEvent.value : revealPlaceholder.value,
+)
+// The leaderboard waits for every full-screen moment (reveal, recap, badge) to end, so
+// the rows glide to their new places in view instead of under a backdrop.
+const revealOnScreen = computed(() => screenTakenOver.value || waitingForReveal.value)
+// Nothing secondary (the vote card) comes in before the reveal it is waiting for.
+holdScreenWhile(waitingForReveal)
+type RevealRefresh = 'leaderboard' | 'all'
+let refreshAfterReveal: RevealRefresh | null = null
+function runRefresh(kind: RevealRefresh) {
+  return kind === 'all' ? store.refreshSilently() : store.refreshAfterLeaderboardUpdate()
+}
+function refreshWhenRevealed(kind: RevealRefresh) {
+  if (!revealOnScreen.value) return void runRefresh(kind)
+  // A silent refresh reloads the leaderboard too.
+  if (refreshAfterReveal !== 'all') refreshAfterReveal = kind
+}
+/** Time the rows take to glide to their new places (REORDER spring). */
+const GLIDE_MS = 800
+watch(revealOnScreen, async (onScreen) => {
+  if (onScreen || !refreshAfterReveal) return
+  const kind = refreshAfterReveal
+  refreshAfterReveal = null
+  // The screen stays held while the rows move: the vote card comes after, not over them.
+  const release = acquireScreen()
+  try {
+    await runRefresh(kind)
+    await new Promise((resolve) => setTimeout(resolve, GLIDE_MS))
+  } finally {
+    release()
+  }
+})
+
+// Immediate: on a fresh page the reveal may have landed before it mounted.
+watch(
+  expectedReveal,
+  (expected) => {
+    if (expected?.tournamentId !== tournamentId.value || !expected.event) return
+    animationQueue.enqueue(expected.event)
+    clearExpectedReveal()
+    // The move is in: the ranking follows once the card closes, even if this page
+    // missed the `leaderboard_updated` push (mounted after it went out).
+    refreshWhenRevealed('leaderboard')
+  },
+  { immediate: true },
+)
 
 /**
  * Plays the rewind straight away the first time a player lands on their finished
@@ -305,11 +384,11 @@ const activeTabName = computed(() => route.params.tab as string | undefined)
 const isScrolled = computed(() => scrollY.value > 80)
 
 const statusClasses: Record<string, string> = {
-  draft: 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300',
-  open: 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300',
-  ongoing: 'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300',
-  finished: 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300',
-  cancelled: 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300',
+  draft: 'bg-surface-container-low text-default',
+  open: 'bg-success-container text-match-win',
+  ongoing: 'bg-gold-container text-gold',
+  finished: 'bg-surface-container-highest text-muted',
+  cancelled: 'bg-error-container text-match-loss',
 }
 
 const MOBILE_SUB_TABS = new Set(['teams', 'badges', 'settings'])
@@ -327,7 +406,11 @@ const visibleTabs = computed(() => {
   if (mode === 'ranked')
     tabs.push({ value: 'standings', label: t('tournamentDetailView.tabs.standings') })
   tabs.push(
-    { value: 'matches', label: t('tournamentDetailView.tabs.matches') },
+    {
+      value: 'matches',
+      label: t('tournamentDetailView.tabs.matches'),
+      badge: store.challengeSummary?.toAnswerCount || undefined,
+    },
     { value: 'stats', label: t('tournamentDetailView.tabs.stats') },
   )
   return tabs
@@ -357,7 +440,7 @@ const offWsHandlers: (() => void)[] = []
 // Coming back from a match or a player page: the data stayed on screen, kept current by
 // the socket; refetched only when it may have moved without one.
 useActivationRefresh(() => {
-  store.refreshSilently()
+  refreshWhenRevealed('all')
   if (store.tournament?.mode === 'ranked') animationQueue.loadPending(tournamentId.value)
 }, notificationSocket.hadUnexpectedDisconnect)
 
@@ -443,7 +526,7 @@ async function initialize() {
       onWsEvent('leaderboard_updated', (data) => {
         if ((data as { seasonId: string }).seasonId !== tournamentId.value) return
         store.isLeaderboardRecalculating = false
-        store.refreshAfterLeaderboardUpdate()
+        refreshWhenRevealed('leaderboard')
       }),
     )
   }
@@ -463,8 +546,8 @@ async function initialize() {
     await animationQueue.loadPending(tournamentId.value)
     // Pending animations mean a finalization just happened (possibly while this
     // view was unmounted during match entry, so the transient leaderboard_updated
-    // WS event was missed). Force a reload so the leaderboard isn't stale.
-    if (animationQueue.queue.value.length > 0) store.reloadLeaderboard()
+    // WS event was missed). The leaderboard reloads once they have played.
+    if (animationQueue.queue.value.length > 0) refreshWhenRevealed('leaderboard')
     offWsHandlers.push(
       onWsEvent('mmr_animation', (data) => {
         const payload = data as MmrAnimationWsPayload
@@ -498,7 +581,8 @@ onMounted(async () => {
 onUnmounted(() => {
   document.removeEventListener('visibilitychange', onVisibilityChange)
   sendWsMessage({ event: 'unsubscribe_tournament', tournamentId: tournamentId.value })
-  store.$dispose()
+  // No store.$dispose(): this page can leave the KeepAlive cache while the next
+  // tournament's page is already running on the same store.
   offWsHandlers.forEach((off) => off())
 })
 </script>

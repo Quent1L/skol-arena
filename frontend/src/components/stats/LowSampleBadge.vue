@@ -1,6 +1,6 @@
 <template>
   <span
-    class="inline-flex items-center gap-1 text-[10px] leading-none text-amber-600 dark:text-amber-400/80 min-w-0"
+    class="inline-flex items-center gap-1 text-[10px] leading-normal text-gold min-w-0"
     data-test="low-sample-badge"
   >
     <i class="fa fa-triangle-exclamation shrink-0" />

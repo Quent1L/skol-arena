@@ -103,6 +103,24 @@ app.post(
 );
 
 app.post(
+  "/me/notifications/challenges/:challengeId/read",
+  requireAuth,
+  describe({
+    tags: TAGS,
+    summary: "Mark a challenge's notifications as read",
+    description:
+      "Called when the player opens the challenge. An invitation still unanswered keeps awaiting its answer.",
+    auth: true,
+    success: { description: "The ids marked read", schema: z.object({ ids: z.array(z.string()) }) },
+  }),
+  validate("param", z.object({ challengeId: z.uuid() })),
+  async (c) => {
+    const ids = await notificationService.markChallengeRead(c.get("appUserId"), c.req.valid("param").challengeId);
+    return c.json({ ids });
+  },
+);
+
+app.post(
   "/me/notifications/:id/read",
   requireAuth,
   describe({

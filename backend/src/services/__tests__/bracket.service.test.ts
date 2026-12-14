@@ -107,8 +107,12 @@ let mockEntriesForQuery = [
   { id: "entry-4", name: "Entry 4", players: [{ playerId: "user-4" }] },
 ];
 
+// Whether the last transaction has ended: other connections only see its writes then.
+let committed = false;
+
 const mockDb = {
   transaction: mock(async (callback: any) => {
+    committed = false;
     const tx = {
       insert: mock(() => mockInsert),
       query: {
@@ -117,7 +121,9 @@ const mockDb = {
         },
       },
     };
-    return await callback(tx);
+    const result = await callback(tx);
+    committed = true;
+    return result;
   }),
 };
 
@@ -443,6 +449,45 @@ describe("BracketService", () => {
       expect(mockBracketRepository.createConfig).toHaveBeenCalled();
       expect(mockBracketRepository.createSeeds).toHaveBeenCalled();
       expect(mockBracketRepository.createRounds).toHaveBeenCalled();
+    });
+
+    it("should never date a match after the end of the tournament", async () => {
+      mockTournamentService.canManageTournament.mockResolvedValue(true);
+      mockTournamentRepository.getById.mockResolvedValue({
+        id: "tournament-1",
+        mode: "bracket",
+        status: "open",
+        disciplineId: "discipline-1",
+        startDate: "2026-01-20",
+        endDate: "2026-01-21",
+      } as any);
+      mockMatchRepository.list.mockResolvedValue([]);
+
+      await bracketService.generateBracket("tournament-1", defaultInput, "user-1");
+
+      const days = mockInsert.values.mock.calls
+        .map(([values]) => values.playedAt?.toISOString().slice(0, 10))
+        .filter(Boolean);
+      // The final, three days after the semi-finals, is brought back to the last day.
+      expect(days).toEqual(["2026-01-20", "2026-01-20", "2026-01-21"]);
+    });
+
+    it("should return the bracket it has just generated", async () => {
+      mockTournamentService.canManageTournament.mockResolvedValue(true);
+      mockTournamentRepository.getById.mockResolvedValue({
+        id: "tournament-1",
+        mode: "bracket",
+        status: "open",
+        disciplineId: "discipline-1",
+        startDate: new Date("2026-01-20"),
+      } as any);
+      mockMatchRepository.list.mockResolvedValue([]);
+      const generated = { config: { id: "config-1" } };
+      mockBracketRepository.getBracketDataByTournamentId.mockImplementation(() =>
+        Promise.resolve(committed ? (generated as any) : null),
+      );
+
+      expect(await bracketService.generateBracket("tournament-1", defaultInput, "user-1")).toEqual(generated as any);
     });
 
     it("should generate bracket with bronze match when requested", async () => {

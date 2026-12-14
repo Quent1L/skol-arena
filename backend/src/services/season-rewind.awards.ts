@@ -20,6 +20,7 @@ import {
 } from "@skol-arena/shared/types/index";
 import { logger } from "../utils/logger";
 import { SCORE_EPSILON } from "./stats-ranking";
+import { winRatePercent } from "../utils/win-rate";
 import type { PairTally, PlayerAggregate } from "./season-rewind.replay";
 
 /**
@@ -44,8 +45,7 @@ interface Candidate {
 }
 
 function winRateOf(agg: PlayerAggregate): number {
-  if (agg.matchesPlayed === 0) return 0;
-  return Math.round((agg.wins / agg.matchesPlayed) * 100);
+  return winRatePercent(agg.beaten, agg.matchesPlayed);
 }
 
 function bestCandidate(candidates: Candidate[]): Candidate | null {
@@ -304,7 +304,7 @@ export function computeDuoAward(duos: PairTally[], directory: Directory): Rewind
   const best = bestPair(
     duos,
     REWIND_MIN_MATCHES_DUO,
-    (tally) => (tally.aWins / tally.matches) * Math.sqrt(tally.matches),
+    (tally) => (tally.aBeaten / tally.matches) * Math.sqrt(tally.matches),
   );
   if (!best) return null;
 
@@ -315,7 +315,7 @@ export function computeDuoAward(duos: PairTally[], directory: Directory): Rewind
     players: [a, b],
     matchesTogether: best.matches,
     wins: best.aWins,
-    winRate: Math.round((best.aWins / best.matches) * 100),
+    winRate: winRatePercent(best.aBeaten, best.matches),
   };
 }
 

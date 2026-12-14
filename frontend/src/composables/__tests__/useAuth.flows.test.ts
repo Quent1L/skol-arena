@@ -13,9 +13,11 @@ const authClient = {
   listAccounts: vi.fn(),
 }
 const me = vi.fn()
+const reloadOnto = vi.fn()
 
 vi.mock('@/lib/auth-client', () => ({ authClient }))
 vi.mock('@/composables/user/user.api', () => ({ userApi: { me: (...a: unknown[]) => me(...a) } }))
+vi.mock('@/utils/app-lifecycle', () => ({ reloadOnto }))
 vi.mock('@/i18n', () => ({
   i18n: { global: { t: (key: string) => key, te: () => false } },
 }))
@@ -183,6 +185,24 @@ describe('useAuth — logout', () => {
     })
   })
 
+  it('reloads the page, so that nothing in memory reaches the next account', async () => {
+    authClient.signOut.mockResolvedValue({ data: { success: true } })
+    const auth = await loadUseAuth()
+
+    await auth.logout()
+
+    expect(reloadOnto).toHaveBeenCalledWith('/login')
+  })
+
+  it('leaves the navigation to the identity provider when it takes over', async () => {
+    authClient.signOut.mockResolvedValue({ data: { url: 'https://idp/logout', redirect: true } })
+    const auth = await loadUseAuth()
+
+    await auth.logout()
+
+    expect(reloadOnto).not.toHaveBeenCalled()
+  })
+
   it('reports a failure', async () => {
     authClient.signOut.mockRejectedValue(new Error('offline'))
     const auth = await loadUseAuth()
@@ -190,6 +210,7 @@ describe('useAuth — logout', () => {
     await expect(auth.logout()).rejects.toThrow('offline')
     expect(auth.error.value).toBe('offline')
     expect(auth.loading.value).toBe(false)
+    expect(reloadOnto).not.toHaveBeenCalled()
   })
 })
 

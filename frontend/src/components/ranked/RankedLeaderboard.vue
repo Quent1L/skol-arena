@@ -44,6 +44,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type {
+  ChallengeBlocker,
   ClientPlayerMmr,
   ClientSeasonMmrPlayer,
   ClientRankTier,
@@ -75,6 +76,8 @@ const props = defineProps<{
   tournamentId?: string
   /** Matches needed to be ranked; players below it are listed apart. */
   placementMatches?: number
+  /** Season with challenges: who cannot be challenged right now, flagged on their row. */
+  challengeBlockers?: Record<string, ChallengeBlocker[]>
 }>()
 
 const emit = defineEmits<{
@@ -98,9 +101,10 @@ const modeOptions = computed(() => {
         { label: t('rankedLeaderboard.modeAverage'), value: 'average' as const },
       ]
     : []
+  // Live first: right after a result is entered, it is the only view that moves.
   return [
-    { label: t('rankedLeaderboard.modeOfficial'), value: 'official' as const },
     ...provisional,
+    { label: t('rankedLeaderboard.modeOfficial'), value: 'official' as const },
     ...seasonStats,
   ]
 })
@@ -108,7 +112,6 @@ const modeOptions = computed(() => {
 const { active: mode, setActive: setMode } = useSubTabs<LeaderboardMode>({
   options: modeOptions,
   queryKey: 'lbMode',
-  defaultValue: 'official',
 })
 
 function playersFor(value: LeaderboardMode): ClientPlayerMmr[] {
@@ -139,6 +142,7 @@ function listPropsFor(value: LeaderboardMode) {
     loading: loadingFor(value),
     isRecalculating: props.isRecalculating,
     placementMatches: props.placementMatches,
+    challengeBlockers: metricFor(value) === 'current' ? props.challengeBlockers : undefined,
   }
 }
 

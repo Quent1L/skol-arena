@@ -88,8 +88,8 @@ describe('StreakLeadersCard', () => {
   it('applies the variant colours to the bar and to the streak value', () => {
     const wrapper = mountCard(entries(2), { variant: 'blue' })
 
-    expect(wrapper.html()).toContain('bg-blue-500')
-    expect(wrapper.html()).toContain('text-blue-600')
+    expect(wrapper.html()).toContain('bg-mode-championship')
+    expect(wrapper.html()).toContain('text-mode-championship')
   })
 
   it('draws each bar relative to the longest streak of the card', () => {

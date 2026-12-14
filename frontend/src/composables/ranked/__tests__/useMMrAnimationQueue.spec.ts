@@ -93,3 +93,17 @@ describe('useMMrAnimationQueue — reading surface', () => {
     expect(markViewed).toHaveBeenCalledWith('season-1', ids, 'recap')
   })
 })
+
+describe('useMMrAnimationQueue.loadPending', () => {
+  it('keeps a reveal the socket delivered when the server answers without it yet', async () => {
+    const q = useMMrAnimationQueue()
+    const live = makeMmrEvent({ matchId: 'just-saved' })
+    q.enqueue({ ...live, tournamentId: 'season-1' })
+    vi.mocked(mmrAnimationEventApi.fetchPendingEvents).mockResolvedValue({ events: [] })
+    vi.mocked(mmrAnimationEventApi.fetchPendingBadges).mockResolvedValue({ badges: [] })
+
+    await q.loadPending('season-1')
+
+    expect(q.queue.value.map((e) => e.id)).toEqual([live.id])
+  })
+})

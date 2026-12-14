@@ -26,7 +26,7 @@ export type DateRangeIssue = 'tooEarly' | 'tooLate' | null
  * The picker works to the minute, so a reporting window opening at 18:42:37 starts at
  * 18:43 for it: 18:42 would already be older than the window the server checks.
  */
-function ceilToMinute(date: Date): Date {
+export function ceilToMinute(date: Date): Date {
   return new Date(Math.ceil(date.getTime() / MINUTE_MS) * MINUTE_MS)
 }
 
@@ -40,6 +40,23 @@ export function dateRangeIssue(
   if (min && date < min) return 'tooEarly'
   if (max && date > max) return 'tooLate'
   return null
+}
+
+/**
+ * The date to open the form on when entering the result of a scheduled match. A past date
+ * someone chose is kept; a date to come would hide the result step, and one outside the
+ * tournament would block the form. Bracket dates are generated, so they say nothing of
+ * when the match was really played.
+ */
+export function playedAtForResult(
+  scheduledAt: Date,
+  { min, max, generated }: { min?: Date; max?: Date; generated: boolean },
+): Date {
+  const now = new Date()
+  const usable = scheduledAt <= now && dateRangeIssue(scheduledAt, min, max) === null
+  if (usable && !generated) return scheduledAt
+  if (dateRangeIssue(now, min, max) === null) return now
+  return max && scheduledAt > max ? max : scheduledAt
 }
 
 /**

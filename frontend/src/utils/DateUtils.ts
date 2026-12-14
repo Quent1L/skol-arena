@@ -1,5 +1,6 @@
 import { format } from 'date-fns'
 import { i18n } from '@/i18n'
+import { dateFnsLocaleFor } from './DateFnsLocale'
 
 const isoDateRegex = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?([+-]\d{2}:?\d{2}|Z)$/
 const localDateRegex = /^\d{4}-\d{2}-\d{2}$/
@@ -51,9 +52,16 @@ export function convertStringDatesToJS<T>(data: T): T {
   return convertDatesDeep(data) as T
 }
 
+// Shown dates spell the month out ("12 Sept 2021"): 12/09 reads as 9 December to half
+// the English-speaking world. The names stay for their many callers.
+const shownDate = (date: Date, time = false) =>
+  format(date, time ? 'PP, HH:mm' : 'PP', {
+    locale: dateFnsLocaleFor(String(i18n.global.locale?.value)),
+  })
+
 export function dateToStringDDMMYYYY(date: Date | undefined | null) {
   if (!date) return date
-  return format(date, 'dd/MM/yyyy')
+  return shownDate(date)
 }
 export function dateToStringDDMMYYYYHHMMSS(date: Date | undefined) {
   if (!date) return date
@@ -61,12 +69,12 @@ export function dateToStringDDMMYYYYHHMMSS(date: Date | undefined) {
 }
 export function dateToStringDDMMYYYYHHMM(date: Date | undefined) {
   if (!date) return date
-  return format(date, 'dd/MM/yyyy HH:mm')
+  return shownDate(date, true)
 }
 
 export function formatDate(dateString: string | Date): string {
   const date = typeof dateString === 'string' ? new Date(dateString) : dateString
-  return format(date, 'dd/MM/yyyy')
+  return shownDate(date)
 }
 
 function formatDaysDuration(diffDays: number): string {

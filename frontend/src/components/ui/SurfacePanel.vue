@@ -1,6 +1,6 @@
 <template>
-  <section class="overflow-hidden rounded-2xl border backdrop-blur-sm" :class="toneClass">
-    <header v-if="$slots.header" class="border-b px-4 py-3" :class="headerBorderClass">
+  <section class="overflow-hidden rounded-2xl border" :class="toneClass">
+    <header v-if="$slots.header" class="border-b px-4 py-3" :class="headerClass">
       <slot name="header" />
     </header>
     <div :class="padded ? 'p-4' : ''">
@@ -29,24 +29,24 @@ const toneClass = computed(() => {
     case 'danger':
       return 'border-match-loss/30 bg-match-loss/[0.06]'
     case 'warn':
-      return 'border-amber-400/30 bg-amber-400/[0.06]'
+      return 'border-gold/40 bg-gold/[0.06]'
     case 'win':
       return 'border-match-win/25 bg-match-win/[0.05]'
     default:
-      return 'border-slate-700/40 bg-slate-800/60'
+      return 'border-outline-variant bg-surface-container-low'
   }
 })
 
-const headerBorderClass = computed(() => {
+const headerClass = computed(() => {
   switch (props.tone) {
     case 'danger':
       return 'border-match-loss/25'
     case 'warn':
-      return 'border-amber-400/25'
+      return 'border-gold/40'
     case 'win':
       return 'border-match-win/20'
     default:
-      return 'border-slate-700/40'
+      return 'border-outline-variant bg-surface-container'
   }
 })
 </script>

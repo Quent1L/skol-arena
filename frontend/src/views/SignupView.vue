@@ -4,7 +4,7 @@
       <div class="text-center mb-8 text-white">
         <SkolLogo :width="240" class="mx-auto" />
         <p class="mt-2">{{ t('signupView.subtitle') }}</p>
-        <p class="mt-1 text-sm text-gray-300">
+        <p class="mt-1 text-sm text-default">
           {{
             invitationRequired
               ? t('signupView.invitationRequired')

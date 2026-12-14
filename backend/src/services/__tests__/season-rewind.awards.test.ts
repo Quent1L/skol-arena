@@ -18,8 +18,10 @@ import {
 } from "../season-rewind.awards";
 import type { PairTally, PlayerAggregate } from "../season-rewind.replay";
 
+/** Duels unless told otherwise: the opponents beaten are the wins. */
 function agg(playerId: string, overrides: Partial<PlayerAggregate> = {}): PlayerAggregate {
   return {
+    beaten: overrides.wins ?? 5,
     playerId,
     matchesPlayed: 10,
     wins: 5,
@@ -60,7 +62,7 @@ function directoryOf(...playerIds: string[]): Map<string, RewindPlayerRef> {
 }
 
 function tally(aId: string, bId: string, over: Partial<PairTally> = {}): PairTally {
-  return { aId, bId, matches: 10, aWins: 5, aLosses: 5, draws: 0, ...over };
+  return { aId, bId, matches: 10, aWins: 5, aLosses: 5, draws: 0, aBeaten: over.aWins ?? 5, ...over };
 }
 
 describe("performance awards", () => {

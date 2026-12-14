@@ -1,49 +1,78 @@
 <template>
-  <div class="mx-auto w-full max-w-6xl space-y-6 px-4 py-4 sm:px-6 sm:py-6">
+  <div class="mx-auto w-full max-w-7xl space-y-8 px-4 py-5 md:px-6 md:py-8">
     <!-- Greeting -->
-    <div class="flex items-center gap-3">
-      <span class="flex h-10 w-10 shrink-0 items-center justify-center" aria-hidden="true">
-        <span class="wave-hand text-3xl leading-none">👋</span>
-      </span>
+    <div class="flex items-center justify-between gap-3">
       <h1
-        class="font-headline min-w-0 flex-1 truncate text-xl font-black tracking-tight text-white sm:text-2xl"
+        class="font-headline flex min-w-0 items-center gap-2.5 text-2xl font-bold text-highlighted sm:text-[28px] sm:leading-[34px]"
       >
-        {{ greeting }}
+        <!-- Only the solid Font Awesome set ships with the app: the outlined hand is drawn. -->
+        <svg
+          class="wave-hand size-7 shrink-0 text-gold"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path
+            d="M18.5 11.5V6.5a1.5 1.5 0 0 0-3 0v4V4.5a1.5 1.5 0 0 0-3 0v6v-5a1.5 1.5 0 0 0-3 0v7l-1.9-1.9a1.5 1.5 0 0 0-2.2 2.1l3.8 4.5A5 5 0 0 0 13 19h1.5a4.5 4.5 0 0 0 4.5-4.5v-3a1.5 1.5 0 0 0-1.5-1.5"
+          />
+        </svg>
+        <span class="truncate">{{ greeting }}</span>
       </h1>
-      <UTooltip v-if="canManageTournaments" :text="t('tournamentsView.adminTooltip')">
-        <UButton
-          icon="i-fa7-solid:gears"
-          variant="ghost"
-          size="lg"
-          class="rounded-full"
-          :aria-label="t('tournamentsView.adminTooltip')"
-          to="/admin"
-        />
-      </UTooltip>
+      <UButton
+        v-if="canManageTournaments"
+        icon="i-fa7-solid:gear"
+        variant="ghost"
+        size="lg"
+        class="min-h-11 min-w-11 shrink-0 justify-center"
+        :aria-label="t('tournamentsView.adminTooltip')"
+        to="/admin"
+      >
+        <span class="hidden sm:inline">{{ t('tournamentsView.adminTooltip') }}</span>
+      </UButton>
     </div>
 
     <RewindPromoCard />
 
     <UAlert
-      v-if="error"
+      v-if="loadFailed"
       color="error"
       variant="subtle"
-      :title="error"
-      close
-      @update:open="error = null"
+      icon="i-fa7-solid:triangle-exclamation"
+      :title="t(allFailed ? 'tournamentsView.loadError.all' : 'tournamentsView.loadError.partial')"
+      :description="t('tournamentsView.loadError.hint')"
+      :actions="[
+        {
+          label: t('tournamentsView.loadError.retry'),
+          icon: 'i-fa7-solid:arrows-rotate',
+          color: 'error',
+          variant: 'outline',
+          loading: loading || seasonsLoading,
+          onClick: load,
+        },
+      ]"
+      orientation="horizontal"
+      :ui="{ root: 'flex-col sm:flex-row', actions: 'sm:ms-auto' }"
     />
 
     <!-- Loading skeleton, shaped like the sections it replaces -->
     <template v-if="isLoading">
       <div class="space-y-3">
         <USkeleton class="h-[1.25rem] w-[12rem]" />
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-          <USkeleton v-for="i in 3" :key="i" class="h-[10.5rem] w-full rounded-xl!" />
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3">
+          <USkeleton v-for="i in 3" :key="i" class="h-[10.5rem] w-full rounded-2xl!" />
         </div>
       </div>
     </template>
 
     <template v-else>
+      <!-- Results waiting on this player come first: answering them is the most
+           frequent thing a player opens the app for. -->
+      <AwaitingResponseStrip v-if="isAuthenticated" :season-ids="mySeasonIds" />
+
       <!-- My events. Dropped entirely when empty: a player with nothing joined
            should land straight on what there is to join. -->
       <section v-if="myEvents.length > 0" class="space-y-3">
@@ -55,13 +84,13 @@
 
         <!-- Same container as the discover grid: a carousel here would size its
              cards off a different width and the two sections would not match. -->
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3">
           <TournamentCard
             v-for="event in myEvents"
             :key="event.id"
             :tournament="event"
+            :highlight="highlights[event.id]"
             variant="featured"
-            @click="navigateToEvent(event)"
           />
         </div>
       </section>
@@ -75,18 +104,18 @@
           v-for="tag in modeFilters"
           :key="`mode-${tag.key}`"
           type="button"
-          class="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-1.5 transition-all duration-150 active:scale-95"
+          class="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap min-h-11 rounded-full border px-4 transition duration-150 active:scale-95"
           :class="chipClass(selectedModes.includes(tag.key))"
           :aria-pressed="selectedModes.includes(tag.key)"
           @click="toggleMode(tag.key)"
         >
-          <i :class="tag.icon" class="text-xs"></i>
-          <span class="font-label text-xs font-bold uppercase tracking-wider">{{ tag.label }}</span>
+          <i :class="tag.icon" class="text-xs" aria-hidden="true"></i>
+          <span class="font-label text-sm font-semibold">{{ tag.label }}</span>
         </button>
 
         <span
           v-if="modeFilters.length > 0 && disciplineFilters.length > 0"
-          class="h-5 w-px shrink-0 bg-slate-700/40"
+          class="h-5 w-px shrink-0 bg-surface-container-high"
           aria-hidden="true"
         />
 
@@ -94,25 +123,23 @@
           v-for="discipline in disciplineFilters"
           :key="`discipline-${discipline.key}`"
           type="button"
-          class="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-1.5 transition-all duration-150 active:scale-95"
+          class="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap min-h-11 rounded-full border px-4 transition duration-150 active:scale-95"
           :class="chipClass(selectedDisciplines.includes(discipline.key))"
           :aria-pressed="selectedDisciplines.includes(discipline.key)"
           @click="toggleDiscipline(discipline.key)"
         >
-          <i :class="discipline.icon" class="text-xs"></i>
-          <span class="font-label text-xs font-bold uppercase tracking-wider">{{
-            discipline.label
-          }}</span>
+          <i :class="discipline.icon" class="text-xs" aria-hidden="true"></i>
+          <span class="font-label text-sm font-semibold">{{ discipline.label }}</span>
         </button>
 
         <button
           v-if="hasActiveFilters"
           type="button"
-          class="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-700/20 bg-slate-800 px-4 py-1.5 text-muted transition-all duration-150 active:scale-95"
+          class="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap min-h-11 rounded-full border border-outline-variant bg-surface-container-low px-4 text-muted transition duration-150 active:scale-95"
           @click="clearFilters"
         >
-          <i class="fa fa-filter-circle-xmark text-xs"></i>
-          <span class="font-label text-xs font-bold uppercase tracking-wider">{{
+          <i class="fa fa-filter-circle-xmark text-xs" aria-hidden="true"></i>
+          <span class="font-label text-sm font-semibold">{{
             t('tournamentsView.filters.reset')
           }}</span>
         </button>
@@ -131,14 +158,9 @@
 
         <div
           v-if="discoverEvents.length > 0"
-          class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
+          class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3"
         >
-          <TournamentCard
-            v-for="event in discoverEvents"
-            :key="event.id"
-            :tournament="event"
-            @click="navigateToEvent(event)"
-          />
+          <TournamentCard v-for="event in discoverEvents" :key="event.id" :tournament="event" />
         </div>
 
         <EmptyState
@@ -160,7 +182,7 @@
       <section v-if="archivedEvents.length > 0">
         <button
           type="button"
-          class="flex w-full cursor-pointer items-center gap-2 rounded-xl border border-slate-700/20 bg-slate-800 px-4 py-3 transition-colors hover:bg-slate-700"
+          class="flex w-full cursor-pointer items-center gap-2 rounded-2xl border border-outline-variant bg-surface-container-low px-4 py-3 transition-colors hover:bg-surface-container"
           :aria-expanded="archivesOpen"
           @click="archivesOpen = !archivesOpen"
         >
@@ -177,14 +199,9 @@
 
         <div
           v-if="archivesOpen"
-          class="mt-2 overflow-hidden rounded-xl border border-slate-700/20 bg-slate-800"
+          class="mt-2 overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-low"
         >
-          <TournamentRow
-            v-for="event in archivedEvents"
-            :key="event.id"
-            :tournament="event"
-            @click="navigateToEvent(event)"
-          />
+          <TournamentRow v-for="event in archivedEvents" :key="event.id" :tournament="event" />
         </div>
       </section>
     </template>
@@ -193,16 +210,19 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, type Ref } from 'vue'
-import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useTournamentService } from '@/composables/tournament/tournament.service'
 import { useRankedService } from '@/composables/ranked/ranked.service'
 import { useAuth } from '@/composables/useAuth'
+import { onReturn } from '@/composables/ui/onReturn'
+import { useTournamentHighlights } from '@/composables/tournament/tournament-highlights.service'
 import TournamentCard from '@/components/TournamentCard.vue'
 import TournamentRow from '@/components/tournament/TournamentRow.vue'
 import SectionHeader from '@/components/ui/SectionHeader.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import RewindPromoCard from '@/components/rewind/RewindPromoCard.vue'
+import AwaitingResponseStrip from '@/components/match/AwaitingResponseStrip.vue'
+import { MODE_STYLE } from '@/utils/mode-style'
 import type { ClientTournamentSummary } from '@skol-arena/shared'
 
 /**
@@ -213,20 +233,27 @@ import type { ClientTournamentSummary } from '@skol-arena/shared'
 const RECENTLY_FINISHED_DAYS = 7
 const GRACE_PERIOD_MS = RECENTLY_FINISHED_DAYS * 86_400_000
 
-const GREETING_KEYS = ['salut', 'hey', 're', 'welcomeBack', 'goodToSeeYou'] as const
+// Short ones only: the greeting has to hold on one line on a phone.
+const GREETING_KEYS = ['salut', 'hey', 're'] as const
 
-const router = useRouter()
 const { t } = useI18n()
 const { tournaments, loading, error, listTournaments } = useTournamentService()
-const { seasons, loading: seasonsLoading, loadSeasons } = useRankedService()
+const { seasons, loading: seasonsLoading, error: seasonsError, loadSeasons } = useRankedService()
 const { appUser, isSuperAdmin, isAuthenticated } = useAuth()
+const { highlights, loadHighlights } = useTournamentHighlights()
 
 const selectedModes = ref<string[]>([])
 const selectedDisciplines = ref<string[]>([])
 const archivesOpen = ref(false)
 
 const canManageTournaments = computed(() => isAuthenticated.value && isSuperAdmin.value)
-const isLoading = computed(() => loading.value || seasonsLoading.value)
+// Kept alive (AppWrapper): only the first load shows the skeleton, a refresh on return
+// keeps the cards on screen.
+const loadedOnce = ref(false)
+const isLoading = computed(() => !loadedOnce.value && (loading.value || seasonsLoading.value))
+
+const loadFailed = computed(() => Boolean(error.value || seasonsError.value))
+const allFailed = computed(() => Boolean(error.value && seasonsError.value))
 
 const displayName = computed(() => appUser.value?.displayName ?? '')
 const firstName = computed(() => {
@@ -235,8 +262,9 @@ const firstName = computed(() => {
 
 // Drawn once when the view is created rather than inside the computed, so the
 // greeting does not reshuffle on every unrelated re-render.
-const greetingKey =
-  GREETING_KEYS[crypto.getRandomValues(new Uint32Array(1))[0] % GREETING_KEYS.length]
+const pick = <T,>(keys: readonly T[]) =>
+  keys[crypto.getRandomValues(new Uint32Array(1))[0]! % keys.length]!
+const greetingKey = pick(GREETING_KEYS)
 const greeting = computed(() =>
   t(`tournamentsView.greetings.${greetingKey}`, { name: firstName.value }),
 )
@@ -268,6 +296,11 @@ const relevantEvents = computed(() =>
 
 const myEvents = computed(() => relevantEvents.value.filter((event) => event.isParticipant))
 
+/** Challenges only live in ranked seasons, and only the player's own can wait on them. */
+const mySeasonIds = computed(() =>
+  myEvents.value.filter((event) => event.mode === 'ranked').map((event) => event.id),
+)
+
 /**
  * Everything the chips can actually act on. The joined events sit in their own
  * section above and are never filtered, so deriving the chips from the full list
@@ -281,11 +314,17 @@ const discoverableEvents = computed(() =>
 
 const modeFilters = computed(() => {
   const modes = new Set(discoverableEvents.value.map((event) => event.mode))
-  return [
-    { key: 'ranked', label: t('tournamentsView.tags.ranked'), icon: 'fa fa-ranking-star' },
-    { key: 'championship', label: t('tournamentsView.tags.championship'), icon: 'fa fa-trophy' },
-    { key: 'bracket', label: t('tournamentsView.tags.bracket'), icon: 'fa fa-sitemap' },
+  const tags = [
+    { key: 'ranked', label: t('tournamentsView.tags.ranked'), icon: MODE_STYLE.ranked.icon },
+    {
+      key: 'championship',
+      label: t('tournamentsView.tags.championship'),
+      icon: MODE_STYLE.championship.icon,
+    },
+    { key: 'bracket', label: t('tournamentsView.tags.bracket'), icon: MODE_STYLE.bracket.icon },
   ].filter((tag) => modes.has(tag.key as ClientTournamentSummary['mode']))
+  // A single mode is not a choice, it is noise.
+  return tags.length > 1 ? tags : []
 })
 
 const disciplineFilters = computed(() => {
@@ -298,7 +337,7 @@ const disciplineFilters = computed(() => {
       icon: event.discipline.icon || 'fa fa-gamepad',
     })
   }
-  // A single discipline is not a choice, it is noise.
+  // Same rule as the modes.
   return byId.size > 1 ? [...byId.values()] : []
 })
 
@@ -320,14 +359,18 @@ const archivedEvents = computed(() =>
   allEvents.value.filter((event) => event.status === 'finished' && !isRecentlyFinished(event)),
 )
 
+// A failed load is not an empty instance: the error above already explains the gap.
 const showDiscover = computed(
-  () => discoverEvents.value.length > 0 || hasActiveFilters.value || myEvents.value.length === 0,
+  () =>
+    discoverEvents.value.length > 0 ||
+    hasActiveFilters.value ||
+    (myEvents.value.length === 0 && !loadFailed.value),
 )
 
 function chipClass(active: boolean): string {
   return active
-    ? 'bg-primary border-primary text-inverted'
-    : 'bg-slate-800 border-slate-700/20 text-muted'
+    ? 'bg-primary-container border-primary text-on-primary-container'
+    : 'bg-surface-container-low border-outline-variant text-muted hover:bg-surface-container-high'
 }
 
 function toggle(list: Ref<string[]>, key: string) {
@@ -344,14 +387,14 @@ function clearFilters() {
   selectedDisciplines.value = []
 }
 
-function navigateToEvent(event: ClientTournamentSummary) {
-  if (event.mode === 'ranked') router.push(`/ranked/${event.id}`)
-  else router.push(`/tournaments/${event.id}`)
+function load() {
+  // allSettled: listTournaments rethrows, and both failures are already in the services' error.
+  Promise.allSettled([listTournaments(), loadSeasons()]).then(() => (loadedOnce.value = true))
+  if (isAuthenticated.value) loadHighlights()
 }
 
-onMounted(() => {
-  Promise.all([listTournaments(), loadSeasons()])
-})
+onMounted(load)
+onReturn(load)
 </script>
 
 <style scoped>

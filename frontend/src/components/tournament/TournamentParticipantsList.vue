@@ -19,14 +19,14 @@
       <div
         v-for="participant in participants"
         :key="participant.id"
-        class="flex items-center gap-3 p-4 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-800"
+        class="flex items-center gap-3 p-4 bg-surface-container-low rounded-xl border border-outline-variant"
       >
         <RouterLink
           :to="{
             path: `/players/${participant.userId}`,
             query: { tournamentId: props.tournamentId },
           }"
-          class="flex items-center gap-3 flex-1 min-w-0 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors no-underline rounded-lg"
+          class="flex items-center gap-3 flex-1 min-w-0 hover:bg-surface-container transition-colors no-underline rounded-lg"
         >
           <PlayerAvatar
             :name="participant.user.displayName"
@@ -35,10 +35,10 @@
             shape="square"
           />
           <div class="flex-1 min-w-0">
-            <div class="font-medium text-blue-600 dark:text-blue-400 hover:underline truncate">
+            <div class="font-medium text-highlighted hover:underline truncate">
               {{ participant.user.displayName }}
             </div>
-            <div class="text-sm text-gray-500 dark:text-gray-400">
+            <div class="text-sm text-muted">
               {{
                 t('tournamentParticipantsList.registeredOn', {
                   date: formatDate(participant.joinedAt),
@@ -46,10 +46,10 @@
               }}
             </div>
           </div>
-          <div v-if="participant.matchesPlayed > 0" class="text-sm text-gray-500 shrink-0">
+          <div v-if="participant.matchesPlayed > 0" class="text-sm text-muted shrink-0">
             {{ t('tournamentParticipantsList.matchCount', { count: participant.matchesPlayed }) }}
           </div>
-          <i class="fa fa-chevron-right text-gray-400 text-xs shrink-0"></i>
+          <i class="fa fa-chevron-right text-muted text-xs shrink-0"></i>
         </RouterLink>
         <UButton
           v-if="canAddParticipants"
@@ -64,7 +64,7 @@
       </div>
     </div>
 
-    <div v-else class="text-center py-8 text-gray-500 dark:text-gray-400">
+    <div v-else class="text-center py-8 text-muted">
       {{ t('tournamentParticipantsList.noParticipants') }}
     </div>
 

@@ -2,7 +2,7 @@
   <template v-if="stats">
     <div
       v-if="stats.fairPlayRanking.length || (showWeekly && stats.fairPlayOfTheWeek)"
-      class="rounded-xl border border-gray-800 bg-gray-800 p-6"
+      class="rounded-xl border border-outline-variant bg-surface-container-low p-6"
       data-testid="fair-play-ranking"
     >
       <h2 class="mb-4 flex items-center gap-2 text-base font-semibold text-white">
@@ -34,7 +34,7 @@
       <button
         v-if="stats.fairPlayRanking.length > COLLAPSED_COUNT"
         type="button"
-        class="mt-3 w-full py-2 text-sm font-medium text-gray-400 hover:text-white"
+        class="mt-3 w-full py-2 text-sm font-medium text-muted hover:text-white"
         :aria-expanded="expanded.fairPlay"
         data-test="toggle-fairPlay"
         @click="expanded.fairPlay = !expanded.fairPlay"
@@ -58,11 +58,11 @@
 
     <div
       v-if="stats.mvpRanking.length || (showWeekly && stats.mvpOfTheWeek)"
-      class="rounded-xl border border-gray-800 bg-gray-800 p-6"
+      class="rounded-xl border border-outline-variant bg-surface-container-low p-6"
       data-testid="mvp-ranking"
     >
       <h2 class="mb-4 text-base font-semibold text-white">
-        <i class="fa fa-medal mr-2 text-amber-400" />{{ t('voteStats.mvp.title') }}
+        <i class="fa fa-medal mr-2 text-gold" />{{ t('voteStats.mvp.title') }}
       </h2>
       <VoteOfTheWeek
         v-if="showWeekly && stats.mvpOfTheWeek"
@@ -83,13 +83,13 @@
         :value="t('voteStats.mvp.titles', { count: row.titles })"
         sub-label=""
         :bar-pct="barPct(row.titles, stats.mvpRanking[0].titles)"
-        bar-class="bg-amber-400"
+        bar-class="bg-gold"
         :tournament-id="tournamentId"
       />
       <button
         v-if="stats.mvpRanking.length > COLLAPSED_COUNT"
         type="button"
-        class="mt-3 w-full py-2 text-sm font-medium text-gray-400 hover:text-white"
+        class="mt-3 w-full py-2 text-sm font-medium text-muted hover:text-white"
         :aria-expanded="expanded.mvp"
         data-test="toggle-mvp"
         @click="expanded.mvp = !expanded.mvp"
@@ -137,8 +137,7 @@ function visibleRows<T>(rows: T[], kind: keyof typeof expanded): T[] {
   return expanded[kind] ? rows : rows.slice(0, COLLAPSED_COUNT)
 }
 
-const subheadingClass =
-  'mb-2 text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400'
+const subheadingClass = 'mb-2 text-xs font-bold uppercase tracking-wide text-muted'
 
 // Votes always target players, even in a fixed-team tournament whose other boards rank teams.
 provide(STAT_ROWS_ARE_PLAYERS, ref(true))

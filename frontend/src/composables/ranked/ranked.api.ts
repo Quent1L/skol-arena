@@ -1,5 +1,6 @@
 import http from '@/config/ApiConfig'
 import type {
+  ChallengeConfig,
   CreateRankedSeasonInput,
   UpdateRankedSeasonInput,
   CreateRankTierInput,
@@ -40,6 +41,7 @@ export type RankedSeason = {
   endDate: string
   minTeamSize: number
   maxTeamSize: number
+  maxSidesPerMatch?: number
   allowDraw?: boolean
   scoreEnabled?: boolean
   minScore?: number | null
@@ -47,17 +49,19 @@ export type RankedSeason = {
   rulesId?: string | null
   validationMode?: string | null
   validationTimerHours?: number | null
-  rankedConfig?: {
-    baseMmr: number
-    kFactor: number
-    placementMatches: number
-    usePreviousMmr: boolean
-    softResetFactor: number
-    allowAsymmetricMatches: boolean
-    sourceTierSeasonId?: string | null
-    tierScalingMode?: 'keep' | 'percentile'
-    sourceMmrSeasonId?: string | null
-  } | null
+  rankedConfig?:
+    | ({
+        baseMmr: number
+        kFactor: number
+        placementMatches: number
+        usePreviousMmr: boolean
+        softResetFactor: number
+        allowAsymmetricMatches: boolean
+        sourceTierSeasonId?: string | null
+        tierScalingMode?: 'keep' | 'percentile'
+        sourceMmrSeasonId?: string | null
+      } & ChallengeConfig)
+    | null
   rankTiers?: ClientRankTier[]
   discipline?: { id: string; name: string } | null
   rules?: { id: string; title: string } | null

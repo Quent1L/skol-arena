@@ -260,6 +260,25 @@ describe("Fair-play & MVP votes (integration)", () => {
     });
   });
 
+  describe("line-up change", () => {
+    it("drops the votes of, and on, a player taken off the match", async () => {
+      const id = await match2v2();
+      await voteService.castFairPlay(id, alice, carol, { value: "up", tags: [] });
+      await voteService.castFairPlay(id, alice, dave, { value: "up", tags: [] });
+      await voteService.castFairPlay(id, dave, alice, { value: "up", tags: [] });
+      await voteService.castMvp(id, bob, dave);
+      await voteService.castMvp(id, carol, alice);
+
+      // Dave leaves, Member takes his place.
+      await voteService.onLineupChanged(id, [alice, bob, carol, member]);
+
+      const votes = await voteService.getMatchVotes(id, alice);
+      expect(votes.fairPlay?.myVotes.map((v) => v.targetId)).toEqual([carol]);
+      expect(await testDb.select().from(fairPlayVotes)).toHaveLength(1);
+      expect((await testDb.select().from(mvpVotes)).map((v) => v.targetId)).toEqual([alice]);
+    });
+  });
+
   describe("stats", () => {
     async function finalize(id: string) {
       await testDb.update(matches).set({ status: "finalized" }).where(eq(matches.id, id));
@@ -427,6 +446,22 @@ describe("Fair-play & MVP votes (integration)", () => {
       expect(prompt?.fairPlayTargetIds.sort()).toEqual([carol, dave].sort());
       await voteService.recordPrompt(id, alice, "skipped");
       expect(await voteService.getPromptForMatch(id, alice)).toBeNull();
+    });
+
+    it("lists every side of an N-way match, so third-side players have a name", async () => {
+      const at = new Date();
+      const [m] = await testDb
+        .insert(matches)
+        .values({ tournamentId, status: "reported", createdBy: alice, createdAt: at, playedAt: at })
+        .returning();
+      await testDb.insert(matchSides).values([
+        { matchId: m.id, entryId: await entry([alice, bob]), position: 1, rank: 1 },
+        { matchId: m.id, entryId: await entry([carol]), position: 2, rank: 2 },
+        { matchId: m.id, entryId: await entry([dave]), position: 3, rank: 3 },
+      ]);
+      const prompt = await voteService.getPromptForMatch(m.id, alice);
+      expect(prompt?.sides.map((s) => s.players.map((p) => p.id))).toEqual([[alice, bob], [carol], [dave]]);
+      expect(prompt?.fairPlayTargetIds.sort()).toEqual([carol, dave].sort());
     });
 
     it("offers nothing for a match older than the max age", async () => {

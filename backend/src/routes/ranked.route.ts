@@ -5,6 +5,7 @@ import { rankedSeasonService, startOfWeekUtc } from "../services/ranked-season.s
 import { rankedSeasonRolloverService } from "../services/ranked-season-rollover.service";
 import { mmrAnimationEventService } from "../services/mmr-animation-event.service";
 import { rulesService } from "../services/rules.service";
+import { winRatePercent } from "../utils/win-rate";
 import { mmrCalculationService } from "../services/mmr-calculation.service";
 import { seasonRewindService } from "../services/season-rewind.service";
 import { playerMmrRepository } from "../repository/player-mmr.repository";
@@ -82,8 +83,9 @@ ranked.post(
   async (c) => {
     const data = c.req.valid("json");
     const appUserId = c.get("appUserId");
-    const result = await rankedSeasonService.createSeason(data, appUserId);
-    return c.json(result, 201);
+    const { tournament } = await rankedSeasonService.createSeason(data, appUserId);
+    // The documented shape, the one GET /seasons/:id serves: the form reads the new id from it.
+    return c.json(await rankedSeasonService.getSeasonDetails(tournament.id), 201);
   },
 );
 
@@ -480,18 +482,19 @@ ranked.get(
   }),
   async (c) => {
     const { id, playerId } = c.req.param();
-    const [mmr, tiers, opponentQuality, chartHistory, config] = await Promise.all([
+    const [mmr, tiers, opponentQuality, chartHistory, config, beatenBySeason] = await Promise.all([
       playerMmrRepository.getBySeasonAndPlayer(id, playerId),
       rankedSeasonRepository.getRankTiers(id),
       playerMmrRepository.getOpponentQualityStats(id, playerId),
       playerMmrRepository.getMmrChartSeries(id, playerId),
       rankedSeasonRepository.getConfigByTournamentId(id),
+      playerMmrRepository.getBeatenBySeason(playerId),
     ]);
     if (!mmr) {
       throw new NotFoundError(ErrorCode.NOT_FOUND);
     }
     return c.json({
-      mmr,
+      mmr: { ...mmr, winRate: winRatePercent(beatenBySeason.get(id) ?? 0, mmr.matchesPlayed) },
       tiers,
       opponentQuality,
       chartHistory,
@@ -526,12 +529,13 @@ ranked.get(
 
     const sidesMap = new Map<
       string,
-      { position: number; players: { id: string; displayName: string; shortName: string }[] }[]
+      { position: number; rank: number | null; players: { id: string; displayName: string; shortName: string }[] }[]
     >();
     for (const side of sidesData) {
       const list = sidesMap.get(side.matchId) ?? [];
       list.push({
         position: side.position,
+        rank: side.rank ?? null,
         players: (side.entry?.players ?? []).map((p) => ({
           id: p.player.id,
           displayName: p.player.displayName,

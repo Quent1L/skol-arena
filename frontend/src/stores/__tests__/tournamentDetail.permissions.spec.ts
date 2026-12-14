@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { ref, computed } from 'vue'
 
@@ -13,6 +14,7 @@ const h = vi.hoisted(() => ({
   loadPlayerMmr: vi.fn(),
   getStats: vi.fn(),
   getPlayerCareer: vi.fn(),
+  challengeSummary: vi.fn(),
   flags: {
     authenticated: true,
     open: true,
@@ -48,6 +50,17 @@ vi.mock('@/composables/tournament/tournament.service', () => ({
       authed && participant,
     recalculatePoints: h.recalculatePoints,
     clearCache: h.clearCache,
+  }),
+}))
+
+const hasBracketRef = ref(false)
+vi.mock('@/composables/bracket/bracket.service', () => ({
+  useBracketService: () => ({
+    bracketData: ref(null),
+    hasBracket: hasBracketRef,
+    loading: ref(false),
+    clearBracket: vi.fn(),
+    loadBracket: vi.fn(async () => null),
   }),
 }))
 
@@ -102,6 +115,11 @@ vi.mock('@/composables/player/player.api', () => ({ playerApi: { getStats: h.get
 vi.mock('@/composables/ranked/ranked.api', () => ({
   rankedApi: { getPlayerCareer: h.getPlayerCareer },
 }))
+
+vi.mock('@/composables/challenge/challenge.api', () => ({
+  challengeApi: { summary: h.challengeSummary },
+}))
+vi.mock('@/composables/notification/notification.socket', () => ({ onWsEvent: () => () => {} }))
 
 import { useTournamentDetailStore } from '../tournamentDetail.store'
 
@@ -212,6 +230,26 @@ describe('menu', () => {
 
     tournamentRef.value = { mode: undefined }
     expect(store.menuItems).toHaveLength(3)
+  })
+
+  it('offers a manager the bracket actions once there is a bracket', async () => {
+    h.flags.canManage = true
+    tournamentRef.value = { mode: 'bracket' }
+    const store = await ready()
+    const find = (key: string) =>
+      store.menuItems.find((item) => item.label === `tournamentDetailMenu.${key}`)
+    expect(find('regenerateBracket')).toBeUndefined()
+
+    hasBracketRef.value = true
+    expect(find('refreshBracket')).toBeDefined()
+    expect(find('deleteBracket')).toBeDefined()
+    find('regenerateBracket')!.command()
+    expect(store.bracketDialog).toBe('generate')
+    expect(h.push).toHaveBeenCalledWith({
+      name: 'tournament-tab',
+      params: { id: 't1', tab: 'bracket' },
+    })
+    hasBracketRef.value = false
   })
 
   it('offers a participant who may leave the way out', async () => {
@@ -332,5 +370,41 @@ describe('player profile and career', () => {
 
     leaderboardRef.value = []
     expect(store.playerLeaderboardRank).toBeUndefined()
+  })
+})
+
+describe('challenges', () => {
+  const summary = (enabled: boolean) => ({ enabled, toAnswerCount: 0, blockers: [] })
+
+  it('lets a participant challenge in a ranked season that has them on', async () => {
+    h.challengeSummary.mockResolvedValue(summary(true))
+    h.flags.participant = true
+    tournamentRef.value = { ...tournamentRef.value, id: 't1' }
+    const store = await ready()
+    await flushPromises()
+
+    expect(h.challengeSummary).toHaveBeenCalledWith('t1')
+    expect(store.challengesEnabled).toBe(true)
+    expect(store.canChallenge).toBe(true)
+  })
+
+  it('shows challenges to a spectator without letting them challenge', async () => {
+    h.challengeSummary.mockResolvedValue(summary(true))
+    tournamentRef.value = { ...tournamentRef.value, id: 't1' }
+    const store = await ready()
+    await flushPromises()
+
+    expect(store.challengesEnabled).toBe(true)
+    expect(store.canChallenge).toBe(false)
+  })
+
+  it('never asks outside a ranked season', async () => {
+    h.flags.participant = true
+    tournamentRef.value = { ...tournamentRef.value, id: 't1', mode: 'championship' }
+    const store = await ready()
+    await flushPromises()
+
+    expect(h.challengeSummary).not.toHaveBeenCalled()
+    expect(store.canChallenge).toBe(false)
   })
 })

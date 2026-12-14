@@ -1,25 +1,20 @@
 <template>
-  <div
-    class="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 px-4"
-  >
+  <div class="min-h-screen flex items-center justify-center bg-default px-4">
     <div class="max-w-sm w-full text-center space-y-8">
       <div class="flex justify-center">
         <SkolLogo :width="280" />
       </div>
 
       <div class="space-y-3">
-        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{{ t(titleKey) }}</h1>
-        <p class="text-gray-500 dark:text-gray-400 text-sm">
+        <h1 class="text-2xl font-semibold text-white">{{ t(titleKey) }}</h1>
+        <p class="text-muted text-sm">
           {{ t(descriptionKey) }}
         </p>
       </div>
 
       <div class="space-y-4">
         <!-- The automatic retry must be visible: otherwise the app looks frozen. -->
-        <p
-          class="text-gray-400 dark:text-gray-500 text-xs flex items-center justify-center gap-2"
-          aria-live="polite"
-        >
+        <p class="text-muted text-xs flex items-center justify-center gap-2" aria-live="polite">
           <template v-if="checking">
             <i class="fa fa-spinner fa-spin" aria-hidden="true"></i>
             {{ t('offlineView.checking') }}

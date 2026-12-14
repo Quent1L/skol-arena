@@ -86,6 +86,15 @@ const SERVICE_ENFORCED = new Map<string, string>([
   ["DELETE /matches/:id/mvp", "voteService.mvpContext"],
   ["POST /matches/:id/vote-prompt", "voteService.recordPrompt"],
   ["GET /tournaments/:id/votes/stats", "tournamentService.assertCanAccess"],
+
+  // challengeService — organization scoping, participants only, tournament admins for admin actions
+  ["POST /tournaments/:id/challenges", "tournamentService.assertCanAccess"],
+  ["POST /challenges/:id/accept", "challenge.service assertAwaitingAnswer"],
+  ["POST /challenges/:id/decline", "challenge.service assertAwaitingAnswer"],
+  ["POST /challenges/:id/withdraw", "challengeService.withdraw (challenger only)"],
+  ["POST /challenges/:id/participants/:playerId/accept", "challenge.service assertCanManage"],
+  ["POST /challenges/:id/cancel", "challenge.service assertCanManage"],
+  ["POST /matches/:id/restore", "matchService.restoreMatch (canManageMatches)"],
   ["GET /tournaments/:id/votes/stats/me", "tournamentService.assertCanAccess"],
   ["GET /tournaments/:id/votes/admin", "voteStatsService.assertCanManage"],
   ["POST /tournaments/:id/votes/admin/reveal/:playerId", "voteStatsService.assertCanManage"],

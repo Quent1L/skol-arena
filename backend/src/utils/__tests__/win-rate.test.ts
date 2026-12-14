@@ -7,6 +7,10 @@ describe("winRatePercent", () => {
     expect(winRatePercent(1, 3)).toBe(33);
   });
 
+  it("averages the shares of matches of several sides", () => {
+    expect(winRatePercent(2 / 3, 1)).toBe(67);
+  });
+
   it("is zero without matches", () => {
     expect(winRatePercent(0, 0)).toBe(0);
   });

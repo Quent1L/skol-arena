@@ -38,7 +38,7 @@
     />
     <div
       v-else-if="isRanked && store.playerProfileLoaded"
-      class="flex min-h-[calc(100vh-14rem)] flex-col items-center justify-center text-center text-gray-500 dark:text-gray-400"
+      class="flex min-h-[calc(100vh-14rem)] flex-col items-center justify-center text-center text-muted"
     >
       <i class="fa fa-user-slash text-4xl mb-4 block"></i>
       <p>{{ t('tournamentDetailMobile.noMmrYet') }}</p>

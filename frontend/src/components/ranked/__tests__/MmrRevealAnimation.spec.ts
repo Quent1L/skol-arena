@@ -67,6 +67,26 @@ afterEach(() => {
 })
 
 describe('MmrRevealAnimation', () => {
+  it('waits on the current rating while pending, then counts once the move lands', async () => {
+    const pending = makeMmrEvent({ mmrBefore: 1000, mmrAfter: 1000, mmrDelta: 0 })
+    const wrapper = mount(MmrRevealAnimation, {
+      props: { event: pending, tiers: TIERS, pending: true },
+    })
+
+    await runToEnd()
+    expect(counter()).toBe('1000')
+    expect(document.body.querySelector('[data-testid="mmr-delta-pending"]')).not.toBeNull()
+    expect(continueBtn()).toBeUndefined()
+
+    await wrapper.setProps({
+      event: makeMmrEvent({ mmrBefore: 1000, mmrAfter: 1032, mmrDelta: 32 }),
+      pending: false,
+    })
+    await runToEnd()
+    expect(counter()).toBe('1032')
+    expect(continueBtn()).toBeDefined()
+  })
+
   it('runs to the final MMR, and only then offers Continue', async () => {
     mountReveal({ mmrBefore: 1000, mmrAfter: 1032, mmrDelta: 32 })
 
@@ -77,6 +97,14 @@ describe('MmrRevealAnimation', () => {
 
     expect(counter()).toBe('1032')
     expect(continueBtn()).toBeDefined()
+  })
+
+  it('counts the points won up to the full swing, even when it is not after minus before', async () => {
+    // A shield or a floor makes mmrDelta differ from the plain difference.
+    mountReveal({ mmrBefore: 1000, mmrAfter: 1020, mmrDelta: 25 })
+    await runToEnd()
+    const delta = document.body.querySelector('[data-testid="mmr-delta"]')?.textContent?.trim()
+    expect(delta).toBe('+25')
   })
 
   it('Escape closes only once the card has settled, never mid-reveal', async () => {
@@ -237,5 +265,25 @@ describe('MmrRevealAnimation', () => {
     expect(vi.getTimerCount()).toBeGreaterThan(0)
     wrapper.unmount()
     expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('a challenge decider shows the stake and the shield once settled, never on a provisional event', async () => {
+    const challenge = {
+      mmrBefore: 1000,
+      mmrAfter: 1020,
+      mmrDelta: 20,
+      challengeDelta: 6,
+      shieldDelta: 7,
+    }
+    mountReveal(challenge)
+    expect(bodyText()).not.toContain('challengeDeltaLines.won')
+    await runToEnd()
+    expect(bodyText()).toContain('challengeDeltaLines.won')
+    expect(bodyText()).toContain('challengeDeltaLines.shield')
+
+    document.body.innerHTML = ''
+    mountReveal({ ...challenge, eventType: 'provisional' })
+    await runToEnd()
+    expect(bodyText()).not.toContain('challengeDeltaLines.won')
   })
 })

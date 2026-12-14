@@ -21,8 +21,9 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const APP_URL = 'http://localhost:5173'
-const API_URL = 'http://localhost:3000'
+/** Overridable to capture a built app served by its own backend, next to a running dev stack. */
+const APP_URL = process.env.SHOTS_APP_URL ?? 'http://localhost:5173'
+const API_URL = process.env.SHOTS_APP_URL ?? 'http://localhost:3000'
 const CONNECTION = 'postgres://skolarena:skolarena@localhost:5436/skolarena_showcase'
 const OUT_DIR = fileURLToPath(new URL('../src/assets/screenshots', import.meta.url))
 
@@ -50,7 +51,7 @@ async function resolveTargets() {
     return rows[0] as Record<string, string>
   }
 
-  const summer = await one(`select id from tournaments where name = 'Summer League 2026'`)
+  const league = await one(`select id from tournaments where name = 'Winter League 2026'`)
   const season = await one(`select id from tournaments where name = 'Ranked Season 4'`)
   const cup = await one(`select id from tournaments where name = 'Friday Night Cup'`)
   const theo = await one(`select id from app_users where display_name = 'Theo Marchand'`)
@@ -68,7 +69,7 @@ async function resolveTargets() {
 
   await client.end()
   return {
-    summerId: summer.id,
+    leagueId: league.id,
     seasonId: season.id,
     cupId: cup.id,
     theoId: theo.id,
@@ -107,6 +108,17 @@ type Shot = {
   waitFor?: string
   /** Extra settling time for charts and count-up animations, in ms. */
   settle?: number
+  /** Interaction needed before the shutter fires. */
+  prepare?: (page: Page) => Promise<void>
+}
+
+/** On a phone the bracket opens on the round being played, here an empty final. */
+async function showFirstRound(page: Page) {
+  const previous = page.getByRole('button', { name: 'Previous' }).first()
+  while ((await previous.isVisible()) && (await previous.isEnabled())) {
+    await previous.click()
+    await page.waitForTimeout(600)
+  }
 }
 
 async function capture(page: Page, shot: Shot, device: DeviceName) {
@@ -114,6 +126,7 @@ async function capture(page: Page, shot: Shot, device: DeviceName) {
   if (shot.waitFor) {
     await page.waitForSelector(shot.waitFor, { timeout: 15_000, state: 'visible' })
   }
+  await shot.prepare?.(page)
   await page.waitForTimeout(shot.settle ?? 900)
 
   // Screens shorter than the viewport would otherwise be padded with dead space
@@ -162,9 +175,9 @@ async function main() {
   const targets = await resolveTargets()
   const shots: Shot[] = [
     { name: 'tournaments', path: '/' },
-    { name: 'standings', path: `/tournaments/${targets.summerId}/standings` },
+    { name: 'standings', path: `/tournaments/${targets.leagueId}/standings` },
     { name: 'ranked', path: `/tournaments/${targets.seasonId}/standings` },
-    { name: 'bracket', path: `/tournaments/${targets.cupId}/bracket` },
+    { name: 'bracket', path: `/tournaments/${targets.cupId}/bracket`, prepare: showFirstRound },
     { name: 'player', path: `/players/${targets.theoId}` },
     { name: 'match', path: `/matches/${targets.pendingMatchId}` },
     // Both panes of the season's Stats tab. They are one component switched by a

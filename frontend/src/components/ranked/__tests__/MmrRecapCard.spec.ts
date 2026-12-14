@@ -30,7 +30,7 @@ function mountCard(events: MmrAnimationEventResponse[], tiers?: ClientRankTier[]
 
 // MmrRecapCard teleports to <body>; query there and reset between tests.
 const netEl = () => document.body.querySelector('.text-4xl')?.textContent?.trim()
-const summaryEl = () => document.body.querySelector('.text-gray-400')?.textContent?.trim()
+const summaryEl = () => document.body.querySelector('.text-muted')?.textContent?.trim()
 const rowDeltas = () =>
   [...document.body.querySelectorAll('.divide-y .font-mono')].map((n) => n.textContent?.trim())
 const toggleBtn = () =>
@@ -55,6 +55,13 @@ afterEach(() => {
 })
 
 describe('MmrRecapCard', () => {
+  it('keeps the page behind from scrolling until it closes', () => {
+    const wrapper = mountCard([ev()])
+    expect(document.body.style.overflow).toBe('hidden')
+    wrapper.unmount()
+    expect(document.body.style.overflow).toBe('')
+  })
+
   it('net total = sum of displayDelta (falls back to mmrDelta when null)', () => {
     mountCard([
       ev({ reason: 'recalculated', mmrDelta: 18, displayDelta: 3 }),
@@ -190,5 +197,25 @@ describe('MmrRecapCard', () => {
     expect(document.body.textContent).toContain('1062 → 1062')
     await runToEnd()
     expect(document.body.textContent).toContain('1062 → 1050')
+  })
+
+  it('shows the score of a challenge once, on its last match', () => {
+    const challenge = {
+      challengeId: 'c1',
+      format: 'bo3' as const,
+      myWins: 2,
+      opponentWins: 0,
+      winsToDecide: 2,
+    }
+    mountCard([ev({ id: 'e1', challenge }), ev({ id: 'e2', challenge }), ev({ id: 'e3' })])
+    const lines = document.body.querySelectorAll('[data-test="challenge-series-progress"]')
+    expect(lines).toHaveLength(1)
+    expect(document.body.querySelectorAll('.divide-y > div')[1].contains(lines[0])).toBe(true)
+  })
+
+  it('a challenge decider row details the stake and the shield', () => {
+    mountCard([ev({ mmrDelta: 20, displayDelta: 20, challengeDelta: 6, shieldDelta: 7 }), ev()])
+    expect(document.body.querySelectorAll('[data-test="challenge-delta-lines"]')).toHaveLength(1)
+    expect(document.body.textContent).toContain('challengeDeltaLines.shield')
   })
 })

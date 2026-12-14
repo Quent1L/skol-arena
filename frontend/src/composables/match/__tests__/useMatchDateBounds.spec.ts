@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, ref } from 'vue'
 import type { ClientBaseTournament } from '@skol-arena/shared/types/index'
-import { dateRangeIssue, useMatchDateBounds } from '../useMatchDateBounds'
+import { dateRangeIssue, playedAtForResult, useMatchDateBounds } from '../useMatchDateBounds'
 
 const matchMaxAgeHours = ref(0)
 
@@ -79,5 +79,35 @@ describe('dateRangeIssue', () => {
   it('has nothing to say without a date or without bounds', () => {
     expect(dateRangeIssue(null, min, max)).toBeNull()
     expect(dateRangeIssue(new Date(2030, 0, 1), undefined, undefined)).toBeNull()
+  })
+})
+
+describe('playedAtForResult', () => {
+  const now = new Date(2026, 9, 10, 18, 0)
+  const min = new Date(2026, 9, 8)
+  const max = new Date(2026, 9, 12, 23, 59)
+  const yesterday = new Date(2026, 9, 9, 20, 0)
+  const tomorrow = new Date(2026, 9, 11, 20, 0)
+
+  afterEach(() => void vi.useRealTimers())
+
+  it('keeps a past date someone chose, but not a generated one', () => {
+    vi.useFakeTimers({ now })
+    expect(playedAtForResult(yesterday, { min, max, generated: false })).toEqual(yesterday)
+    expect(playedAtForResult(yesterday, { min, max, generated: true })).toEqual(now)
+  })
+
+  it('replaces a date to come, which would hide the result step', () => {
+    vi.useFakeTimers({ now })
+    expect(playedAtForResult(tomorrow, { min, max, generated: false })).toEqual(now)
+  })
+
+  it('stays within a tournament that is over, or not started', () => {
+    vi.useFakeTimers({ now: new Date(2026, 10, 1) })
+    const late = new Date(2026, 9, 20)
+    expect(playedAtForResult(late, { min, max, generated: true })).toEqual(max)
+    expect(playedAtForResult(yesterday, { min, max, generated: true })).toEqual(yesterday)
+    vi.setSystemTime(new Date(2026, 9, 1))
+    expect(playedAtForResult(tomorrow, { min, max, generated: true })).toEqual(tomorrow)
   })
 })

@@ -43,7 +43,7 @@ const chartData = computed(() => ({
     {
       label: t('rulesEngineOverview.timelineBadges'),
       data: filledDays.value.map((d) => d.badges),
-      backgroundColor: '#f59e0b',
+      backgroundColor: '#ff9420',
     },
   ],
 }))

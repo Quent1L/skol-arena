@@ -1,9 +1,12 @@
 /* ── Layout tokens ── */
 :root {
-  --layout-background: #020617;
-  --layout-card: #0f172a;
-  --layout-card-hover: #1e293b;
-  --layout-border: #334155;
+  /* Height of the sticky AppHeader: whatever sticks below it offsets itself by this. */
+  --app-header-h: 3.5rem;
+
+  --layout-background: var(--color-background);
+  --layout-card: var(--color-surface-container-low);
+  --layout-card-hover: var(--color-surface-container);
+  --layout-border: var(--color-outline-variant);
 
   /* Rank colors */
   --rank-challenger-bg: #334155;
@@ -23,18 +26,19 @@
   --rank-legend-border: #ef4444;
 
   /* MMR delta */
-  --mmr-positive: #4ade80;
-  --mmr-negative: #f87171;
+  --mmr-positive: var(--color-match-win);
+  --mmr-negative: var(--color-match-loss);
   --mmr-neutral: #94a3b8;
 }
 
-.main-app {
-  background: var(--color-gray-900);
+@media (min-width: 768px) {
+  :root {
+    --app-header-h: 4rem;
+  }
 }
 
-header {
-  background: var(--color-gray-800);
-  border-bottom: 1px solid var(--color-gray-800);
+.main-app {
+  background: var(--color-background);
 }
 
 /* ── Rank badges ── */
@@ -84,8 +88,22 @@ header {
 /* ── Focus ── */
 /* Layered so a component's own outline-none (inputs inside a ringed field) wins over it. */
 @layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-headline);
+  }
+
   :focus-visible {
     outline: 2px solid var(--ui-color-primary-500);
+  }
+
+  /* A press gives way under the finger or the mouse. Tabs, switches and select triggers
+     (they carry a role) keep still: a menu is measured on its trigger. A component's own
+     `active:scale-*` wins. UButton has the same in its theme (vite.config.ts). */
+  button:not([role], :disabled):active {
+    scale: 0.97;
+    filter: brightness(0.85);
   }
 }
 
@@ -139,8 +157,7 @@ html {
   background: linear-gradient(
     100deg,
     transparent 35%,
-    rgba(144, 74, 228, 0.14) 48%,
-    rgba(228, 103, 255, 0.2) 52%,
+    rgba(210, 187, 255, 0.07) 50%,
     transparent 65%
   );
   transform: translateX(-100%);
@@ -157,4 +174,55 @@ html {
   .sk-shimmer::after {
     display: none;
   }
+}
+
+/* ── Tournament title morph (utils/title-morph.ts) ── */
+/* The name travels from its card to the page title, on its own: only the new picture
+   shows, the two sizes never overlap. It scales off the group's height and stays
+   left-aligned, so the text grows instead of stretching. */
+::view-transition-group(tournament-title) {
+  animation-duration: 0.3s;
+  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+::view-transition-new(tournament-title) {
+  width: auto;
+  height: 100%;
+  animation: none;
+}
+
+/* The sticky header is on both screens: it stays put, above the moving title. */
+::view-transition-group(app-header) {
+  z-index: 1;
+  animation: none;
+}
+
+::view-transition-new(app-header) {
+  animation: none;
+}
+
+::view-transition-old(tournament-title),
+::view-transition-old(app-header) {
+  display: none;
+}
+
+/* One page leaves before the other comes in: the two scroll positions differ, and a
+   plain crossfade shows both lists on top of each other. */
+::view-transition-old(root) {
+  animation-duration: 0.08s;
+}
+
+::view-transition-new(root) {
+  animation-duration: 0.18s;
+  animation-delay: 0.06s;
+}
+
+/* Shows between the two pages, black otherwise. */
+::view-transition {
+  background: var(--color-background);
+}
+
+/* The new page is short until its tab loads: without this the scrollbar blinks. */
+html:active-view-transition {
+  overflow-y: scroll;
 }

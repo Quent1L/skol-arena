@@ -1,7 +1,7 @@
 ---
 layout: ../../layouts/DocsLayout.astro
-title: Deployment
-description: Docker image, Docker Compose setup, first boot, and platform notes.
+title: Deploy with Docker Compose
+description: Deploy Skol Arena on your own server with Docker Compose, from the first boot to backups, upgrades and demo data.
 ---
 
 ## Docker image
@@ -162,14 +162,15 @@ To try Skol Arena without entering anything by hand, start it with
 that has been playing for a few months:
 
 - **16 players**, some with an avatar, including a super admin and a tournament admin;
-- **three disciplines**: Pool (8-ball) — with three ways to end a match: standard win,
+- **four disciplines**: Pool (8-ball) — with three ways to end a match: standard win,
   win on foul (black ball potted early, scratch on the black…) and forfeit (no-show,
-  withdrawal) — table football and darts;
-- **six competitions**: an ongoing pool league, last season's finished one, a ranked
-  season with its ladder and the default tiers, a cup bracket waiting for its final, a table
-  football league played by fixed teams of two, and a darts open still taking
-  registrations;
-- **close to 400 matches**, a few of them waiting for your confirmation and one disputed;
+  withdrawal) — table football, darts and kart racing;
+- **seven competitions**: an ongoing pool league, last season's finished one, a ranked
+  season with its ladder, the default tiers and challenges turned on (one waiting for your
+  answer, one in progress, others finished or expired), a kart racing ranked season whose races
+  oppose three or four drivers, a cup bracket waiting for its final, a table football
+  league played by fixed teams of two, and a darts open still taking registrations;
+- **just over 400 matches**, a few of them waiting for your confirmation and one disputed;
 - **fair-play and MVP votes** on the leagues and the ranked season, so their rankings and
   the players of the week are already filled in.
 

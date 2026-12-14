@@ -6,15 +6,20 @@ import * as schema from "../../../db/schema";
 // Initialize the test database BEFORE any imports that use `db`.
 const testDb: PgliteDatabase<typeof schema> = await createTestDatabase();
 
-import { count, eq, isNotNull } from "drizzle-orm";
+import { and, count, eq, isNotNull, ne } from "drizzle-orm";
 import { initializeDemoDataIfRequested, isDemoDataRequested } from "../../../utils/init-demo-data";
 import { initializeAdminIfNeeded } from "../../../utils/init-admin";
 import { DEMO_PEOPLE, POOL_OUTCOMES } from "../../../demo/demo-dataset";
+import { challengeService } from "../../../services/challenge.service";
 import {
   appUsers,
+  challenges,
   disciplines,
+  mmrHistory,
+  notifications,
   fairPlayVotes,
   matches,
+  matchSides,
   mvpVotes,
   outcomeTypes,
   playerMmr,
@@ -119,6 +124,7 @@ describe("initializeDemoDataIfRequested", () => {
       "championship/flex/open",
       "championship/static/ongoing",
       "ranked/flex/ongoing",
+      "ranked/flex/ongoing",
     ]);
 
     // Something for the visitor to confirm, and a dispute.
@@ -138,7 +144,7 @@ describe("initializeDemoDataIfRequested", () => {
     expect(withReason[0]!.n).toBeGreaterThan(0);
 
     // The ladder was computed by the engine, not left at the base rating.
-    const ranked = rows.find((t) => t.mode === "ranked")!;
+    const ranked = rows.find((t) => t.mode === "ranked" && t.maxSidesPerMatch === 2)!;
     const ladder = await testDb.select().from(playerMmr).where(eq(playerMmr.seasonId, ranked.id));
     expect(ladder).toHaveLength(DEMO_PEOPLE.length);
     expect(new Set(ladder.map((p) => p.currentMmr)).size).toBeGreaterThan(1);
@@ -147,8 +153,40 @@ describe("initializeDemoDataIfRequested", () => {
     const tiers = await testDb.select().from(rankTiers).where(eq(rankTiers.seasonId, ranked.id));
     expect(tiers.map((t) => t.nameKey).sort()).toEqual(["CHALLENGER", "CONFIRMED", "EXPERT", "LEGEND", "ROOKIE"]);
 
+    // Challenges: one per screen state, settled by the replay, an invitation in the admin's bell.
+    expect(await testDb.select().from(challenges).where(eq(challenges.tournamentId, ranked.id))).toHaveLength(5);
+    const [alex] = await testDb.select().from(appUsers).where(eq(appUsers.role, "super_admin"));
+    const section = async (name: "to_answer" | "ongoing" | "finished") =>
+      (await challengeService.list(ranked.id, alex!.id, { section: name, limit: 20, offset: 0 })).data
+        .map((c) => c.status)
+        .sort();
+    expect(await section("to_answer")).toEqual(["pending"]);
+    expect(await section("ongoing")).toContain("active");
+    expect(await section("finished")).toEqual(["completed", "completed", "expired"]);
+    const settled = await testDb.select().from(mmrHistory).where(ne(mmrHistory.challengeDelta, 0));
+    expect(settled.length).toBeGreaterThan(0);
+    const invitations = await testDb
+      .select()
+      .from(notifications)
+      .where(and(eq(notifications.userId, alex!.id), eq(notifications.type, "CHALLENGE_RECEIVED")));
+    expect(invitations).toHaveLength(1);
+
+    // The kart season shows N-way matches: 3+ sides, each with its placement, rated by the engine.
+    const kart = rows.find((t) => t.mode === "ranked" && t.maxSidesPerMatch > 2)!;
+    const kartSides = await testDb
+      .select({ matchId: matchSides.matchId, rank: matchSides.rank })
+      .from(matchSides)
+      .innerJoin(matches, eq(matches.id, matchSides.matchId))
+      .where(eq(matches.tournamentId, kart.id));
+    const sidesPerMatch = new Map<string, number>();
+    for (const { matchId } of kartSides) sidesPerMatch.set(matchId, (sidesPerMatch.get(matchId) ?? 0) + 1);
+    expect([...sidesPerMatch.values()].some((n) => n > 2)).toBe(true);
+    expect(kartSides.every((s) => s.rank !== null)).toBe(true);
+    const kartLadder = await testDb.select().from(playerMmr).where(eq(playerMmr.seasonId, kart.id));
+    expect(new Set(kartLadder.map((p) => p.currentMmr)).size).toBeGreaterThan(1);
+
     // Fair-play everywhere it is on, MVP in the team league.
-    expect(await testDb.select().from(tournamentVoteConfigs)).toHaveLength(3);
+    expect(await testDb.select().from(tournamentVoteConfigs)).toHaveLength(4);
     const [{ n: fairPlay }] = (await testDb.select({ n: count() }).from(fairPlayVotes)) as [{ n: number }];
     const [{ n: mvp }] = (await testDb.select({ n: count() }).from(mvpVotes)) as [{ n: number }];
     expect(fairPlay).toBeGreaterThan(0);

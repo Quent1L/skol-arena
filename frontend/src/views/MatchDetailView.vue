@@ -1,5 +1,9 @@
 <template>
-  <div class="match-detail-view mx-auto w-full max-w-4xl px-3 py-4 sm:px-6 sm:py-6">
+  <div
+    class="match-detail-view mx-auto w-full max-w-4xl px-3 py-4 has-[[data-action-bar]]:max-sm:pb-40 sm:px-6 sm:py-6"
+  >
+    <!-- On a phone the response bar is fixed to the bottom edge (data-action-bar in
+         MatchConfirmation): room is kept for it so it never covers the end of the page. -->
     <!-- Skeleton mirrors the real layout so the page does not jump when data lands -->
     <div v-if="loading" class="space-y-4">
       <USkeleton class="h-[2.5rem] w-full rounded-xl!" />
@@ -25,7 +29,7 @@
     <div v-else-if="match" class="space-y-4">
       <!-- Top bar: back, context, status, actions. One line at every width. -->
       <div
-        class="sticky top-0 z-20 -mx-3 flex items-center gap-2 border-b border-slate-700/40 bg-gray-900/85 px-3 py-2 backdrop-blur-md sm:-mx-6 sm:px-6"
+        class="sticky top-(--app-header-h) z-20 -mx-3 flex items-center gap-2 border-b border-outline-variant bg-background px-3 py-2 sm:-mx-6 sm:px-6"
       >
         <!-- On mobile the header's back button does this job. -->
         <UButton
@@ -48,7 +52,7 @@
         <div class="flex shrink-0 items-center gap-1.5">
           <span class="flex h-1.5 w-1.5 rounded-full" :class="statusDotClass(match.status)" />
           <span
-            class="font-label text-[10px] font-bold uppercase tracking-tighter"
+            class="font-label text-xs font-bold tracking-tighter"
             :class="statusTextClass(match.status)"
           >
             {{ statusLabel(match.status) }}
@@ -60,32 +64,72 @@
 
       <!-- Hero scoreboard -->
       <SurfacePanel class="reveal" :style="revealDelay(0)" :padded="false">
-        <div class="relative overflow-hidden" :class="heroGlowClass">
-          <i
-            class="pointer-events-none absolute -right-4 -top-3 text-7xl text-white/[0.04]"
-            :class="isFinalized ? 'fa fa-trophy' : 'fa fa-hourglass-half'"
-            aria-hidden="true"
-          />
-
+        <div class="relative overflow-hidden">
           <div class="relative px-3 pt-3 sm:px-5 sm:pt-4">
             <div class="flex flex-wrap items-center gap-2">
               <span
                 v-if="modeLabel"
-                class="font-label rounded-full border border-slate-600/60 bg-slate-900/50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted"
+                class="font-label rounded-full border border-outline-variant bg-background px-2 py-0.5 text-xs font-bold text-muted"
               >
                 {{ modeLabel }}
               </span>
               <span v-if="match.outcomeType" class="font-label text-[11px] text-muted">
                 {{ match.outcomeType.name }}
               </span>
+              <ULink
+                v-if="match.challengeId"
+                :to="{
+                  name: 'challenge-detail',
+                  params: { id: match.tournamentId, challengeId: match.challengeId },
+                }"
+                class="font-label ml-auto flex items-center gap-1.5 rounded-full border border-tertiary/40 bg-tertiary-container px-2 py-0.5 text-xs font-bold text-tertiary hover:bg-tertiary-container"
+                data-test="match-detail-challenge"
+              >
+                <i class="fa-solid fa-khanda" aria-hidden="true" />
+                {{ t('matchDetailView.seeChallenge') }}
+                <i class="fa fa-chevron-right text-[10px]" aria-hidden="true" />
+              </ULink>
             </div>
           </div>
+
+          <!-- Three sides or more: every side in finishing order, its place and score
+               on its panel. One column on a phone, a grid from sm:. -->
+          <ol
+            v-if="isNway"
+            class="relative grid grid-cols-1 gap-2 px-2 pb-4 pt-2 sm:grid-cols-2 sm:gap-3 sm:px-5 sm:pb-6 lg:grid-cols-3"
+            data-testid="match-ranking"
+          >
+            <li v-for="side in placedSides" :key="side.position" class="relative">
+              <span
+                class="font-headline absolute left-3 top-2 z-10 text-xl font-extrabold tabular-nums"
+                :class="placeClass(side.rank)"
+                data-testid="match-ranking-place"
+                >{{ hasReportedWinner && side.rank != null ? side.rank : '–' }}</span
+              >
+              <span
+                v-if="showScore && hasReportedWinner"
+                class="font-headline absolute right-3 top-2 z-10 text-xl font-extrabold tabular-nums"
+                :class="scoreClass(side)"
+                >{{ side.score ?? 0 }}</span
+              >
+              <MatchSidePanel
+                :side="side"
+                :fallback-name="t('matchDetailView.team', { number: side.position })"
+                :mode="match.tournament?.mode"
+                :is-finalized="isFinalized"
+                :show-winner="hasReportedWinner"
+                :confirmation-statuses="confirmationStatuses"
+                :tournament-id="match.tournamentId"
+              />
+            </li>
+          </ol>
 
           <!-- Phone: the score takes its own full-width row so the two sides split the
                remaining width evenly and the names stay readable. From sm: the classic
                A | score | B duel. -->
           <div
-            class="relative grid grid-cols-2 items-start gap-2 px-2 pb-4 pt-2 sm:grid-cols-[1fr_auto_1fr] sm:gap-6 sm:px-5 sm:pb-6"
+            v-else
+            class="relative grid grid-cols-2 items-stretch gap-2 px-2 pb-4 pt-2 sm:grid-cols-[1fr_auto_1fr] sm:gap-6 sm:px-5 sm:pb-6"
           >
             <MatchSidePanel
               :side="sideA"
@@ -108,13 +152,19 @@
             >
               <div
                 v-if="showScore"
-                class="font-headline flex items-center gap-2 text-5xl font-black tabular-nums tracking-tighter sm:gap-4 sm:text-7xl"
+                class="font-headline flex items-center gap-2 text-5xl font-extrabold tabular-nums tracking-tighter sm:gap-4 sm:text-7xl"
               >
                 <span :class="scoreClass(sideA)">{{ displayScoreA }}</span>
-                <span class="h-8 w-px shrink-0 bg-slate-600/60 sm:h-14" aria-hidden="true" />
+                <span
+                  class="h-8 w-px shrink-0 bg-surface-container-highest sm:h-14"
+                  aria-hidden="true"
+                />
                 <span :class="scoreClass(sideB)">{{ displayScoreB }}</span>
               </div>
-              <div v-else class="font-headline text-2xl font-black tracking-tighter sm:text-3xl">
+              <div
+                v-else
+                class="font-headline text-2xl font-extrabold tracking-tighter sm:text-3xl"
+              >
                 {{ t('matchCard.vs') }}
               </div>
             </div>
@@ -134,6 +184,18 @@
         </div>
       </SurfacePanel>
 
+      <!-- What a scheduled match is opened for: entering its result. -->
+      <UButton
+        v-if="awaitsResult"
+        class="reveal w-full justify-center sm:mx-auto sm:flex sm:w-72"
+        :style="revealDelay(1)"
+        size="xl"
+        icon="i-fa7-solid:pen"
+        :label="t('matchDetailView.completeMatch')"
+        data-test="complete-match"
+        @click="completeMatch"
+      />
+
       <!-- Pre-match balance (ranked only) -->
       <SurfacePanel v-if="balance" class="reveal" :style="revealDelay(1)">
         <template #header>
@@ -146,22 +208,25 @@
         />
       </SurfacePanel>
 
-      <!-- Meta strip -->
-      <SurfacePanel v-if="metaItems.length > 0" class="reveal" :style="revealDelay(2)">
-        <div class="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
-          <div v-for="item in metaItems" :key="item.label" class="min-w-0">
-            <div
-              class="font-label flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-muted"
-            >
-              <i :class="item.icon" class="w-3 text-center" aria-hidden="true" />
-              {{ item.label }}
-            </div>
-            <div class="mt-0.5 truncate text-sm font-semibold text-white/90" :title="item.value">
-              {{ item.value }}
-            </div>
-          </div>
+      <!-- Meta: supporting facts, read once to check the result. Plain lines under the
+           score rather than a panel of their own, so the decision below stays in reach. -->
+      <dl
+        v-if="metaItems.length > 0"
+        class="reveal flex flex-wrap gap-x-5 gap-y-1.5 px-1 text-sm"
+        :style="revealDelay(2)"
+      >
+        <div
+          v-for="item in metaItems"
+          :key="item.label"
+          class="flex min-w-0 items-baseline gap-1.5"
+        >
+          <dt class="shrink-0 text-muted">
+            <i :class="item.icon" class="mr-1 w-3 text-center text-xs" aria-hidden="true" />
+            {{ item.label }}
+          </dt>
+          <dd class="truncate font-medium text-white/90" :title="item.value">{{ item.value }}</dd>
         </div>
-      </SurfacePanel>
+      </dl>
 
       <!-- Both children are single-root with their own v-if, so a hidden one collapses to a
            comment node and does not leave a gap in the space-y rhythm. -->
@@ -206,7 +271,6 @@
           <SectionHeader
             icon="fa fa-shield-halved"
             :title="t('matchDetailView.adminActionsTitle')"
-            accent-class="bg-amber-400"
           />
         </template>
 
@@ -240,7 +304,7 @@
         :ui="{ content: 'sm:max-w-xl', footer: 'justify-end' }"
       >
         <template #body>
-          <p v-if="match.status === 'finalized'" class="mb-2 font-semibold text-amber-400">
+          <p v-if="match.status === 'finalized'" class="mb-2 font-semibold text-gold">
             <i class="fa fa-triangle-exclamation mr-1" aria-hidden="true" />
             {{ t('matchDetailView.cancelFinalizedWarning') }}
           </p>
@@ -291,11 +355,13 @@
 </template>
 
 <script setup lang="ts">
+import { isNwayMatch, sortByPlacement } from '@/utils/match-sides'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useMatchService } from '@/composables/match/match.service'
 import { useAuth } from '@/composables/useAuth'
+import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { useViewport } from '@/composables/useViewport'
 import { useHeaderBackOverride } from '@/composables/ui/useHeaderBack'
 import type { OverflowMenuItem } from '@/components/OverflowMenuButton.vue'
@@ -335,6 +401,7 @@ import { onWsEvent } from '@/composables/notification/notification.socket'
 import { useNotificationService } from '@/composables/notification/notification.service'
 
 const { t, locale } = useI18n()
+const confirm = useConfirmDialog()
 const { isMobile } = useViewport()
 const { statusLabel, statusDotClass, statusTextClass } = useMatchStatus()
 const route = useRoute()
@@ -354,8 +421,14 @@ useHeaderBackOverride(() => {
   goBack()
   return true
 })
-const { getMatch, respondToMatch, finalizeMatch, cancelMatch, subscribeToMatchUpdates } =
-  useMatchService()
+const {
+  getMatch,
+  respondToMatch,
+  finalizeMatch,
+  cancelMatch,
+  restoreMatch,
+  subscribeToMatchUpdates,
+} = useMatchService()
 const { appUser } = useAuth()
 // Tiers drive the reveal animation's icon, colours and progress bar. This view never
 // loads the tournament, so they have to be fetched on their own.
@@ -441,6 +514,17 @@ const currentUser = computed(() => appUser.value)
 const sideA = computed(() => match.value?.sides.find((s) => s.position === 1))
 const sideB = computed(() => match.value?.sides.find((s) => s.position === 2))
 
+const isNway = computed(() => isNwayMatch(match.value?.sides ?? []))
+const placedSides = computed(() => sortByPlacement(match.value?.sides ?? []))
+
+function placeClass(rank: number | null): string {
+  if (!hasReportedWinner.value || rank == null) return 'text-white/40'
+  if (rank === 1) return 'text-gold'
+  if (rank === 2) return 'text-default'
+  if (rank === 3) return 'text-gold'
+  return 'text-white/50'
+}
+
 const isFinalized = computed(() => match.value?.status === 'finalized')
 
 /**
@@ -477,7 +561,7 @@ async function loadBalance() {
 const balance = computed(() => {
   const a = sideA.value
   const b = sideB.value
-  if (!a || !b) return null
+  if (!a || !b || isNway.value) return null
   return computeMatchBalance(
     [a, b].map((s) => ({ position: s.position, playerIds: s.players.map((p) => p.id) })),
     balanceStandings.value,
@@ -504,7 +588,10 @@ const confirmationStatuses = computed(() => {
   return buildConfirmationStatusMap(m)
 })
 
-const showScore = computed(() => match.value?.tournament?.scoreEnabled !== false)
+/** A scheduled match is stored at 0-0, which would read as a result. */
+const showScore = computed(
+  () => match.value?.tournament?.scoreEnabled !== false && match.value?.status !== 'scheduled',
+)
 
 const modeLabel = computed(() => {
   const mode = match.value?.tournament?.mode
@@ -541,13 +628,6 @@ function scoreClass(side?: MatchDetailSide): string {
   if (side?.isWinner) return 'text-match-win'
   return 'text-white/40'
 }
-
-const heroGlowClass = computed(() => {
-  if (!isFinalized.value) return ''
-  if (sideA.value?.isWinner) return 'hero-glow hero-glow-left'
-  if (sideB.value?.isWinner) return 'hero-glow hero-glow-right'
-  return ''
-})
 
 /** Sections fade in top to bottom, establishing the reading order once on load. */
 function revealDelay(index: number): Record<string, string> {
@@ -613,6 +693,26 @@ const finalizedAmendRights = computed(() => {
 const canCancelFinalizedMatch = computed(() => finalizedAmendRights.value?.canCancel ?? false)
 const canCorrectFinalizedMatch = computed(() => finalizedAmendRights.value?.canCorrect ?? false)
 
+/** Only a match cancelled after it was finalized has a result to bring back; brackets moved on. */
+const canRestoreMatch = computed(
+  () =>
+    canManageMatch.value &&
+    match.value?.status === 'cancelled' &&
+    !!match.value.result?.finalizedAt &&
+    match.value.tournament?.mode !== 'bracket',
+)
+
+async function handleRestore() {
+  if (!match.value) return
+  const ok = await confirm({
+    title: t('matchDetailView.restoreMatch'),
+    message: t('matchDetailView.restoreConfirmation'),
+  })
+  if (!ok || !(await restoreMatch(match.value.id))) return
+  match.value = await getMatch(match.value.id)
+  syncMatchSubscription()
+}
+
 const canCancelMatch = computed(() => {
   if (!match.value) return false
   if (match.value.status === 'cancelled' || match.value.tournament?.mode === 'bracket') return false
@@ -638,6 +738,11 @@ const canEditMatch = computed(() => {
   }
   return canManageMatch.value || (isParticipant.value && isResultAuthor.value)
 })
+
+/** A bracket match still waiting for an opponent has no result to enter yet. */
+const awaitsResult = computed(
+  () => canEditMatch.value && match.value?.status === 'scheduled' && match.value.sides.length >= 2,
+)
 
 /**
  * The thread is private to the people involved: participants and organizers.
@@ -678,7 +783,7 @@ const canRematchMatch = computed(() => {
  */
 const actionItems = computed<OverflowMenuItem[]>(() => {
   const items: OverflowMenuItem[] = []
-  if (canEditMatch.value) {
+  if (canEditMatch.value && !awaitsResult.value) {
     items.push({
       label: t(
         match.value?.status === 'finalized'
@@ -694,6 +799,13 @@ const actionItems = computed<OverflowMenuItem[]>(() => {
       label: t('matchDetailView.rematchMatch'),
       icon: 'i-fa7-solid:rotate-right',
       command: rematchMatch,
+    })
+  }
+  if (canRestoreMatch.value) {
+    items.push({
+      label: t('matchDetailView.restoreMatch'),
+      icon: 'i-fa7-solid:rotate-left',
+      command: handleRestore,
     })
   }
   if (canCancelMatch.value) {
@@ -717,6 +829,9 @@ function metaLabel(key: string): string {
   return (label.endsWith(':') ? label.slice(0, -1) : label).trimEnd()
 }
 
+const sameMinute = (a: Date, b: Date) =>
+  Math.floor(new Date(a).getTime() / 60_000) === Math.floor(new Date(b).getTime() / 60_000)
+
 const metaItems = computed<{ icon: string; label: string; value: string }[]>(() => {
   const m = match.value
   if (!m) return []
@@ -736,20 +851,15 @@ const metaItems = computed<{ icon: string; label: string; value: string }[]>(() 
       value: m.creator.displayName,
     })
   }
-  if (m.result?.reportedAt) {
+  // Entered on the spot is the usual case: only a late entry is worth a line of its own.
+  if (m.result?.reportedAt && !sameMinute(m.result.reportedAt, m.playedAt)) {
     items.push({
       icon: 'fa fa-pen-to-square',
       label: metaLabel('matchDetailView.reportedAt'),
       value: formatDate(m.result.reportedAt),
     })
   }
-  if (m.outcomeType) {
-    items.push({
-      icon: 'fa fa-flag-checkered',
-      label: metaLabel('matchDetailView.outcomeType'),
-      value: m.outcomeType.name,
-    })
-  }
+  // The outcome type is already printed in the scoreboard header.
   if (m.outcomeReason) {
     items.push({
       icon: 'fa fa-circle-info',
@@ -901,10 +1011,12 @@ const LONG_DATE_FORMAT: Intl.DateTimeFormatOptions = {
 }
 
 // The meta strip is two columns on a phone: a spelled-out month pushes the time out of view
+// Same shape as the match cards ("8 déc. 2026, 20:13"): 08/12/26 reads differently
+// on either side of the Atlantic.
 const COMPACT_DATE_FORMAT: Intl.DateTimeFormatOptions = {
-  day: '2-digit',
-  month: '2-digit',
-  year: '2-digit',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
   hour: '2-digit',
   minute: '2-digit',
 }
@@ -923,30 +1035,6 @@ onMounted(() => {
 <style scoped>
 .match-detail-view {
   min-height: 100vh;
-}
-
-.hero-glow::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.hero-glow-left::before {
-  background: radial-gradient(
-    ellipse 60% 70% at 18% 45%,
-    color-mix(in srgb, var(--color-match-win) 12%, transparent),
-    transparent 70%
-  );
-}
-
-.hero-glow-right::before {
-  background: radial-gradient(
-    ellipse 60% 70% at 82% 45%,
-    color-mix(in srgb, var(--color-match-win) 12%, transparent),
-    transparent 70%
-  );
 }
 
 .reveal {

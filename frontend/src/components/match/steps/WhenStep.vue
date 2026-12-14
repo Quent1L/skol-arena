@@ -1,18 +1,19 @@
 <template>
   <div class="flex flex-col gap-6 pt-4">
-    <h3 class="text-base font-semibold">{{ t('whenStep.title') }}</h3>
+    <h2 class="text-base font-semibold">{{ t('whenStep.title') }}</h2>
 
     <div class="grid grid-cols-2 gap-3">
       <button
         v-for="card in quickCards"
         :key="card.key"
         type="button"
-        class="flex flex-col items-center justify-center gap-1 rounded-lg border-2 p-4 transition-colors cursor-pointer"
+        class="flex flex-col items-center justify-center gap-1 rounded-lg border-2 p-4 transition-colors enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
         :class="
           selectedQuick === card.key
-            ? 'border-primary bg-primary/10 text-primary'
-            : 'border-slate-200 dark:border-slate-700 hover:border-primary/50'
+            ? 'bg-primary/10 text-primary'
+            : 'border-outline-variant enabled:hover:border-primary/50'
         "
+        :disabled="card.unavailable"
         @click="selectQuick(card.key)"
       >
         <i :class="[card.icon, 'text-xl']" />
@@ -61,6 +62,7 @@
           color="neutral"
           variant="ghost"
           :label="t('whenStep.now')"
+          :disabled="outOfRange('now')"
           @click="onCustomDate((customDate = new Date()))"
         />
         <UButton
@@ -78,11 +80,29 @@
       <i class="fa fa-circle-exclamation mr-1" />{{ rangeMessage }}
     </p>
 
+    <UAlert
+      v-else-if="missedChallenge"
+      role="status"
+      color="warning"
+      variant="subtle"
+      icon="i-fa7-solid:triangle-exclamation"
+      :title="t('whenStep.outsideChallenge')"
+      :description="
+        t('whenStep.outsideChallengeDetail', {
+          from: dateToStringDDMMYYYYHHMM(missedChallenge.from),
+          to: dateToStringDDMMYYYYHHMM(missedChallenge.to),
+        })
+      "
+      data-testid="when-outside-challenge"
+    />
+
     <div v-if="!hideNavigation" class="flex justify-end pt-2">
       <UButton
-        :label="t('whenStep.next')"
-        trailing-icon="i-fa7-solid:arrow-right"
+        :label="nextLabel ?? t('whenStep.next')"
+        :icon="nextLabel ? 'i-fa7-solid:calendar-check' : undefined"
+        :trailing-icon="nextLabel ? undefined : 'i-fa7-solid:arrow-right'"
         size="lg"
+        :loading="loading"
         :disabled="!playedAtModel || !!rangeIssue"
         @click="emit('next')"
       />
@@ -96,6 +116,7 @@ import { useI18n } from 'vue-i18n'
 import type { DateValue } from '@internationalized/date'
 import { fromCalendarDateTime, toCalendarDate, toCalendarDateTime } from '@/utils/calendar-date'
 import { dateToStringDDMMYYYY, dateToStringDDMMYYYYHHMM } from '@/utils/DateUtils'
+import type { ChallengeWindow } from '@/composables/match/match-form.context'
 import { dateRangeIssue } from '@/composables/match/useMatchDateBounds'
 
 type QuickKey = 'now' | 'minus5' | 'minus10' | 'custom'
@@ -103,7 +124,12 @@ type QuickKey = 'now' | 'minus5' | 'minus10' | 'custom'
 interface Props {
   minDate?: Date | null
   maxDate?: Date | null
+  /** The date misses this challenge window: said, without blocking the form. */
+  missedChallenge?: ChallengeWindow | null
   hideNavigation?: boolean
+  /** Replaces "Next" when this step is the last one, e.g. to schedule the match. */
+  nextLabel?: string
+  loading?: boolean
 }
 
 interface Emits {
@@ -116,12 +142,18 @@ const { t } = useI18n()
 
 const playedAtModel = defineModel<Date | null>('playedAt', { default: null })
 
-const quickCards = computed(() => [
-  { key: 'now' as QuickKey, label: t('whenStep.now'), icon: 'fas fa-bolt' },
-  { key: 'minus5' as QuickKey, label: t('whenStep.minus5'), icon: 'fas fa-clock' },
-  { key: 'minus10' as QuickKey, label: t('whenStep.minus10'), icon: 'fas fa-history' },
-  { key: 'custom' as QuickKey, label: t('whenStep.custom'), icon: 'fas fa-calendar-alt' },
-])
+/** A shortcut that can only land outside the tournament's dates is not offered. */
+const outOfRange = (key: QuickKey) =>
+  key !== 'custom' && dateRangeIssue(dateForKey(key), props.minDate, props.maxDate) !== null
+
+const quickCards = computed(() =>
+  [
+    { key: 'now' as QuickKey, label: t('whenStep.now'), icon: 'fas fa-bolt' },
+    { key: 'minus5' as QuickKey, label: t('whenStep.minus5'), icon: 'fas fa-clock' },
+    { key: 'minus10' as QuickKey, label: t('whenStep.minus10'), icon: 'fas fa-history' },
+    { key: 'custom' as QuickKey, label: t('whenStep.custom'), icon: 'fas fa-calendar-alt' },
+  ].map((card) => ({ ...card, unavailable: outOfRange(card.key) })),
+)
 
 const selectedQuick = ref<QuickKey | null>(null)
 const customDate = ref<Date | null>(null)
@@ -133,12 +165,18 @@ function dateForKey(key: QuickKey): Date | null {
   return null
 }
 
+/** Before the tournament starts, its first day is the closest date a match can have. */
+function upcomingStart(): Date | null {
+  return props.minDate && props.minDate > new Date() ? props.minDate : null
+}
+
 function selectQuick(key: QuickKey) {
   selectedQuick.value = key
   if (key !== 'custom') {
     playedAtModel.value = dateForKey(key)
     customDate.value = null
   } else {
+    customDate.value ??= upcomingStart()
     playedAtModel.value = customDate.value
   }
 }
@@ -190,6 +228,11 @@ function triggerNext() {
 }
 
 defineExpose({ triggerNext })
+
+// Every shortcut out of reach (a tournament not started, or ended): open on the date picker.
+if (!playedAtModel.value && quickCards.value.every((c) => c.key === 'custom' || c.unavailable)) {
+  selectQuick('custom')
+}
 
 watch(
   playedAtModel,

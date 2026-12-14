@@ -1,4 +1,4 @@
-import { eq, and, ne, sql, count, inArray, or, lt, desc } from "drizzle-orm";
+import { eq, and, ne, sql, count, inArray, lt, desc } from "drizzle-orm";
 import { db } from "../config/database";
 import { BadRequestError, ErrorCode } from "../types/errors";
 import {
@@ -19,8 +19,12 @@ import {
   type ClientMatchDetail,
   type MatchDetailSide,
   type MatchDetailPlayer,
-  type TournamentScoringConfig,
+  type MatchSideInput,
+  type MatchSideResultInput,
+  type RankableSide,
   resolveScoringConfig,
+  resolveStoredRanks,
+  sideOutcome,
   resolveRulesetOutcome,
   ENTERED_MATCH_STATUSES,
   FINALIZABLE_MATCH_STATUSES,
@@ -30,6 +34,7 @@ import { entryRepository } from "./entry.repository";
 import { matchSidesRepository } from "./match-sides.repository";
 import { matchResultRepository } from "./match-result.repository";
 import { organizationVisibilityCondition } from "./organization-visibility";
+import { computeMatchOutcome } from "../services/match-points";
 
 // Type for synthetic team object
 type AppUser = typeof appUsers.$inferSelect;
@@ -48,6 +53,8 @@ export interface CreateMatchSideData {
   position: number;
   playerIds?: string[];
   teamId?: string;
+  rank?: number | null;
+  score?: number | null;
 }
 
 export interface CreateMatchData {
@@ -64,12 +71,17 @@ export interface CreateMatchData {
   outcomeTypeId?: string;
   outcomeReasonId?: string;
   createdBy?: string;
+  challengeId?: string | null;
 }
 
 export interface UpdateMatchData {
   scoreA?: number | null;
   scoreB?: number | null;
   winnerPosition?: number | null;
+  /** Per-side results of a match of any size; wins over scoreA/scoreB/winnerPosition. */
+  sideResults?: MatchSideResultInput[];
+  /** A new line-up: replaces every side, before the result fields are applied to it. */
+  sides?: MatchSideInput[];
   status?: MatchStatus;
   reportedBy?: string;
   reportProof?: string;
@@ -80,6 +92,8 @@ export interface UpdateMatchData {
   playedAt?: Date;
   outcomeTypeId?: string;
   outcomeReasonId?: string;
+  /** Null takes the match out of its challenge. */
+  challengeId?: null;
 }
 
 export interface MatchFilters {
@@ -90,28 +104,56 @@ export interface MatchFilters {
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-type MatchOutcome = { isDraw: boolean; isAWinner: boolean; winnerSide: "A" | "B" | null };
-
-function resolveMatchOutcome(data: { winnerPosition?: number | null }, scoreA: number, scoreB: number): MatchOutcome {
-  const hasExplicitWinner = data.winnerPosition !== undefined;
-  const isDraw = hasExplicitWinner ? data.winnerPosition === null : scoreA === scoreB;
-  const isAWinner = hasExplicitWinner ? data.winnerPosition === 1 : scoreA > scoreB;
-  let winnerSide: "A" | "B" | null = null;
-  if (!isDraw) winnerSide = isAWinner ? "A" : "B";
-  return { isDraw, isAWinner, winnerSide };
+/** The two-side score fields, keyed by the position they stand for. */
+function legacyScore(data: { scoreA?: number | null; scoreB?: number | null }, position: number) {
+  if (position === 1) return data.scoreA;
+  if (position === 2) return data.scoreB;
+  return undefined;
 }
 
-function computeSidePoints(
-  tournament: { scoringConfig?: TournamentScoringConfig | null },
-  outcome: MatchOutcome,
-): { a: number; b: number } {
-  const {
-    pointPerVictory: win,
-    pointPerDraw: draw,
-    pointPerLoss: loss,
-  } = resolveScoringConfig(tournament.scoringConfig);
-  if (outcome.isDraw) return { a: draw, b: draw };
-  return outcome.isAWinner ? { a: win, b: loss } : { a: loss, b: win };
+/**
+ * Result inputs of an update. Per-side results carry their own rank; the two-side fields
+ * leave the ranking to the winner pick or the scores, exactly as before N-way matches.
+ */
+function updateResultInputs(
+  sides: { position: number; score: number | null }[],
+  data: UpdateMatchData,
+): RankableSide[] {
+  if (data.sideResults) {
+    const byPosition = new Map(data.sideResults.map((r) => [r.position, r]));
+    return sides.map((side) => {
+      const result = byPosition.get(side.position);
+      const score = result?.score !== undefined ? result.score : side.score;
+      return { position: side.position, score, rank: result?.rank ?? null };
+    });
+  }
+  return sides.map((side) => {
+    const score = legacyScore(data, side.position);
+    return { position: side.position, score: score !== undefined ? score : side.score };
+  });
+}
+
+/**
+ * A reported result the viewer plays in and has neither accepted nor disputed yet. The
+ * reporter is auto-confirmed on entry, so their own report never shows up. Without a
+ * viewer nothing can be waiting on them, hence the always-false branch.
+ */
+function awaitingResponseFrom(viewerId: string | null) {
+  if (!viewerId) return sql`FALSE`;
+  return and(
+    eq(matches.status, "reported"),
+    sql`EXISTS (
+      SELECT 1 FROM match_sides ms
+      JOIN tournament_entry_players tep ON tep.entry_id = ms.entry_id
+      WHERE ms.match_id = ${matches.id} AND tep.player_id = ${viewerId}
+    )`,
+    sql`NOT EXISTS (
+      SELECT 1 FROM match_confirmations mc
+      WHERE mc.match_id = ${matches.id} AND mc.player_id = ${viewerId}
+        AND mc.is_post_finalization = FALSE
+        AND (mc.is_confirmed OR mc.is_contested)
+    )`,
+  );
 }
 
 export class MatchRepository {
@@ -131,6 +173,7 @@ export class MatchRepository {
           outcomeTypeId: data.outcomeTypeId,
           outcomeReasonId: data.outcomeReasonId,
           createdBy: data.createdBy,
+          challengeId: data.challengeId ?? null,
         })
         .returning();
 
@@ -152,30 +195,37 @@ export class MatchRepository {
         }),
       );
 
-      // 4. Determine winner and calculate points (sides model: winnerPosition = winning side's position)
-      const calcScoreA = data.scoreA ?? 0;
-      const calcScoreB = data.scoreB ?? 0;
-      const outcome = resolveMatchOutcome(data, calcScoreA, calcScoreB);
+      // 4. Rank every side and compute its points. A per-side rank or score covers any
+      // number of sides; the two-side scoreA/scoreB/winnerPosition fields still work.
+      const outcome = computeMatchOutcome(
+        resolvedSides.map((rs) => ({
+          position: rs.position,
+          score: rs.score ?? legacyScore(data, rs.position) ?? null,
+          rank: rs.rank ?? null,
+        })),
+        resolveScoringConfig(tournament.scoringConfig),
+        data.winnerPosition,
+      );
+      const resultByPosition = new Map(outcome.sides.map((r) => [r.position, r]));
 
       if (data.status && data.status !== "scheduled") {
         await tx.update(matches).set({ winnerSide: outcome.winnerSide }).where(eq(matches.id, match.id));
       }
 
-      const scoreByPosition: Record<number, number> = {
-        1: data.scoreA ?? 0,
-        2: data.scoreB ?? 0,
-      };
-
       // 5. Create match_sides for all sides. A scheduled match has no result yet: it
-      // earns nothing until one is reported, rather than the points of a 0-0 draw.
+      // earns nothing and holds no rank until one is reported, rather than the points
+      // of a 0-0 draw.
       const hasResult = (data.status ?? "scheduled") !== "scheduled";
-      const points = hasResult ? computeSidePoints(tournament, outcome) : { a: 0, b: 0 };
-      const sidesData = resolvedSides.map((rs) => ({
-        entryId: rs.entry.id,
-        position: rs.position,
-        score: scoreByPosition[rs.position] ?? 0,
-        pointsAwarded: rs.position === 1 ? points.a : points.b,
-      }));
+      const sidesData = resolvedSides.map((rs) => {
+        const result = resultByPosition.get(rs.position);
+        return {
+          entryId: rs.entry.id,
+          position: rs.position,
+          score: result?.score ?? 0,
+          rank: hasResult ? (result?.rank ?? null) : null,
+          pointsAwarded: hasResult ? (result?.pointsAwarded ?? 0) : 0,
+        };
+      });
       await matchSidesRepository.createSides(match.id, sidesData, tx);
 
       // 6. Create match_results if reported
@@ -247,9 +297,9 @@ export class MatchRepository {
       playerMmrMap = new Map(rows.map((r) => [r.playerId, r.mmrDelta]));
     }
 
+    const ranks = resolveStoredRanks(sides, match.winnerSide);
     const builtSides: MatchDetailSide[] = sides.map((side) => {
-      const isWinner =
-        (match.winnerSide === "A" && side.position === 1) || (match.winnerSide === "B" && side.position === 2);
+      const isWinner = sideOutcome(ranks, side.position).isWin;
       const entry = side.entry;
       const entryName = entry?.team?.name ?? null;
       const standardPoints = side.pointsAwarded ?? 0;
@@ -279,6 +329,7 @@ export class MatchRepository {
       return {
         position: side.position,
         score: side.score,
+        rank: side.rank ?? null,
         pointsAwarded: standardPoints,
         isWinner,
         entryId: entry?.id ?? "",
@@ -291,6 +342,7 @@ export class MatchRepository {
     return {
       id: match.id,
       tournamentId: match.tournamentId,
+      challengeId: match.challengeId,
       status: match.status,
       playedAt: match.playedAt as unknown as Date,
       confirmationDeadline: match.confirmationDeadline as unknown as Date | undefined,
@@ -493,8 +545,13 @@ export class MatchRepository {
    * The filter has to run here rather than on the result: the page is cut in SQL,
    * so dropping rows afterwards would return short pages and a wrong total.
    */
-  async listMatchCards(filters: ListMatchCardsQuery, visibleOrganizationIds: string[] | null) {
+  async listMatchCards(
+    filters: ListMatchCardsQuery,
+    visibleOrganizationIds: string[] | null,
+    viewerId: string | null = null,
+  ) {
     const conditions = [];
+    if (filters.awaitingMe) conditions.push(awaitingResponseFrom(viewerId));
     const visibility = organizationVisibilityCondition(tournaments.organizationId, visibleOrganizationIds);
     if (visibility) conditions.push(visibility);
     if (filters.tournamentId) {
@@ -503,6 +560,7 @@ export class MatchRepository {
     if (filters.status) {
       conditions.push(eq(matches.status, filters.status as MatchStatus));
     }
+    if (filters.challengeId) conditions.push(eq(matches.challengeId, filters.challengeId));
     if (filters.playerIds) {
       for (const pid of filters.playerIds.split(",").filter(Boolean)) {
         conditions.push(
@@ -530,6 +588,7 @@ export class MatchRepository {
         playedAt: matches.playedAt,
         status: matches.status,
         winnerSide: matches.winnerSide,
+        challengeId: matches.challengeId,
         outcomeTypeId: matches.outcomeTypeId,
         // Resolved out of the competition's ruleset snapshot rather than the live
         // outcome_types row, so a renamed outcome does not relabel matches that
@@ -584,16 +643,37 @@ export class MatchRepository {
       }
       if (!updated) throw new Error(`Match ${id} not found`);
 
+      if (data.sides) await this.replaceSides(tx, id, updated.tournamentId, data.sides);
+
       // A winner-only result (score disabled) still has to settle the winner and points.
-      const changesResult = data.scoreA !== undefined || data.scoreB !== undefined || data.winnerPosition !== undefined;
+      const changesResult =
+        data.sideResults !== undefined ||
+        data.scoreA !== undefined ||
+        data.scoreB !== undefined ||
+        data.winnerPosition !== undefined;
       if (changesResult) {
         await this.applyScoreUpdates(tx, id, updated.tournamentId, data);
       }
 
-      await this.upsertMatchResult(id, data);
+      await this.upsertMatchResult(id, data, tx);
 
       return updated;
     });
+  }
+
+  /**
+   * Swap the line-up of a match. The new sides start without a result: the caller sends
+   * the result along, applied right after on these sides.
+   */
+  private async replaceSides(tx: Tx, id: string, tournamentId: string, sides: MatchSideInput[]) {
+    await tx.delete(matchSides).where(eq(matchSides.matchId, id));
+    const rows = [];
+    for (const side of sides) {
+      const entry = await entryRepository.getOrCreateForMatch(tournamentId, side.teamId, side.playerIds, tx);
+      if (!entry) throw new Error("Failed to create or find entry");
+      rows.push({ entryId: entry.id, position: side.position, score: 0, rank: null, pointsAwarded: 0 });
+    }
+    await matchSidesRepository.createSides(id, rows, tx);
   }
 
   /** Update the match row itself, or just fetch it when no match fields changed */
@@ -604,6 +684,7 @@ export class MatchRepository {
       outcomeTypeId: data.outcomeTypeId,
       outcomeReasonId: data.outcomeReasonId,
       confirmationDeadline: data.confirmationDeadline,
+      challengeId: data.challengeId,
     };
     const hasMatchFields = Object.values(matchFields).some((v) => v !== undefined);
 
@@ -621,41 +702,44 @@ export class MatchRepository {
     return rows[0];
   }
 
-  /** Persist new scores, winner side and recomputed points for the match sides */
+  /** Persist new scores, ranks, winner side and recomputed points for the match sides */
   private async applyScoreUpdates(tx: Tx, id: string, tournamentId: string, data: UpdateMatchData) {
-    const sides = await matchSidesRepository.getByMatchId(id);
-    const updates: { entryId: string; score: number | null }[] = [];
-
-    if (data.scoreA !== undefined && sides[0]) {
-      updates.push({ entryId: sides[0].entryId, score: data.scoreA });
-    }
-    if (data.scoreB !== undefined && sides[1]) {
-      updates.push({ entryId: sides[1].entryId, score: data.scoreB });
-    }
-    if (updates.length > 0) {
-      await matchSidesRepository.updateScores(id, updates);
-    }
-
-    const tournament = await this.getTournament(tournamentId);
+    // Read and write through `tx`: on a single connection (PGlite) a query outside the
+    // open transaction would wait on it forever.
+    const sides = await tx.query.matchSides.findMany({
+      where: eq(matchSides.matchId, id),
+      columns: { position: true, entryId: true, score: true },
+      orderBy: (table, { asc }) => [asc(table.position)],
+    });
+    const tournament = await tx.query.tournaments.findFirst({
+      where: eq(tournaments.id, tournamentId),
+      with: TOURNAMENT_CONFIGS_WITH,
+    });
     if (!tournament) return;
 
-    const scoreA = data.scoreA ?? sides[0]?.score ?? 0;
-    const scoreB = data.scoreB ?? sides[1]?.score ?? 0;
-    const outcome = resolveMatchOutcome(data, scoreA, scoreB);
+    const outcome = computeMatchOutcome(
+      updateResultInputs(sides, data),
+      resolveScoringConfig(tournament.scoringConfig),
+      data.sideResults ? undefined : data.winnerPosition,
+    );
 
     await tx.update(matches).set({ winnerSide: outcome.winnerSide }).where(eq(matches.id, id));
 
-    const points = computeSidePoints(tournament, outcome);
-    if (sides[0]) {
-      await matchSidesRepository.updatePointsAwarded(id, sides[0].entryId, points.a);
-    }
-    if (sides[1]) {
-      await matchSidesRepository.updatePointsAwarded(id, sides[1].entryId, points.b);
+    const resultByPosition = new Map(outcome.sides.map((r) => [r.position, r]));
+    for (const side of sides) {
+      const result = resultByPosition.get(side.position);
+      if (!result) continue;
+      await matchSidesRepository.updateSideResult(
+        id,
+        side.entryId,
+        { score: result.score, rank: result.rank, pointsAwarded: result.pointsAwarded },
+        tx,
+      );
     }
   }
 
   /** Create or update the match_results row when reporting/finalization fields change */
-  private async upsertMatchResult(id: string, data: UpdateMatchData) {
+  private async upsertMatchResult(id: string, data: UpdateMatchData, tx: Tx) {
     const shouldUpsert =
       data.reportedBy !== undefined || data.reportProof !== undefined || data.finalizedBy !== undefined;
     if (!shouldUpsert) return;
@@ -669,11 +753,11 @@ export class MatchRepository {
       finalizationReason: data.finalizationReason,
     };
 
-    const existingResult = await matchResultRepository.getByMatchId(id);
+    const existingResult = await matchResultRepository.getByMatchId(id, tx);
     if (existingResult) {
-      await matchResultRepository.update(id, payload);
+      await matchResultRepository.update(id, payload, tx);
     } else {
-      await matchResultRepository.create(id, payload);
+      await matchResultRepository.create(id, payload, tx);
     }
   }
 
@@ -1061,16 +1145,15 @@ export class MatchRepository {
   async getParticipationsByMatchId(matchId: string) {
     const sides = await matchSidesRepository.getByMatchId(matchId);
 
-    // Build participation-like objects for backward compatibility
+    // One row per player, tagged with the position of the side they played on
     const participations = [];
     for (const side of sides) {
-      const teamSide = side.position === 1 ? "A" : "B";
       for (const playerLink of side.entry?.players || []) {
         participations.push({
           matchId,
           playerId: playerLink.player.id,
           player: playerLink.player,
-          teamSide,
+          sidePosition: side.position,
         });
       }
     }
@@ -1082,14 +1165,16 @@ export class MatchRepository {
    * Find matches with the same entries in a tournament
    * Used for duplicate detection
    */
+  /** Matches opposing exactly the same entries, whatever their number of sides. */
   async findMatchesWithSameEntries(
     tournamentId: string,
-    entryAId: string,
-    entryBId: string,
+    entryIds: string[],
     excludeMatchId?: string,
   ): Promise<string[]> {
-    // Step 1: Find all matches in the tournament that contain either entry
-    const matchesWithEntries = await db
+    if (entryIds.length === 0) return [];
+
+    // Matches holding the first entry, with all their entries
+    const candidates = await db
       .select({
         matchId: matchSides.matchId,
         entryIds: sql<string[]>`array_agg(DISTINCT ${matchSides.entryId})`,
@@ -1100,23 +1185,16 @@ export class MatchRepository {
         and(
           eq(matches.tournamentId, tournamentId),
           ne(matches.status, "cancelled"),
-          or(eq(matchSides.entryId, entryAId), eq(matchSides.entryId, entryBId)),
+          sql`${matchSides.matchId} IN (SELECT match_id FROM match_sides WHERE entry_id = ${entryIds[0]})`,
           excludeMatchId ? ne(matches.id, excludeMatchId) : sql`true`,
         ),
       )
       .groupBy(matchSides.matchId)
-      .having(sql`count(DISTINCT ${matchSides.entryId}) = 2`);
+      .having(sql`count(DISTINCT ${matchSides.entryId}) = ${entryIds.length}`);
 
-    // Step 2: Filter to only matches where BOTH entries are present
-    const duplicateMatchIds: string[] = [];
-    for (const match of matchesWithEntries) {
-      const entries = match.entryIds;
-      if (entries.includes(entryAId) && entries.includes(entryBId)) {
-        duplicateMatchIds.push(match.matchId);
-      }
-    }
-
-    return duplicateMatchIds;
+    return candidates
+      .filter((match) => entryIds.every((id) => match.entryIds.includes(id)))
+      .map((match) => match.matchId);
   }
 
   /**

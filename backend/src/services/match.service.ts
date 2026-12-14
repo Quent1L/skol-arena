@@ -18,8 +18,12 @@ import {
   type FinalizedAmendRights,
   type FinalizedAmendDenial,
   POST_FINALIZATION_DISPUTE_DAYS,
+  type MatchSideInput,
+  type MatchSideResultInput,
   getFinalizedAmendRights,
   hasOpposingPostDispute,
+  resolveStoredRanks,
+  sideOutcome,
   isSelfValidatedReason,
 } from "@skol-arena/shared/types/index";
 import { ErrorCode, NotFoundError, BadRequestError, ForbiddenError, ConflictError, AppError } from "../types/errors";
@@ -42,6 +46,8 @@ import { matchFinalizationOrchestrator } from "./match-finalization.orchestrator
 import { matchMessageService } from "./match-message.service";
 import { matchRealtimeService } from "./match-realtime.service";
 import { voteService } from "./vote.service";
+import { challengeNotifier } from "./challenge-notifier";
+import { challengeService } from "./challenge.service";
 
 type TournamentFromRepository = Awaited<ReturnType<typeof matchRepository.getTournament>>;
 type MatchDetail = NonNullable<Awaited<ReturnType<typeof matchRepository.getById>>>;
@@ -54,6 +60,71 @@ interface FinalizedAmendment {
 
 const DEFAULT_AUTO_VALIDATION_HOURS = 24;
 const TRUST_SCORE_THRESHOLD = 10;
+
+/** The result fields shared by an update and a report. */
+type SideResultsPayload = {
+  sideResults?: MatchSideResultInput[];
+  scoreA?: number | null;
+  scoreB?: number | null;
+  winnerPosition?: number | null;
+};
+
+/**
+ * Whether a created match reports its result side by side (rank and/or score on each side)
+ * rather than through the two-side scoreA/scoreB/winnerPosition fields. Always the case
+ * from three sides on.
+ */
+function usesSideResults(sides: MatchSideInput[] | undefined): boolean {
+  if (!sides) return false;
+  return sides.length > 2 || sides.some((s) => s.rank != null || s.score != null);
+}
+
+/**
+ * Fills the scores a revision left out with the ones already stored, so a ranking-only
+ * change is validated against the scores the match keeps. A competition without scores
+ * stores none.
+ */
+function mergeStoredScores(
+  results: MatchSideResultInput[],
+  stored: { position: number; score: number | null }[],
+  scoreEnabled: boolean,
+): MatchSideResultInput[] {
+  return results.map((r) => {
+    if (!scoreEnabled) return { ...r, score: null };
+    if (r.score !== undefined) return r;
+    return { ...r, score: stored.find((s) => s.position === r.position)?.score ?? null };
+  });
+}
+
+type StoredMatch = NonNullable<Awaited<ReturnType<typeof matchRepository.getById>>>;
+
+/** Whether a line-up differs from the stored one: a team, or a set of players, per position. */
+/** Players of each side, in position order. Ranked seasons are flex: sides carry player ids. */
+function sidePlayers(sides: MatchSideInput[] | undefined): string[][] {
+  return [...(sides ?? [])].sort((a, b) => a.position - b.position).map((s) => s.playerIds ?? []);
+}
+
+export function lineupChanged(stored: StoredMatch["sides"], sides: MatchSideInput[]): boolean {
+  const key = (teamId: string | null | undefined, playerIds: string[]) =>
+    teamId ? `t:${teamId}` : `p:${[...playerIds].sort().join(",")}`;
+  const before = new Map(
+    stored.map((s) => [
+      s.position,
+      key(
+        s.teamId,
+        s.players.map((p) => p.id),
+      ),
+    ]),
+  );
+  return (
+    sides.length !== stored.length || sides.some((s) => before.get(s.position) !== key(s.teamId, s.playerIds ?? []))
+  );
+}
+
+/** The match as its result will be validated after a line-up change: new sides, no scores yet. */
+function withNewLineup(match: StoredMatch, sides: MatchSideInput[]): StoredMatch {
+  return { ...match, sides: sides.map((s) => ({ ...match.sides[0]!, position: s.position, score: null })) };
+}
 
 export class MatchService {
   async canManageMatches(tournamentId: string, userId: string): Promise<boolean> {
@@ -91,7 +162,11 @@ export class MatchService {
       await this.autoRegisterRankedPlayers(input);
     }
 
-    if (!tournament.scoreEnabled && input.status === "reported") {
+    if (input.status === "reported" && usesSideResults(input.sides)) {
+      // Any number of sides: each one carries its rank and/or its score.
+      if (!tournament.scoreEnabled) input.sides = input.sides?.map((s) => ({ ...s, score: null }));
+      matchInputValidator.validateSideResults(input.sides ?? [], tournament);
+    } else if (!tournament.scoreEnabled && input.status === "reported") {
       matchInputValidator.validateWinnerRequired(input.winnerPosition, tournament.allowDraw ?? false);
       input.scoreA = null;
       input.scoreB = null;
@@ -109,6 +184,13 @@ export class MatchService {
     if (input.playedAt) {
       const playerIds = await this.resolvePlayerIds(input, tournament);
       await this.validateNoPlayerConflict(playerIds, input.playedAt, input.tournamentId);
+    }
+
+    if (input.challengeId) {
+      await challengeService.assertMatchLinkable(input.challengeId, input.tournamentId, sidePlayers(input.sides), {
+        playedAt: input.playedAt ? new Date(input.playedAt) : new Date(),
+        requireActive: true,
+      });
     }
   }
 
@@ -215,6 +297,7 @@ export class MatchService {
       status: input.status ?? ("scheduled" as const),
       createdBy,
       playedAt: input.playedAt ? new Date(input.playedAt) : undefined,
+      challengeId: input.challengeId ?? null,
     };
 
     if (input.status === "reported" && input.scoreA !== undefined && input.scoreB !== undefined) {
@@ -226,6 +309,21 @@ export class MatchService {
       matchData.reportedBy = createdBy;
       matchData.confirmationDeadline = this.getDeadlineForTournament(tournament) ?? undefined;
       const winnerPosition = this.deriveWinnerFromScores(input.scoreA, input.scoreB, input.winnerPosition);
+      if (winnerPosition !== undefined) matchData.winnerPosition = winnerPosition;
+    }
+
+    const carriesResult = usesSideResults(input.sides) || (input.scoreA !== undefined && input.scoreB !== undefined);
+    if (input.status === "reported" && carriesResult) {
+      if (input.scoreA !== undefined) matchData.scoreA = input.scoreA;
+      if (input.scoreB !== undefined) matchData.scoreB = input.scoreB;
+      matchData.reportProof = input.reportProof;
+      matchData.outcomeTypeId = input.outcomeTypeId;
+      matchData.outcomeReasonId = input.outcomeReasonId;
+      matchData.reportedBy = createdBy;
+      matchData.confirmationDeadline = this.getDeadlineForTournament(tournament) ?? undefined;
+      const winnerPosition = usesSideResults(input.sides)
+        ? undefined
+        : this.deriveWinnerFromScores(input.scoreA ?? null, input.scoreB ?? null, input.winnerPosition);
       if (winnerPosition !== undefined) matchData.winnerPosition = winnerPosition;
     }
 
@@ -257,7 +355,7 @@ export class MatchService {
    */
   async listMatchCards(filters: ListMatchCardsQuery, viewerId: string | null): Promise<PaginatedMatchCards> {
     const visibleOrganizationIds = await visibleOrganizationIdsFor(viewerId);
-    const { data: rows, total } = await matchRepository.listMatchCards(filters, visibleOrganizationIds);
+    const { data: rows, total } = await matchRepository.listMatchCards(filters, visibleOrganizationIds, viewerId);
     if (rows.length === 0) return { data: [], total: 0, hasMore: false };
 
     const matchIds = rows.map((r) => r.matchId);
@@ -283,19 +381,9 @@ export class MatchService {
         mode: row.tournamentMode,
         scoreEnabled: row.tournamentScoreEnabled,
       },
-      sides: (sidesByMatch.get(row.matchId) ?? []).map((s) => ({
-        position: s.position,
-        score: s.score,
-        isWinner: row.winnerSide === (s.position === 1 ? "A" : "B"),
-        teamName: s.entry.team?.name ?? null,
-        players: s.entry.players.map((p) => ({
-          id: p.player.id,
-          displayName: p.player.displayName,
-          shortName: p.player.shortName ?? p.player.displayName.slice(0, 8),
-          ...(mvpByMatch.get(row.matchId)?.includes(p.player.id) && { isMvp: true }),
-        })),
-      })),
+      sides: this.buildCardSides(sidesByMatch.get(row.matchId) ?? [], row.winnerSide, mvpByMatch.get(row.matchId)),
       outcomeType: row.outcomeTypeId ? { id: row.outcomeTypeId, name: row.outcomeTypeName ?? "" } : null,
+      challengeId: row.challengeId,
       ...(filters.playerIds && {
         playerId: filters.playerIds.split(",")[0],
         mmrDelta: row.mmrDelta ?? null,
@@ -310,19 +398,62 @@ export class MatchService {
     };
   }
 
+  /** Card sides in position order; a side wins when it stands alone in first place. */
+  private buildCardSides(
+    sides: Awaited<ReturnType<typeof matchSidesRepository.getByMatchIds>>,
+    winnerSide: string | null,
+    mvpIds: string[] | undefined,
+  ): ClientMatchCard["sides"] {
+    const ordered = [...sides].sort((a, b) => a.position - b.position);
+    const ranks = resolveStoredRanks(ordered, winnerSide);
+    return ordered.map((s) => ({
+      position: s.position,
+      score: s.score,
+      rank: s.rank ?? null,
+      isWinner: sideOutcome(ranks, s.position).isWin,
+      teamName: s.entry.team?.name ?? null,
+      players: s.entry.players.map((p) => ({
+        id: p.player.id,
+        displayName: p.player.displayName,
+        shortName: p.player.shortName ?? p.player.displayName.slice(0, 8),
+        ...(mvpIds?.includes(p.player.id) && { isMvp: true }),
+      })),
+    }));
+  }
+
   async updateMatch(id: string, input: UpdateMatchInput, updatedBy: string) {
     const match = await this.getMatchById(id);
     if (match.status === "finalized") {
+      // A correction only touches the result: the line-up of a finalized match is settled.
+      if (input.sides && lineupChanged(match.sides, input.sides))
+        matchStatusValidator.validateNotFinalized(match.status);
       return await this.correctFinalizedMatch(id, match, input, updatedBy);
     }
     const tournament = await matchRepository.getTournament(match.tournamentId);
 
     await this.runUpdateValidations(id, match, updatedBy, tournament);
+    const lineup = await this.resolveLineupChange(id, match, input, updatedBy, tournament);
+    // Played outside the series window, the match goes on as an ordinary one.
+    const leavesChallenge =
+      !!match.challengeId && !(await challengeService.isInWindow(match.challengeId, new Date(input.playedAt)));
+    if (match.challengeId && !leavesChallenge) {
+      // A challenge match keeps its sides.
+      const sides = lineup
+        ? sidePlayers(lineup.sides)
+        : [...match.sides].sort((x, y) => x.position - y.position).map((s) => s.players.map((p) => p.id));
+      await challengeService.assertMatchLinkable(match.challengeId, match.tournamentId, sides, {
+        playedAt: new Date(input.playedAt),
+        requireActive: false,
+      });
+    }
 
-    const isRevision = this.isResultRevision(match, input);
-    const updateData = await this.buildUpdateMatchData(id, input, match, tournament, updatedBy, isRevision);
+    const isRevision = (!!lineup && match.status !== "scheduled") || this.isResultRevision(match, input);
+    const updateData = await this.buildUpdateMatchData(id, input, match, tournament, updatedBy, isRevision, lineup);
+    if (leavesChallenge) updateData.challengeId = null;
     const result = await matchRepository.update(id, updateData);
     await notificationService.deleteActionsByMatchId(id);
+    if (lineup) await this.dropLeftPlayers(id, match, lineup.playerIds);
+    if (leavesChallenge) challengeNotifier.broadcast(match.tournamentId);
 
     if (isRevision) {
       await this.handleResultRevision(id, match, updatedBy);
@@ -346,12 +477,62 @@ export class MatchService {
     if (match.status !== "reported" && match.status !== "disputed") return false;
 
     return (
+      input.sideResults !== undefined ||
       input.scoreA !== undefined ||
       input.scoreB !== undefined ||
       input.winnerPosition !== undefined ||
       input.outcomeTypeId !== undefined ||
       input.outcomeReasonId !== undefined
     );
+  }
+
+  /**
+   * The new line-up when an update changes it, checked like a new match: team sizes,
+   * side cap, partner and opponent caps, schedule clashes. Undefined when unchanged. A
+   * player who is not an organizer can only fix a line-up they still play in.
+   */
+  private async resolveLineupChange(
+    id: string,
+    match: NonNullable<Awaited<ReturnType<typeof matchRepository.getById>>>,
+    input: UpdateMatchInput,
+    updatedBy: string,
+    tournament: TournamentFromRepository,
+  ): Promise<{ sides: MatchSideInput[]; playerIds: string[] } | undefined> {
+    if (!input.sides || !tournament || !lineupChanged(match.sides, input.sides)) return undefined;
+    // A bracket seeds its line-ups; a match with a result needs the result of the new sides.
+    if (tournament.mode === "bracket") throw new ForbiddenError(ErrorCode.INSUFFICIENT_PERMISSIONS);
+    const sendsResult =
+      input.sideResults !== undefined ||
+      input.scoreA !== undefined ||
+      input.scoreB !== undefined ||
+      input.winnerPosition !== undefined;
+    if (match.status !== "scheduled" && !sendsResult) throw new BadRequestError(ErrorCode.MATCH_RANKING_REQUIRED);
+    const sides = input.sides.map(({ position, playerIds, teamId }) => ({ position, playerIds, teamId }));
+    const lineupInput = { tournamentId: match.tournamentId, sides, matchId: id } as CreateMatchInput & {
+      matchId: string;
+    };
+    await this.validateMatchInput(lineupInput, tournament);
+    await this.validateMatchRules(lineupInput, tournament);
+
+    const playerIds = await this.resolvePlayerIds(lineupInput, tournament);
+    if (!playerIds.includes(updatedBy) && !(await this.canManageMatches(match.tournamentId, updatedBy))) {
+      throw new ForbiddenError(ErrorCode.INSUFFICIENT_PERMISSIONS);
+    }
+    await this.validateNoPlayerConflict(playerIds, input.playedAt ?? match.playedAt, match.tournamentId, id);
+    if (tournament.mode === "ranked") await this.autoRegisterRankedPlayers(lineupInput);
+    return { sides, playerIds };
+  }
+
+  /** Players taken off the line-up leave their confirmation and the votes they cast or got. */
+  private async dropLeftPlayers(
+    id: string,
+    previous: NonNullable<Awaited<ReturnType<typeof matchRepository.getById>>>,
+    playerIds: string[],
+  ): Promise<void> {
+    const kept = new Set(playerIds);
+    const left = previous.sides.flatMap((s) => s.players.map((p) => p.id)).filter((pid) => !kept.has(pid));
+    for (const playerId of left) await matchConfirmationRepository.delete(id, playerId);
+    await voteService.onLineupChanged(id, playerIds);
   }
 
   private async runUpdateValidations(
@@ -393,6 +574,7 @@ export class MatchService {
     tournament: TournamentFromRepository,
     updatedBy: string,
     isRevision = false,
+    lineup?: { sides: MatchSideInput[]; playerIds: string[] },
   ): Promise<UpdateMatchData> {
     // The status is never copied from the input: the only transition a client may ask
     // for here is "reported", applied below once the result passes validation. Result
@@ -401,12 +583,16 @@ export class MatchService {
     const updateData: UpdateMatchData = writesResult ? this.pickResultFields(input) : {};
     if (input.playedAt !== undefined) {
       updateData.playedAt = new Date(input.playedAt);
-      const playerIds = await matchRepository.getPlayerIdsForMatch(id);
-      await this.validateNoPlayerConflict(playerIds, input.playedAt, match.tournamentId, id);
+      // A new line-up was already checked against the new date.
+      if (!lineup) {
+        const playerIds = await matchRepository.getPlayerIdsForMatch(id);
+        await this.validateNoPlayerConflict(playerIds, input.playedAt, match.tournamentId, id);
+      }
     }
+    if (lineup) updateData.sides = lineup.sides;
 
     if (writesResult) {
-      await this.validateUpdatedResult(input, match, tournament);
+      await this.validateUpdatedResult(input, lineup ? withNewLineup(match, lineup.sides) : match, tournament);
 
       // A corrected entry re-opens the validation round, including on a contested match.
       updateData.status = "reported";
@@ -424,6 +610,7 @@ export class MatchService {
     if (input.outcomeTypeId !== undefined) data.outcomeTypeId = input.outcomeTypeId;
     if (input.outcomeReasonId !== undefined) data.outcomeReasonId = input.outcomeReasonId;
     if (input.winnerPosition !== undefined) data.winnerPosition = input.winnerPosition;
+    if (input.sideResults !== undefined) data.sideResults = input.sideResults;
     return data;
   }
 
@@ -439,6 +626,11 @@ export class MatchService {
   ): Promise<void> {
     const isFirstResult = match.status === "scheduled";
     await matchInputValidator.validateOutcomeType(match.tournamentId, input.outcomeTypeId, match.outcomeTypeId ?? null);
+
+    if (input.sideResults !== undefined || (match.sides?.length ?? 0) > 2) {
+      this.validateUpdatedSideResults(input, match, tournament);
+      return;
+    }
 
     if (tournament?.scoreEnabled === false) {
       if (isFirstResult || input.winnerPosition !== undefined) {
@@ -459,6 +651,31 @@ export class MatchService {
     matchInputValidator.validateScores(scoreA, scoreB);
     matchInputValidator.validateScoreRange(scoreA, scoreB, tournament?.minScore, tournament?.maxScore);
     await matchInputValidator.validateDrawAllowed(match.tournamentId, scoreA, scoreB, input.winnerPosition);
+  }
+
+  /**
+   * The per-side counterpart of `validateUpdatedResult`. A match of 3+ sides can only take
+   * a ranking: the two-side fields would name a winner among two sides out of N. A
+   * revision may still carry an outcome change alone, keeping the stored ranking.
+   */
+  private validateUpdatedSideResults(
+    input: SideResultsPayload,
+    match: NonNullable<Awaited<ReturnType<typeof matchRepository.getById>>>,
+    tournament: TournamentFromRepository,
+  ): void {
+    const sendsLegacyResult =
+      input.scoreA !== undefined || input.scoreB !== undefined || input.winnerPosition !== undefined;
+    if (!input.sideResults) {
+      if (match.status === "scheduled" || sendsLegacyResult) {
+        throw new BadRequestError(ErrorCode.MATCH_RANKING_REQUIRED);
+      }
+      return;
+    }
+    if (input.sideResults.length !== match.sides.length || !tournament) {
+      throw new BadRequestError(ErrorCode.MATCH_RANKING_REQUIRED);
+    }
+    input.sideResults = mergeStoredScores(input.sideResults, match.sides, tournament.scoreEnabled);
+    matchInputValidator.validateSideResults(input.sideResults, tournament);
   }
 
   /**
@@ -500,10 +717,11 @@ export class MatchService {
     }
   }
 
+  /** "3 - 1", or "3 - 1 - 0" for three sides: every side's score in position order. */
   private formatScore(match: Awaited<ReturnType<typeof matchRepository.getById>>): string {
-    const sideA = match?.sides?.find((s) => s.position === 1);
-    const sideB = match?.sides?.find((s) => s.position === 2);
-    return `${sideA?.score ?? 0} - ${sideB?.score ?? 0}`;
+    const sides = [...(match?.sides ?? [])].sort((a, b) => a.position - b.position);
+    if (sides.length === 0) return "0 - 0";
+    return sides.map((s) => s.score ?? 0).join(" - ");
   }
 
   /**
@@ -515,10 +733,19 @@ export class MatchService {
     tournament: TournamentFromRepository,
   ): string {
     if (tournament?.scoreEnabled !== false) return this.formatScore(match);
+    if ((match?.sides.length ?? 0) > 2) return this.formatRanking(match);
 
     const winner = match?.sides?.find((s) => s.isWinner);
     if (!winner) return "=";
     return winner.players.map((p) => p.displayName).join(" / ");
+  }
+
+  /** "1. Alice · 2. Bob / Carol · 2. Dan": the placement of every side, best first. */
+  private formatRanking(match: Awaited<ReturnType<typeof matchRepository.getById>>): string {
+    const sides = [...(match?.sides ?? [])].sort(
+      (a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || a.position - b.position,
+    );
+    return sides.map((s) => `${s.rank ?? "?"}. ${s.players.map((p) => p.displayName).join(" / ")}`).join(" · ");
   }
 
   private async handleReportedUpdate(matchId: string, updatedBy: string): Promise<void> {
@@ -563,10 +790,10 @@ export class MatchService {
     const match = await this.getMatchById(id);
     await this.validateReportPermissions(id, reportedBy);
     this.validateReportStatus(match.status);
-    await this.validateScoreConstraints(match.tournamentId, input);
+    const tournament = await matchRepository.getTournament(match.tournamentId);
+    await this.validateReportedResult(match, input, tournament);
     await matchInputValidator.validateOutcomeType(match.tournamentId, input.outcomeTypeId, match.outcomeTypeId ?? null);
 
-    const tournament = await matchRepository.getTournament(match.tournamentId);
     const updateData = this.buildReportUpdateData(input, match, reportedBy);
     updateData.confirmationDeadline = this.getDeadlineForTournament(tournament);
 
@@ -587,7 +814,7 @@ export class MatchService {
     const reporterUser = await userRepository.getById(reportedBy);
     await matchMessageService.postSystem(id, "matchMessages.RESULT_REPORTED", {
       authorName: reporterUser?.displayName ?? null,
-      score: `${input.scoreA} - ${input.scoreB}`,
+      score: this.formatScore(await matchRepository.getById(id)),
     });
 
     if (tournament?.validationMode === "none") {
@@ -626,11 +853,21 @@ export class MatchService {
     matchStatusValidator.validateReportStatus(status);
   }
 
-  private async validateScoreConstraints(tournamentId: string, input: ReportMatchResultInput) {
+  private async validateReportedResult(
+    match: NonNullable<Awaited<ReturnType<typeof matchRepository.getById>>>,
+    input: ReportMatchResultInput,
+    tournament: TournamentFromRepository,
+  ) {
+    if (input.sideResults !== undefined || (match.sides?.length ?? 0) > 2) {
+      this.validateUpdatedSideResults(input, { ...match, status: "scheduled" }, tournament);
+      return;
+    }
+    if (input.scoreA == null || input.scoreB == null) {
+      throw new BadRequestError(ErrorCode.MATCH_INVALID_SCORE);
+    }
     matchInputValidator.validateScores(input.scoreA, input.scoreB);
-    const tournament = await matchRepository.getTournament(tournamentId);
     matchInputValidator.validateScoreRange(input.scoreA, input.scoreB, tournament?.minScore, tournament?.maxScore);
-    await matchInputValidator.validateDrawAllowed(tournamentId, input.scoreA, input.scoreB, input.winnerPosition);
+    await matchInputValidator.validateDrawAllowed(match.tournamentId, input.scoreA, input.scoreB, input.winnerPosition);
   }
 
   private buildReportUpdateData(
@@ -638,15 +875,20 @@ export class MatchService {
     _match: Awaited<ReturnType<typeof matchRepository.getById>>,
     reportedBy: string,
   ): UpdateMatchData {
-    return {
-      scoreA: input.scoreA,
-      scoreB: input.scoreB,
+    const base: UpdateMatchData = {
       status: "reported",
       reportProof: input.reportProof,
       outcomeTypeId: input.outcomeTypeId,
       outcomeReasonId: input.outcomeReasonId,
       reportedBy,
-      winnerPosition: this.deriveWinnerFromScores(input.scoreA, input.scoreB, input.winnerPosition) ?? null,
+    };
+    if (input.sideResults) return { ...base, sideResults: input.sideResults };
+    return {
+      ...base,
+      scoreA: input.scoreA,
+      scoreB: input.scoreB,
+      winnerPosition:
+        this.deriveWinnerFromScores(input.scoreA ?? null, input.scoreB ?? null, input.winnerPosition) ?? null,
     };
   }
 
@@ -1049,8 +1291,7 @@ export class MatchService {
 
       const duplicates = await matchRepository.findMatchesWithSameEntries(
         input.tournamentId,
-        entryIds[0]!,
-        entryIds[1]!,
+        entryIds as string[],
         excludeMatchId,
       );
 
@@ -1081,29 +1322,35 @@ export class MatchService {
     const tournament = await matchRepository.getTournament(match.tournamentId);
     if (tournament?.validationMode === "admin") return;
 
-    const reporter = match.result?.reportedBy;
-    const reporterSide = participants.find((p) => p.playerId === reporter)?.teamSide;
-
-    const confirmedSides = new Set(
-      confirmations
-        .filter((c) => c.isConfirmed && !c.isContested)
-        .map((c) => participants.find((p) => p.playerId === c.playerId)?.teamSide)
-        .filter((side) => side !== undefined),
-    );
-
-    // A result entered by a participant needs the other side's agreement. One entered
-    // by an outsider (kiosk, admin) speaks for neither side, so both have to agree:
-    // otherwise the winners alone could validate it.
-    const isAgreed = reporterSide
-      ? [...confirmedSides].some((side) => side !== reporterSide)
-      : confirmedSides.has("A") && confirmedSides.has("B");
-
-    if (isAgreed) {
+    if (this.hasMajorityAgreement(participants, confirmations, match.result?.reportedBy)) {
       // A simultaneous confirmation may have finalized it first: nothing left to do.
       await this.finalizeMatch(matchId, { finalizationReason: "consensus" }).catch((err) => {
         if (!(err instanceof AppError && err.code === ErrorCode.MATCH_ALREADY_FINALIZED)) throw err;
       });
     }
+  }
+
+  /**
+   * A result stands once a strict majority of the sides agrees with it. The reporter's
+   * side agrees by reporting, but never alone: with two sides that means the other side
+   * confirms, exactly as before N-way matches. One entered by an outsider (kiosk, admin)
+   * speaks for no side, so the majority has to come from confirmations: with two sides,
+   * both — otherwise the winners alone could validate it.
+   */
+  private hasMajorityAgreement(
+    participants: Awaited<ReturnType<typeof matchRepository.getParticipationsByMatchId>>,
+    confirmations: Awaited<ReturnType<typeof matchConfirmationRepository.getByMatchId>>,
+    reporter: string | null | undefined,
+  ): boolean {
+    const sideOf = (playerId: string | null | undefined) =>
+      participants.find((p) => p.playerId === playerId)?.sidePosition;
+    const agreeing = new Set(
+      [reporter, ...confirmations.filter((c) => c.isConfirmed && !c.isContested).map((c) => c.playerId)]
+        .map(sideOf)
+        .filter((side) => side !== undefined),
+    );
+    const sideCount = new Set(participants.map((p) => p.sidePosition)).size;
+    return agreeing.size > sideCount / 2 && agreeing.size >= 2;
   }
 
   async cancelMatch(id: string, cancelledBy: string) {
@@ -1121,6 +1368,7 @@ export class MatchService {
     if (match.status === "finalized") {
       await this.cancelFinalizedMatch(id, match, cancelledBy);
       await voteService.onMatchCancelled(id);
+      await challengeService.onMatchStatusChanged(match.challengeId, cancelledBy, "MATCH_CANCELLED");
       return await matchRepository.getById(id);
     }
 
@@ -1130,6 +1378,7 @@ export class MatchService {
     await matchRepository.update(id, { status: "cancelled" });
     await voteService.onMatchCancelled(id);
     await notificationService.deleteActionsByMatchId(id);
+    await challengeService.onMatchStatusChanged(match.challengeId, cancelledBy, "MATCH_CANCELLED");
     if (wasUnfinalized) {
       this.scheduleProvisionalRecompute(match.tournamentId);
     }
@@ -1163,6 +1412,30 @@ export class MatchService {
     if (hasResult && match.result?.reportedBy !== cancelledBy) {
       throw new ForbiddenError(ErrorCode.INSUFFICIENT_PERMISSIONS);
     }
+  }
+
+  /**
+   * Undoes the cancellation of a match that had been finalized: it is finalized again and
+   * replayed from its date. Brackets are left out, their tree moved on without the match.
+   */
+  async restoreMatch(id: string, restoredBy: string) {
+    const match = await this.getMatchById(id);
+    if (!(await this.canManageMatches(match.tournamentId, restoredBy))) {
+      throw new ForbiddenError(ErrorCode.INSUFFICIENT_PERMISSIONS);
+    }
+    const restorable =
+      match.status === "cancelled" && !!match.result?.finalizedAt && match.tournament?.mode !== "bracket";
+    if (!restorable) throw new ConflictError(ErrorCode.MATCH_NOT_RESTORABLE);
+
+    await matchRepository.update(id, { status: "finalized" });
+    const restorer = await userRepository.getById(restoredBy);
+    await matchMessageService.postSystem(id, "matchMessages.MATCH_RESTORED", {
+      authorName: restorer?.displayName ?? null,
+    });
+    await matchFinalizationOrchestrator.runPostFinalizationEffects(id, match.tournamentId);
+    await challengeService.onMatchStatusChanged(match.challengeId, restoredBy, "MATCH_RESTORED");
+    await matchRealtimeService.notifyMatchUpdated(id);
+    return await matchRepository.getById(id);
   }
 
   private async cancelFinalizedMatch(id: string, match: MatchDetail, cancelledBy: string): Promise<void> {
@@ -1240,12 +1513,23 @@ export class MatchService {
     const differs = <T>(sent: T | undefined, stored: T | null) => sent !== undefined && (sent ?? null) !== stored;
 
     const changed =
+      this.sideResultsDiffer(input.sideResults, match) ||
       differs(input.scoreA, score(1)) ||
       differs(input.scoreB, score(2)) ||
       differs(input.winnerPosition, winner) ||
       differs(input.outcomeTypeId, match.outcomeTypeId ?? null) ||
       differs(input.outcomeReasonId, match.outcomeReasonId ?? null);
     if (!changed) throw new BadRequestError(ErrorCode.MATCH_RESULT_UNCHANGED);
+  }
+
+  private sideResultsDiffer(results: MatchSideResultInput[] | undefined, match: MatchDetail): boolean {
+    if (!results) return false;
+    return results.some((result) => {
+      const stored = match.sides.find((s) => s.position === result.position);
+      if (!stored) return true;
+      const scoreChanged = result.score !== undefined && (result.score ?? null) !== stored.score;
+      return result.rank !== stored.rank || scoreChanged;
+    });
   }
 
   /** Resolves who may amend a finalized match, through the rule the client shows too. */
@@ -1503,7 +1787,7 @@ export class MatchService {
 
   private async resolveSidePosition(matchId: string, playerId: string): Promise<number> {
     const participants = await matchRepository.getParticipationsByMatchId(matchId);
-    return participants.find((p) => p.playerId === playerId)?.teamSide === "A" ? 1 : 2;
+    return participants.find((p) => p.playerId === playerId)?.sidePosition ?? 2;
   }
 
   private async resolvePlayerIds(

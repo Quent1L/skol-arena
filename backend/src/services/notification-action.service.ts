@@ -1,5 +1,6 @@
 import { matchRepository } from "../repository/match.repository";
 import { matchConfirmationRepository } from "../repository/match-confirmation.repository";
+import { challengeRepository } from "../repository/challenge.repository";
 import type { NotificationType } from "@skol-arena/shared";
 
 /** The shape the resolver needs: whatever carries an action and may point at a match. */
@@ -8,6 +9,9 @@ export interface ActionableNotification {
   type: NotificationType;
   requiresAction: boolean;
   matchId: string | null;
+  /** Challenge invitations: live while the recipient's own answer is still awaited. */
+  challengeId?: string | null;
+  userId?: string;
 }
 
 /**
@@ -22,8 +26,9 @@ export interface ActionableNotification {
  */
 export const notificationActionService = {
   async resolvePendingActions(notifications: ActionableNotification[]): Promise<Set<string>> {
+    const pending = await this.resolvePendingChallengeActions(notifications);
     const actionable = notifications.filter((n) => n.requiresAction && n.matchId);
-    if (actionable.length === 0) return new Set();
+    if (actionable.length === 0) return pending;
 
     const matchIds = [...new Set(actionable.map((n) => n.matchId as string))];
     const statusRows = await matchRepository.getStatusesByIds(matchIds);
@@ -32,7 +37,6 @@ export const notificationActionService = {
     const finalizedIds = statusRows.filter((row) => row.status === "finalized").map((row) => row.id);
     const withOpenPostDispute = new Set(await matchConfirmationRepository.getMatchIdsWithOpenPostDispute(finalizedIds));
 
-    const pending = new Set<string>();
     for (const notification of actionable) {
       const status = statusById.get(notification.matchId as string);
       if (!status) continue;
@@ -43,6 +47,15 @@ export const notificationActionService = {
     }
 
     return pending;
+  },
+
+  async resolvePendingChallengeActions(notifications: ActionableNotification[]): Promise<Set<string>> {
+    const invitations = notifications.filter((n) => n.requiresAction && n.challengeId && n.userId);
+    if (invitations.length === 0) return new Set();
+    const awaited = await challengeRepository.getAwaitedAnswers(
+      invitations.map((n) => ({ challengeId: n.challengeId as string, playerId: n.userId as string })),
+    );
+    return new Set(invitations.filter((n) => awaited.has(`${n.challengeId}:${n.userId}`)).map((n) => n.id));
   },
 
   isPending(type: NotificationType, matchStatus: string, hasOpenPostDispute: boolean): boolean {

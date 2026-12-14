@@ -9,11 +9,12 @@
 export const SITE = {
   name: 'Skol Arena',
   tagline: 'Skill Or Luck?',
-  // The first sentence is load-bearing: Seo.astro builds the homepage <title> as
-  // `${name} — ${description.split('.')[0]}`, so it has to stand alone and stay
-  // short enough to survive as a title. Reposition freely, but keep that shape.
+  // Homepage <title>, followed by the name: the words people search for come
+  // first, so a truncated search result only loses the brand.
+  title: 'Open-Source, Self-Hosted Tournament & Bracket Software',
+  // Search results cut a description at about 155 characters.
   description:
-    'Open-source platform for persistent competitive communities. Self-hostable — run championships, ranked ladders and elimination brackets, with player profiles, rankings and statistics in one place.',
+    'Free, self-hosted tournament software: elimination brackets, championships and ranked ladders, with player profiles and stats. Open source, runs on Docker.',
   repo: 'https://github.com/Quent1L/skol-arena',
   docker: 'https://hub.docker.com/r/quent1l/skol-arena',
   license: 'https://www.gnu.org/licenses/agpl-3.0.html',

@@ -39,6 +39,14 @@ vi.mock('@/composables/invitation/invitation.service', () => ({
   useInvitationService: () => ({ joinOrganization: vi.fn(), validateCode: vi.fn() }),
 }))
 
+const viewport = vi.hoisted(() => ({ isMobile: { value: false } }))
+vi.mock('@/composables/useViewport', async () => {
+  const { ref } = await import('vue')
+  const isMobile = ref(false)
+  viewport.isMobile = isMobile
+  return { useViewport: () => ({ isMobile }) }
+})
+
 const state: AuthMockState = {
   user: { id: 'u1', email: 'sso@example.com' },
   role: 'player',
@@ -103,5 +111,26 @@ describe('SettingsView account section', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('settings.account.changePassword')
+  })
+})
+
+describe('SettingsView appearance section', () => {
+  beforeEach(() => {
+    vi.mocked(userApi.me).mockResolvedValue({ betterAuth: {} } as never)
+  })
+
+  it('is left out on desktop, which has no bottom nav', () => {
+    viewport.isMobile.value = false
+    const { wrapper } = mountWith(['credential'])
+    expect(wrapper.find('[data-testid="appearance-section"]').exists()).toBe(false)
+  })
+
+  it('hides the transparency once the glass effect is off', async () => {
+    viewport.isMobile.value = true
+    const { wrapper } = mountWith(['credential'])
+    expect(wrapper.find('[data-testid="glass-transparency"]').exists()).toBe(true)
+
+    await wrapper.find('[data-testid="glass-switch"]').trigger('click')
+    expect(wrapper.find('[data-testid="glass-transparency"]').exists()).toBe(false)
   })
 })

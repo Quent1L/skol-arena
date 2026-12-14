@@ -2,7 +2,7 @@
   <div class="max-w-7xl mx-auto px-4 py-6 space-y-4">
     <!-- Error state -->
     <div v-if="error && !player" class="text-center py-8">
-      <p class="text-red-400">{{ error }}</p>
+      <p class="text-match-loss">{{ error }}</p>
       <UButton
         color="neutral"
         variant="soft"
@@ -17,7 +17,7 @@
     <template v-else>
       <!-- Header card -->
       <div
-        class="rounded-2xl bg-gray-800 px-3 py-4 md:px-6 md:py-5 flex items-center gap-2 md:gap-4"
+        class="rounded-2xl bg-surface-container-low border border-outline-variant px-3 py-4 md:px-6 md:py-5 flex items-center gap-2 md:gap-4"
       >
         <!-- On mobile the header's back button does this job. -->
         <UButton
@@ -59,33 +59,14 @@
           :name="player.displayName"
         />
         <div class="min-w-0">
-          <div class="text-xl md:text-2xl font-black text-white truncate">
+          <div class="text-xl md:text-2xl font-extrabold text-white truncate">
             {{ player?.displayName ?? '…' }}
           </div>
-          <div v-if="player?.shortName" class="text-xs md:text-sm text-gray-400">
+          <div v-if="player?.shortName" class="text-xs md:text-sm text-muted">
             {{ player.shortName }}
           </div>
         </div>
         <div class="ml-auto shrink-0 flex items-center gap-2">
-          <div v-if="canCompare" class="hidden md:block">
-            <UButton
-              color="info"
-              variant="outline"
-              :label="t('playerDetailView.compare')"
-              icon="i-fa7-solid:scale-balanced"
-              @click="goToCompare"
-              size="lg"
-            />
-          </div>
-          <div v-if="canCompare" class="md:hidden">
-            <UButton
-              color="neutral"
-              variant="soft"
-              icon="i-fa7-solid:scale-balanced"
-              @click="goToCompare"
-              size="lg"
-            />
-          </div>
           <div class="md:hidden">
             <UChip :show="activeFilterCount > 0" :text="activeFilterCount" color="info" size="3xl">
               <UButton
@@ -99,6 +80,49 @@
             </UChip>
           </div>
         </div>
+      </div>
+
+      <!-- What the viewer can do with this player, out of the header so the name keeps
+           its room, each action saying in one line what it is for. -->
+      <section
+        v-if="player && (canCompare || showChallenge)"
+        :aria-label="t('playerDetailView.actionsTitle', { name: player.displayName })"
+        class="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3"
+        data-test="player-actions"
+      >
+        <ActionTile
+          v-if="canCompare"
+          icon="fa-solid fa-scale-balanced"
+          icon-class="bg-info/15 text-info"
+          :title="t('playerDetailView.compareTitle', { name: player.displayName })"
+          :description="t('playerDetailView.compareDescription')"
+          :to="compareRoute"
+          data-test="player-compare"
+        />
+        <ChallengeButton
+          v-if="showChallenge && challengeSeasonId"
+          :player="{
+            id: player.id,
+            tournamentId: challengeSeasonId,
+            displayName: player.displayName,
+          }"
+          :blockers="challengeSummary?.blockers"
+        />
+      </section>
+
+      <!-- On a phone the filters live in a drawer: without this the page would be scoped
+           to one tournament with nothing but a dot on an icon to say so. -->
+      <div v-if="scopedTournamentName" class="md:hidden">
+        <UButton
+          color="neutral"
+          variant="outline"
+          size="md"
+          :label="scopedTournamentName"
+          trailing-icon="i-fa7-solid:xmark"
+          :aria-label="t('playerDetailView.clearTournamentScope', { name: scopedTournamentName })"
+          class="max-w-full"
+          @click="statsFilters = { ...statsFilters, tournamentId: undefined }"
+        />
       </div>
 
       <StatsFiltersBar
@@ -124,7 +148,7 @@
         :id="CAREER_ANCHOR"
         :seasons="career"
         :loading="careerLoading"
-        class="rounded-2xl p-4 scroll-mt-4"
+        class="rounded-2xl p-4 scroll-mt-20"
       />
 
       <!-- Loading -->
@@ -152,7 +176,7 @@
           />
           <!-- No side padding: the match cards span the same width as the cards above. -->
           <div class="py-4">
-            <div class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">
+            <div class="font-label text-sm font-semibold text-white/85 mb-3">
               {{ t('playerDetailView.last10Matches') }}
             </div>
             <MatchList
@@ -172,7 +196,7 @@
       <!-- Ranked tournament but player not found in season -->
       <div
         v-else-if="isRankedTournament && !rankedMmr && !rankedLoading"
-        class="text-center py-12 text-gray-500"
+        class="text-center py-12 text-muted"
       >
         <i class="fa fa-user-slash text-4xl mb-4 block opacity-30"></i>
         <p>{{ t('playerDetailView.notInRankedSeason') }}</p>
@@ -209,7 +233,7 @@
 
         <!-- Match history -->
         <div class="py-4">
-          <div class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">
+          <div class="font-label text-sm font-semibold text-white/85 mb-3">
             {{ t('playerDetailView.last10Matches') }}
           </div>
           <MatchList
@@ -231,45 +255,34 @@
           v-if="groupedStats && groupedStats.length > 0"
           class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"
         >
-          <div v-for="group in groupedStats" :key="group.key" class="rounded-2xl bg-gray-800 p-4">
+          <div
+            v-for="group in groupedStats"
+            :key="group.key"
+            class="rounded-2xl bg-surface-container-low border border-outline-variant p-4"
+          >
             <!-- Group header -->
             <div class="flex items-center gap-2 mb-4">
-              <span class="text-sm font-black text-white">{{
+              <span class="text-sm font-extrabold text-white">{{
                 group.discipline ?? t('playerDetailView.allDisciplines')
               }}</span>
-              <span class="text-gray-600">·</span>
+              <span class="text-muted">·</span>
               <span
-                class="text-xs px-2 py-0.5 rounded-full bg-gray-700 text-gray-300 font-medium"
+                class="text-xs px-2 py-0.5 rounded-full bg-surface-container-high text-default font-medium"
                 >{{ modeLabel(group.mode) }}</span
               >
-              <span class="ml-auto text-xs text-gray-500">{{
+              <span class="ml-auto text-xs text-muted">{{
                 t('playerDetailView.tournamentCount', { count: group.entries.length })
               }}</span>
             </div>
 
-            <!-- Stats grid -->
-            <div class="grid grid-cols-3 gap-3 mb-3">
-              <div class="rounded-xl bg-gray-700/50 p-3 text-center">
-                <div class="text-xl font-black text-white">{{ group.totalMatches }}</div>
-                <div class="text-xs text-gray-400 mt-0.5">{{ t('playerDetailView.matches') }}</div>
-              </div>
-              <div class="rounded-xl bg-gray-700/50 p-3 text-center">
-                <div class="text-xl font-black text-white">{{ group.winRate }}%</div>
-                <div class="text-xs text-gray-400 mt-0.5">{{ t('playerDetailView.winrate') }}</div>
-              </div>
-              <div class="rounded-xl bg-gray-700/50 p-3 text-center">
-                <div class="text-lg font-black">
-                  <span class="text-green-400"
-                    >{{ group.wins }}{{ t('playerDetailView.winsShort') }}</span
-                  >
-                  <span class="text-gray-600 text-sm mx-0.5">/</span>
-                  <span class="text-red-400"
-                    >{{ group.losses }}{{ t('playerDetailView.lossesShort') }}</span
-                  >
-                </div>
-                <div class="text-xs text-gray-400 mt-0.5">{{ t('playerDetailView.wdLabel') }}</div>
-              </div>
-            </div>
+            <WinRateTile
+              class="mb-3 bg-surface-container-high"
+              :win-rate="group.winRate"
+              :wins="group.wins"
+              :draws="group.draws"
+              :losses="group.losses"
+              :matches="group.totalMatches"
+            />
 
             <!-- Tournaments in group -->
             <div class="space-y-1.5">
@@ -277,19 +290,19 @@
                 v-for="entry in group.entries"
                 :key="entry.tournamentId"
                 :to="`/tournaments/${entry.tournamentId}`"
-                class="flex items-center justify-between px-3 py-2 rounded-xl bg-gray-700/30 hover:bg-gray-700/60 transition-colors"
+                class="flex items-center justify-between px-3 py-2 rounded-xl bg-surface-container-high hover:bg-surface-container transition-colors"
               >
                 <span class="text-sm font-medium text-white truncate">{{
                   entry.tournamentName
                 }}</span>
-                <span class="text-xs text-gray-400 shrink-0 ml-3 tabular-nums">
+                <span class="text-xs text-muted shrink-0 ml-3 tabular-nums">
                   {{ entry.matchesPlayed }}
                   {{ t('playerDetailView.matchesPlayedAbbr') }} &nbsp;·&nbsp;
-                  <span class="text-green-400"
+                  <span class="text-match-win"
                     >{{ entry.wins }}{{ t('playerDetailView.winsShort') }}</span
                   >
-                  <span class="text-gray-600"> / </span>
-                  <span class="text-red-400"
+                  <span class="text-muted"> / </span>
+                  <span class="text-match-loss"
                     >{{ entry.losses }}{{ t('playerDetailView.lossesShort') }}</span
                   >
                 </span>
@@ -332,7 +345,7 @@
 
         <!-- All matches -->
         <div class="py-4">
-          <div class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">
+          <div class="font-label text-sm font-semibold text-white/85 mb-3">
             {{ t('playerDetailView.last10Matches') }}
           </div>
           <MatchList :player-id="playerId" :page-size="10" scroll-mode="none" />
@@ -340,7 +353,7 @@
       </template>
 
       <!-- Empty state -->
-      <div v-else-if="!loading && !rankedLoading" class="text-center py-12 text-gray-500">
+      <div v-else-if="!loading && !rankedLoading" class="text-center py-12 text-muted">
         <i class="fa fa-chart-bar text-4xl mb-4 block opacity-30"></i>
         <p>{{ t('playerDetailView.noStats') }}</p>
       </div>
@@ -369,6 +382,9 @@ import type {
   PlayerCareerSeason,
 } from '@skol-arena/shared/types/index'
 import MatchList from '@/components/MatchList.vue'
+import ChallengeButton from '@/components/challenge/ChallengeButton.vue'
+import ActionTile from '@/components/ui/ActionTile.vue'
+import { useChallengeSummary } from '@/composables/challenge/challenge.service'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import AvatarLightbox from '@/components/avatar/AvatarLightbox.vue'
 import PlayerMmrProfile from '@/components/ranked/PlayerMmrProfile.vue'
@@ -380,6 +396,7 @@ import OutcomeTypeStats from '@/components/player/OutcomeTypeStats.vue'
 import H2HRivalries from '@/components/player/H2HRivalries.vue'
 import PlayerBadges from '@/components/player/PlayerBadges.vue'
 import PlayerStatsKpis from '@/components/player/PlayerStatsKpis.vue'
+import WinRateTile from '@/components/player/WinRateTile.vue'
 import StatsFiltersBar from '@/components/player/StatsFiltersBar.vue'
 import { groupTournamentHistory } from '@/composables/player/stats-grouping'
 
@@ -422,8 +439,21 @@ function filtersFromQuery(query: RouteLocationNormalizedLoaded['query']): Player
 const statsFilters = ref<PlayerStatsFilters>(filtersFromQuery(route.query))
 const showFilterDrawer = ref(false)
 
+const scopedTournamentName = computed(
+  () =>
+    availableTournaments.value.find((tour) => tour.id === statsFilters.value.tournamentId)?.name ??
+    null,
+)
+
 /** Whether the page shows the signed-in player their own record, which the link says. */
 const isOwnProfile = computed(() => appUser.value?.id === playerId.value)
+
+// "Challenge" shows on someone else's profile filtered on a season that has challenges on.
+const challengeSeasonId = computed(() =>
+  isOwnProfile.value ? null : (statsFilters.value.tournamentId ?? null),
+)
+const { summary: challengeSummary } = useChallengeSummary(challengeSeasonId)
+const showChallenge = computed(() => !!challengeSummary.value?.enabled)
 
 // Ranked tournament detection
 const isRankedTournament = computed(() => {
@@ -556,13 +586,13 @@ const canCompare = computed(
   () => !!appUser.value && appUser.value.id !== playerId.value && appUser.value.role !== 'kiosk',
 )
 
-function goToCompare() {
+const compareRoute = computed(() => {
   const query: Record<string, string> = { b: playerId.value }
   if (statsFilters.value.disciplineId) query.disciplineId = statsFilters.value.disciplineId
   if (statsFilters.value.tournamentMode) query.mode = statsFilters.value.tournamentMode
   if (statsFilters.value.tournamentId) query.tournamentId = statsFilters.value.tournamentId
-  router.push({ name: 'player-compare', query })
-}
+  return { name: 'player-compare', query }
+})
 
 // Clicking the career link is an in-page navigation — same route, different query —
 // so nothing remounts and the URL has to be followed by hand.

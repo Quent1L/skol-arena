@@ -12,6 +12,7 @@
     >
       <template v-for="option in modeOptions" :key="option.value" #[option.value]>
         <div class="leaderboard mx-auto">
+          <p class="px-1 pb-2 text-sm text-muted">{{ modeHint(option.value) }}</p>
           <StandingsList v-bind="listPropsFor(option.value)" @show-info="infoVisible = true" />
         </div>
       </template>
@@ -26,11 +27,12 @@
         @update:model-value="setMode"
       />
       <div class="leaderboard w-full min-w-0">
+        <p class="px-1 pb-2 text-sm text-muted">{{ modeHint(mode) }}</p>
         <StandingsList v-bind="listPropsFor(mode)" @show-info="infoVisible = true" />
       </div>
     </div>
 
-    <!-- Without match validation there is only the official view: no switcher. -->
+    <!-- Without match validation, or once it is over, there is only the official view: no switcher. -->
     <!-- `w-full`: in this flex column an auto margin would shrink the list to its content. -->
     <div v-else class="leaderboard w-full mx-auto" :class="{ 'p-2': isMobile }">
       <StandingsList v-bind="listPropsFor('official')" @show-info="infoVisible = true" />
@@ -42,29 +44,29 @@
       :ui="{ content: 'sm:max-w-2xl' }"
     >
       <template #body>
-        <div class="space-y-5 text-sm text-gray-700 dark:text-gray-300">
+        <div class="space-y-5 text-sm text-default">
           <section>
-            <h3 class="font-semibold text-gray-900 dark:text-white mb-2">
+            <h3 class="font-semibold text-white mb-2">
               {{ t('standingsTable.pointsAwarded') }}
             </h3>
             <ul class="space-y-1">
               <li class="flex justify-between">
                 <span>{{ t('standingsTable.win') }}</span>
-                <span class="font-medium text-green-600 dark:text-green-400"
+                <span class="font-medium text-match-win"
                   >{{ tournamentConfig?.pointPerVictory ?? SCORING_DEFAULTS.pointPerVictory }}
                   {{ t('standingsTable.ptsUnit') }}</span
                 >
               </li>
               <li v-if="allowDraw" class="flex justify-between">
                 <span>{{ t('standingsTable.draw') }}</span>
-                <span class="font-medium text-gray-600 dark:text-gray-400"
+                <span class="font-medium text-muted"
                   >{{ tournamentConfig?.pointPerDraw ?? SCORING_DEFAULTS.pointPerDraw }}
                   {{ t('standingsTable.ptsUnit') }}</span
                 >
               </li>
               <li class="flex justify-between">
                 <span>{{ t('standingsTable.loss') }}</span>
-                <span class="font-medium text-red-600 dark:text-red-400"
+                <span class="font-medium text-match-loss"
                   >{{ tournamentConfig?.pointPerLoss ?? SCORING_DEFAULTS.pointPerLoss }}
                   {{ t('standingsTable.ptsUnit') }}</span
                 >
@@ -73,10 +75,10 @@
           </section>
 
           <section>
-            <h3 class="font-semibold text-gray-900 dark:text-white mb-2">
+            <h3 class="font-semibold text-white mb-2">
               {{ t('standingsTable.rankingCriteria') }}
             </h3>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">
+            <p class="text-xs text-muted mb-2">
               {{ t('standingsTable.rankingCriteriaSubtitle') }}
             </p>
             <ol class="space-y-1.5 list-decimal list-inside">
@@ -85,7 +87,7 @@
               <li v-if="allowDraw">{{ t('standingsTable.criteriaWinLossRatio') }}</li>
               <li>
                 {{ t('standingsTable.buchholzDesc') }}
-                <div class="text-xs text-gray-500 dark:text-gray-400 ml-4">
+                <div class="text-xs text-muted ml-4">
                   {{ t('standingsTable.buchholzExplanationLine1') }}<br />
                   {{ t('standingsTable.buchholzExplanationLine2') }}
                 </div>
@@ -100,7 +102,7 @@
               <li>
                 <span>{{ t('standingsTable.victoryQualityLabel') }}</span>
                 <div class="mt-1 ml-4 space-y-0.5">
-                  <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">
+                  <p class="text-xs text-muted mb-1">
                     {{ t('standingsTable.victoryQualityDesc') }}
                   </p>
                   <template v-if="outcomeTypes.length > 0">
@@ -110,14 +112,14 @@
                         :key="ot.id"
                         class="flex justify-between gap-4"
                       >
-                        <span class="text-gray-600 dark:text-gray-400">{{ ot.name }}</span>
+                        <span class="text-muted">{{ ot.name }}</span>
                         <span class="font-medium"
                           >{{ ot.points }} {{ t('standingsTable.ptUnit') }}</span
                         >
                       </li>
                     </ul>
                   </template>
-                  <p v-else class="text-xs text-gray-500 dark:text-gray-400">
+                  <p v-else class="text-xs text-muted">
                     {{ t('standingsTable.defaultPoints') }}
                   </p>
                 </div>
@@ -126,8 +128,8 @@
             </ol>
           </section>
 
-          <section>
-            <h3 class="font-semibold text-gray-900 dark:text-white mb-2">
+          <section v-if="showProvisionalToggle">
+            <h3 class="font-semibold text-white mb-2">
               {{ t('standingsTable.officialVsProvisional') }}
             </h3>
             <ul class="space-y-1 text-xs">
@@ -143,7 +145,7 @@
           </section>
 
           <section>
-            <h3 class="font-semibold text-gray-900 dark:text-white mb-2">
+            <h3 class="font-semibold text-white mb-2">
               {{ t('standingsTable.inactiveSection') }}
             </h3>
             <p class="text-xs">{{ t('standingsTable.inactiveSectionHint') }}</p>
@@ -175,7 +177,7 @@ interface Props {
   scoreEnabled?: boolean
   teamMode?: 'static' | 'flex'
   tournamentConfig?: StandingsTournamentConfig
-  /** False when matches need no validation: every result is official at once. */
+  /** False when matches need no validation, or once the championship is over. */
   showProvisionalToggle?: boolean
   currentUserId?: string
   /** Bumped when the standings changed server-side: the views already shown refetch. */
@@ -189,6 +191,10 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const { t } = useI18n()
+
+/** One line under the switch: what each view counts, without opening the help. */
+const modeHint = (value: 'official' | 'provisional') =>
+  t(value === 'official' ? 'standingsTable.officialHint' : 'standingsTable.provisionalHint')
 const { isMobile } = useViewport()
 
 const infoVisible = ref(false)
@@ -200,17 +206,17 @@ watch(infoVisible, async (visible) => {
   }
 })
 
+// Live first: right after a result is entered, it is the only view that moves.
 const modeOptions = computed(() => [
-  { label: t('standingsTable.official'), value: 'official' as const },
   ...(props.showProvisionalToggle
     ? [{ label: t('standingsTable.provisional'), value: 'provisional' as const }]
     : []),
+  { label: t('standingsTable.official'), value: 'official' as const },
 ])
 
 const { active: mode, setActive: setMode } = useSubTabs<StandingsMode>({
   options: modeOptions,
   queryKey: 'lbMode',
-  defaultValue: 'official',
 })
 
 // One dataset per view: on mobile both panes are mounted side by side.
@@ -273,10 +279,10 @@ function listPropsFor(value: StandingsMode) {
   max-width: 640px;
 }
 
-/* Room for the tiebreaker columns the list adds from `md` up. */
+/* Room for the columns the list adds once it is wide enough. */
 @media (min-width: 768px) {
   .leaderboard {
-    max-width: 880px;
+    max-width: 1024px;
   }
 }
 </style>

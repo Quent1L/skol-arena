@@ -80,6 +80,22 @@ The frontend uses Nuxt UI v4 in Vue/Vite mode (`@nuxt/ui/vite`).
   overrides (primary violet, neutral slate, `USkeleton` one step lighter). Composable
   auto-import is off: import from `@nuxt/ui/composables`. Color mode is off — the app is
   dark-only (`dark` class on `<html>`)
+- Design tokens live in `@theme` in `src/assets/css/tailwind-related.css`: tonal surfaces
+  (`bg-surface-container-low` for a card, `bg-surface-container` for its header),
+  `border-outline-variant`, `text-highlighted`/`text-default`/`text-muted`, and `gold`,
+  `match-win`, `match-loss`, `tertiary` for meaning. Depth is a tonal step plus a 1px border:
+  no shadow, gradient, glow or emoji used as an icon (the one exception is
+  `ui/LiquidGlass.vue`, the glass of the floating bottom nav). Never redefine `--radius-*`: avatars
+  depend on it
+- `text-primary` is a light lilac, `bg-primary` the saturated violet: text on a primary fill
+  is `text-on-primary-container`, not `text-inverted`
+- Same split for results: `text-match-win`/`text-match-loss` are light tints, the `bg-`
+  forms saturated fills. Charts take the fills from `utils/chart-colors.ts`
+- Fonts: Mulish for headings (`font-headline`), Instrument Sans for text, Source Code Pro
+  (`font-mono`) for scores and ranks
+- A tournament mode's icon and colour come from `utils/mode-style.ts`, a tier's from
+  `composables/ranked/tier-style.ts`
+- `AppHeader` is sticky: anything sticking below it uses `top-(--app-header-h)`
 - `<UApp>` wraps the app in `App.vue`, its `locale` follows vue-i18n
 - Toasts: `useAppToast()` (Nuxt UI under the hood). Confirmations: `useConfirmDialog()`,
   which returns a `Promise<boolean>`
@@ -112,8 +128,14 @@ The frontend uses Nuxt UI v4 in Vue/Vite mode (`@nuxt/ui/vite`).
 ### Documentation Site (`docs/`)
 
 Custom Astro static site (no Starlight), Tailwind v4 via `@tailwindcss/vite`. Dark theme
-only, brand tokens declared with `@theme` in `docs/src/styles/global.css` — there is no
+only, tokens declared with `@theme` in `docs/src/styles/global.css` — there is no
 `tailwind.config.js`. Content is authored in English.
+
+The site looks like the app: those tokens repeat the app's (`tailwind-related.css`) by name
+and value, so a change there is mirrored here. Same rules too — tonal steps and a 1px
+border, no gradient, glow, shadow, or emoji as an icon (the ✨ ⚡ 🐛 of `/changelog` are the
+exception, kept on purpose). A mode's icon and colour come from
+`docs/src/lib/mode-style.ts`, buttons from the `btn btn-primary|btn-secondary` utilities.
 
 Content lives in two places:
 
@@ -128,7 +150,8 @@ Content lives in two places:
   showcase: `pages/blog/[...slug].astro` routes them through `BlogPostLayout.astro` (no
   `layout:` frontmatter), and `pages/blog/index.astro` lists them. `src/lib/posts.ts` owns
   the sort and the draft filter — a `draft: true` post renders in dev and is dropped from
-  the build.
+  the build. `cover` is what `PostCover.astro` shows on the list: one desktop capture or up to
+  three phone ones, the logo without it.
 - **`docs/src/content/changelog/`** — the functional release notes, one entry per version,
   all rendered on the single `/changelog` page (`pages/changelog.astro`), each version in
   an `<article id="v<version>">`. Written by the release pipeline, never by hand — see

@@ -68,7 +68,7 @@ function findAvatarDot(): HTMLElement | null {
   return document.querySelector<HTMLElement>('[data-whats-new-target]')
 }
 
-/** Whether `dot` can be seen right now: the header does not stick, it may be scrolled away. */
+/** Whether `dot` can be seen right now: some screens hide the header. */
 function onScreen(dot: HTMLElement): boolean {
   const rect = dot.getBoundingClientRect()
   return rect.width > 0 && rect.bottom > 0

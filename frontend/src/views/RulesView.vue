@@ -1,7 +1,7 @@
 <template>
-  <div class="min-h-screen bg-gray-50 dark:bg-gray-900">
+  <div class="min-h-screen bg-background">
     <PageTitleBar
-      class="sticky top-0 z-10"
+      class="sticky top-(--app-header-h) z-10"
       inner-class="max-w-4xl mx-auto"
       :title="currentRule?.title || t('rulesView.defaultTitle')"
     >
@@ -11,7 +11,7 @@
           variant="ghost"
           icon="i-fa7-solid:arrow-left"
           @click="router.back()"
-          class="text-gray-700 dark:text-gray-200 rounded-full"
+          class="text-highlighted rounded-full"
           size="lg"
         />
       </template>

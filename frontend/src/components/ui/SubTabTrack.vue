@@ -1,15 +1,14 @@
 <template>
   <div ref="rootRef">
     <!--
-      Sticks to the top of the viewport on its own, without the surrounding header, so the
-      panes can be scrolled while staying one tap away from each other. `top-0` is enough
-      because AppHeader scrolls away with the page rather than being fixed.
+      Sticks right under AppHeader, so the panes can be scrolled while staying one tap away
+      from each other.
     -->
-    <div class="sticky top-0 z-20 bg-gray-50 dark:bg-gray-900 px-3 py-1.5">
+    <div class="sticky top-(--app-header-h) z-20 bg-background px-4 py-2">
       <div
         role="tablist"
         :aria-label="label"
-        class="relative flex rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-0.5 shadow-sm"
+        class="relative flex rounded-full border border-outline-variant bg-surface-container-low p-0.5"
       >
         <!--
           One pill shared by every tab rather than a background per button, so it can
@@ -20,7 +19,7 @@
         -->
         <span
           ref="pillRef"
-          class="subtab-synced subtab-synced-transform absolute top-0.5 bottom-0.5 left-0.5 rounded-md bg-primary-500 shadow-md"
+          class="subtab-synced subtab-synced-transform absolute top-0.5 bottom-0.5 left-0.5 rounded-full bg-primary-container"
           :style="{ width: `calc((100% - 0.25rem) / ${options.length})` }"
         />
         <button
@@ -29,11 +28,12 @@
           :ref="(el) => setLabelRef(el, index)"
           role="tab"
           :aria-selected="current === option.value"
-          class="subtab-synced subtab-synced-color relative flex-1 h-7 px-1 truncate text-[11px] font-semibold uppercase tracking-wide [--subtab-idle:var(--color-gray-500)] dark:[--subtab-idle:var(--color-gray-400)]"
+          class="subtab-synced subtab-synced-color relative flex flex-1 min-w-0 h-7 items-center justify-center gap-1.5 px-1 text-xs font-semibold [--subtab-idle:var(--color-gray-400)]"
           :data-test="`subtab-${option.value}`"
           @click="select(option.value)"
         >
-          {{ option.label }}
+          <span class="truncate">{{ option.label }}</span>
+          <UBadge v-if="option.badge" color="error" size="sm" :label="String(option.badge)" />
         </button>
       </div>
     </div>

@@ -28,10 +28,9 @@
     "format": "prettier --write src/"
   },
   "dependencies": {
-    "@fontsource/exo-2": "^5.3.0",
-    "@fontsource/manrope": "^5.3.0",
-    "@fontsource/rajdhani": "^5.3.0",
-    "@fontsource/space-grotesk": "^5.3.0",
+    "@fontsource/instrument-sans": "^5.3.1",
+    "@fontsource/mulish": "^5.3.1",
+    "@fontsource/source-code-pro": "^5.3.2",
     "@fortawesome/fontawesome-free": "^7.3.1",
     "@iconify-json/fa7-solid": "^1.2.5",
     "@iconify-json/lucide": "^1.2.156",
@@ -49,6 +48,7 @@
     "chart.js": "^4.6.1",
     "date-fns": "^4.4.0",
     "dompurify": "^3.4.18",
+    "motion-v": "^2.14.0",
     "pinia": "^4.1.0",
     "vue": "^3.5.45",
     "vue-draggable-plus": "^0.6.0",

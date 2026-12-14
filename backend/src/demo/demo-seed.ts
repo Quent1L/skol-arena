@@ -31,6 +31,7 @@ import { rankedSeasonService } from "../services/ranked-season.service";
 import { rulesMatchHistoryService } from "../services/rules-match-history.service";
 import { playerMmrRepository } from "../repository/player-mmr.repository";
 import { rankedSeasonRepository } from "../repository/ranked-season.repository";
+import type { ChallengeFormat, ChallengeSide } from "@skol-arena/shared/types/index";
 import { readAvatar } from "./avatars";
 import { buildPairings, createRandom, favouredWins, type Random } from "./random";
 import {
@@ -40,10 +41,12 @@ import {
   createTeam,
   enableVotes,
   seedVotes,
+  insertChallenge,
   insertMatch,
   outcomeOf,
   playBracketRound,
   type BracketResult,
+  type MatchInput,
   type MatchStatus,
   type SeededDiscipline,
   type TournamentRow,
@@ -54,6 +57,10 @@ import {
   DEMO_PASSWORD,
   DEMO_PEOPLE,
   FORFEIT_REASONS,
+  KART_OUTCOMES,
+  KART_RACE_POINTS,
+  KART_RACES_PER_GRAND_PRIX,
+  KART_RACING,
   POOL,
   POOL_FOUL_REASONS,
   POOL_OUTCOMES,
@@ -164,7 +171,7 @@ function reasonOf(discipline: SeededDiscipline, outcome: string, reason: string)
   return outcomeOf(discipline, outcome).reasonIds.get(reason);
 }
 
-/** Race to 5 frames, ending mostly on a clean win, sometimes on a foul or a forfeit. */
+/** Race to 5 frames, ending mostly on a clean win, sometimes on a fanny, a foul or a forfeit. */
 function poolResult(ctx: DemoContext, pool: SeededDiscipline, aWins: boolean): PlayedResult {
   const order = (w: number, l: number): [number, number] => (aWins ? [w, l] : [l, w]);
   const roll = ctx.random.next();
@@ -181,6 +188,11 @@ function poolResult(ctx: DemoContext, pool: SeededDiscipline, aWins: boolean): P
   }
 
   const [scoreA, scoreB] = order(POOL_RACE_TO, ctx.random.int(0, POOL_RACE_TO - 1));
+  // Drawn after the score, so the random sequence of every other match stays the same.
+  if (roll < 0.08) {
+    const [winnerScore, loserScore] = order(POOL_RACE_TO, 0);
+    return { scoreA: winnerScore, scoreB: loserScore, outcomeTypeId: outcomeOf(pool, POOL_OUTCOMES.fanny).id };
+  }
   if (roll < 0.2) {
     const reason = POOL_FOUL_REASONS[ctx.random.int(0, POOL_FOUL_REASONS.length - 1)]!;
     return {
@@ -419,12 +431,16 @@ async function createRankedSeason(ctx: DemoContext, pool: SeededDiscipline): Pro
     row,
     DEMO_PEOPLE.map((p) => idOf(ctx, p.key)),
   );
+  await addRankedConfig(seasonId, { challengeEnabled: true });
+  return seasonId;
+}
+
+async function addRankedConfig(seasonId: string, extra: { challengeEnabled?: boolean } = {}): Promise<void> {
   await db
     .insert(rankedSeasonConfigs)
-    .values({ tournamentId: seasonId, baseMmr: 1000, kFactor: 32, placementMatches: 5 });
+    .values({ tournamentId: seasonId, baseMmr: 1000, kFactor: 32, placementMatches: 5, ...extra });
   // The default ladder: tiers named by key, so they follow the visitor's language.
   await rankedSeasonRepository.initDefaultTiers(seasonId, 1000);
-  return seasonId;
 }
 
 /** Ranked pairings, oldest first, then a few for the admin inside the last days. */
@@ -486,10 +502,184 @@ async function seedRankedSeason(ctx: DemoContext, pool: SeededDiscipline): Promi
     );
   }
 
+  // A first replay gives the ratings the challenges are priced on; the second one settles them.
+  await mmrCalculationService.recalculateSeasonMmrDeterministic(seasonId);
+  const challengeMatches = await seedChallenges(ctx, pool, seasonId);
   await computeSeasonStandings(seasonId);
   await enableVotes(seasonId, { fairPlayEnabled: true });
   await seedVotes(seasonId, voteOptions(ctx, ["sofia", "lucas"], "ethan"));
-  return matchIds.length;
+  return matchIds.length + challengeMatches;
+}
+
+// ---------------------------------------------------------------------------
+// Challenges (pool ranked season)
+// ---------------------------------------------------------------------------
+
+type DemoChallenge = {
+  sideA: string[];
+  sideB: string[];
+  format: ChallengeFormat;
+  stake: number;
+  message?: string;
+  /** Days ago; undefined leaves the challenge waiting for an answer. */
+  acceptedDaysAgo?: number;
+  /** Winning side of each game played so far, in order. */
+  games: ChallengeSide[];
+};
+
+/**
+ * One challenge per screen state: two completed, one expired, one under way for the admin,
+ * and one waiting for the admin's answer. Each player sends at most one a week, as the app
+ * enforces; the challenge under way sits in the previous week so the admin can still send one.
+ */
+const DEMO_CHALLENGES: DemoChallenge[] = [
+  {
+    sideA: ["ava"],
+    sideB: ["sofia"],
+    format: "bo3",
+    stake: 40,
+    acceptedDaysAgo: 24,
+    games: ["A", "B", "A"],
+    message: "Best of three, no excuses this time.",
+  },
+  { sideA: ["oliver"], sideB: ["hana"], format: "bo5", stake: 50, acceptedDaysAgo: 22, games: ["B"] },
+  { sideA: ["noah", "maya"], sideB: ["ethan", "chloe"], format: "bo1", stake: 30, acceptedDaysAgo: 12, games: ["B"] },
+  { sideA: [DEMO_ADMIN_KEY], sideB: ["liam"], format: "bo3", stake: 40, acceptedDaysAgo: 9, games: ["A"] },
+  {
+    sideA: ["daniel"],
+    sideB: [DEMO_ADMIN_KEY],
+    format: "bo1",
+    stake: 30,
+    games: [],
+    message: "Rematch? Loser buys the drinks.",
+  },
+];
+
+async function seedChallenges(ctx: DemoContext, pool: SeededDiscipline, seasonId: string): Promise<number> {
+  let played = 0;
+  for (const def of DEMO_CHALLENGES) {
+    const challengeId = await insertChallenge({
+      tournamentId: seasonId,
+      sideA: def.sideA.map((k) => idOf(ctx, k)),
+      sideB: def.sideB.map((k) => idOf(ctx, k)),
+      format: def.format,
+      stake: def.stake,
+      message: def.message,
+      acceptedAt: def.acceptedDaysAgo === undefined ? undefined : daysAgo(ctx, def.acceptedDaysAgo, 12),
+      now: ctx.now,
+    });
+    for (const [game, winnerSide] of def.games.entries()) {
+      // Games every other evening from the day after acceptance, inside the 14-day window.
+      const playedAt = eveningOf(ctx, def.acceptedDaysAgo! - 1 - game * 2);
+      await insertMatch({
+        tournamentId: seasonId,
+        sides: [
+          { playerIds: def.sideA.map((k) => idOf(ctx, k)), score: null },
+          { playerIds: def.sideB.map((k) => idOf(ctx, k)), score: null },
+        ],
+        winnerSide,
+        outcomeTypeId: outcomeOf(pool, POOL_OUTCOMES.standard).id,
+        playedAt,
+        reportedBy: idOf(ctx, def.sideA[0]!),
+        challengeId,
+      });
+      played++;
+    }
+  }
+  return played;
+}
+
+// ---------------------------------------------------------------------------
+// Kart ranked season: N-way matches
+// ---------------------------------------------------------------------------
+
+const KART_DRIVER_KEYS = [DEMO_ADMIN_KEY, "liam", "ava", "sofia", "noah", "maya", "ethan", "chloe", "lucas", "hana"];
+
+async function createKartSeason(ctx: DemoContext, kart: SeededDiscipline): Promise<string> {
+  const row = baseRow(ctx, kart, {
+    name: "Kart Ranked Season",
+    description:
+      "Three or four drivers per Grand Prix. Your rating moves with every rival you finish ahead of, or behind.",
+    mode: "ranked",
+    validationMode: "none",
+    maxSidesPerMatch: 4,
+    minScore: 0,
+    maxScore: KART_RACE_POINTS[0] * KART_RACES_PER_GRAND_PRIX,
+    startDate: dateStr(daysAgo(ctx, 40)),
+    endDate: dateStr(daysAgo(ctx, -30)),
+    createdAt: daysAgo(ctx, 42),
+  });
+  const seasonId = await createCompetition(
+    row,
+    KART_DRIVER_KEYS.map((key) => idOf(ctx, key)),
+  );
+  await addRankedConfig(seasonId);
+  return seasonId;
+}
+
+/** Each driver's Grand Prix total: four races ordered by strength plus luck. */
+function grandPrixTotals(ctx: DemoContext, drivers: string[]): number[] {
+  const totals = drivers.map(() => 0);
+  for (let race = 0; race < KART_RACES_PER_GRAND_PRIX; race++) {
+    const pace = drivers.map((d) => (ctx.strength.get(d) ?? 0.5) + ctx.random.next() * 0.6);
+    const order = drivers.map((_, i) => i).sort((a, b) => pace[b]! - pace[a]!);
+    order.forEach((driver, place) => (totals[driver]! += KART_RACE_POINTS[place]!));
+  }
+  // No shared places: a tie on points goes to whoever was listed first, one point down for the other.
+  const order = drivers.map((_, i) => i).sort((a, b) => totals[b]! - totals[a]!);
+  for (let i = 1; i < order.length; i++) {
+    const above = totals[order[i - 1]!]!;
+    if (totals[order[i]!]! >= above) totals[order[i]!] = above - 1;
+  }
+  return totals;
+}
+
+type GrandPrix = { seasonId: string; drivers: string[]; playedAt: Date };
+
+function kartGrandPrix(
+  ctx: DemoContext,
+  kart: SeededDiscipline,
+  { seasonId, drivers, playedAt }: GrandPrix,
+): MatchInput {
+  const totals = grandPrixTotals(ctx, drivers);
+  const forfeit = ctx.random.next() < 0.05;
+  // A no-show scores nothing; the others still raced.
+  if (forfeit) totals[drivers.length - 1] = 0;
+  const outcome = forfeit ? KART_OUTCOMES.forfeit : KART_OUTCOMES.standard;
+  return {
+    tournamentId: seasonId,
+    sides: drivers.map((d, i) => ({ playerIds: [d], score: totals[i]! })),
+    outcomeTypeId: outcomeOf(kart, outcome).id,
+    outcomeReasonId: forfeit ? reasonOf(kart, outcome, FORFEIT_REASONS.noShow) : undefined,
+    playedAt,
+    reportedBy: drivers[0],
+  };
+}
+
+/** About 45 Grand Prix over 40 evenings, then a few recent ones with the admin. */
+function kartSchedule(ctx: DemoContext): { drivers: string[]; playedAt: Date }[] {
+  const ids = KART_DRIVER_KEYS.map((key) => idOf(ctx, key));
+  const pick = (count: number, pool: string[]) => ctx.random.shuffle([...pool]).slice(0, count);
+  const schedule = Array.from({ length: 45 }, (_, i) => ({
+    drivers: pick(ctx.random.int(3, 4), ids),
+    playedAt: eveningOf(ctx, 39 - Math.floor((i / 45) * 37)),
+  }));
+  const others = ids.filter((id) => id !== adminId(ctx));
+  for (const hours of [60, 30, 8]) {
+    schedule.push({ drivers: [adminId(ctx), ...pick(ctx.random.int(2, 3), others)], playedAt: hoursAgo(ctx, hours) });
+  }
+  return schedule;
+}
+
+async function seedKartSeason(ctx: DemoContext, kart: SeededDiscipline): Promise<number> {
+  const seasonId = await createKartSeason(ctx, kart);
+  const schedule = kartSchedule(ctx);
+  for (const { drivers, playedAt } of schedule) {
+    await insertMatch(kartGrandPrix(ctx, kart, { seasonId, drivers, playedAt }));
+  }
+  await computeSeasonStandings(seasonId);
+  await enableVotes(seasonId, { fairPlayEnabled: true });
+  return schedule.length;
 }
 
 // ---------------------------------------------------------------------------
@@ -654,14 +844,16 @@ export async function seedDemoData(now: Date = new Date()): Promise<DemoSummary>
   const pool = await createDiscipline(POOL);
   const tableFootball = await createDiscipline(TABLE_FOOTBALL);
   const darts = await createDiscipline(DARTS);
+  const kart = await createDiscipline(KART_RACING);
 
   let matches = 0;
   matches += await seedSpringLeague(ctx, pool);
   matches += await seedPoolLeague(ctx, pool);
   matches += await seedRankedSeason(ctx, pool);
+  matches += await seedKartSeason(ctx, kart);
   matches += await seedCup(ctx, pool);
   matches += await seedDoublesLeague(ctx, tableFootball);
   await seedDartsOpen(ctx, darts);
 
-  return { players: DEMO_PEOPLE.length, competitions: 6, matches };
+  return { players: DEMO_PEOPLE.length, competitions: 7, matches };
 }

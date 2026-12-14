@@ -74,6 +74,8 @@ interface Vm {
   formatMmrMultiplier: (n: number) => string
   sidePlayers: (s: { position: number; playerIds?: string[] }) => { id: string; name: string }[]
   setScore: (position: number, value: number) => void
+  pickWinner: (position: number) => void
+  sideLabel: (s: { position: number; playerIds?: string[] }, idx: number) => string
   onOutcomeTypeChange: () => void
   loadingOutcomeTypes: boolean
 }
@@ -221,14 +223,29 @@ describe('ResultStep — outcome reasons', () => {
 })
 
 describe('ResultStep — validation', () => {
-  it('asks for a winner or a draw depending on the tournament', async () => {
-    expect(mountStep({ allowDraw: true }).vm.validationMessages).toEqual([
-      'resultStep.selectWinnerOrDraw',
-    ])
-    expect(mountStep({ allowDraw: false }).vm.validationMessages).toEqual([
-      'resultStep.selectWinnerOnly',
-    ])
+  it('asks for a winner or a draw only once the player has acted', async () => {
+    const touched = (props: Record<string, unknown>) => {
+      const { vm } = mountStep({ scoreEnabled: true, scorePerSide: { 1: 3, 2: 0 }, ...props })
+      vm.setScore(2, 3)
+      return vm.validationMessages
+    }
+    expect(mountStep({ allowDraw: false }).vm.validationMessages).toEqual([])
+    expect(touched({ allowDraw: false })).toEqual(['resultStep.selectWinnerOnly'])
     expect(mountStep({ winner: 1 }).vm.validationMessages).toEqual([])
+  })
+
+  it('never picks the winner from the scores: the higher score does not always win', () => {
+    const { vm, updates } = mountStep({ scoreEnabled: true, scorePerSide: { 1: 10, 2: 0 } })
+    vm.setScore(2, 6)
+    expect(updates.winner).toBeUndefined()
+  })
+
+  it('leaves the winner alone when scores are off', () => {
+    const { vm, updates } = mountStep({ scoreEnabled: false })
+    vm.setScore(1, 3)
+    expect(updates.winner).toBeUndefined()
+    vm.pickWinner(2)
+    expect(updates.winner?.at(-1)).toBe(2)
   })
 
   it('needs a winner before the match can be created', () => {
@@ -266,6 +283,29 @@ describe('ResultStep — presentation helpers', () => {
     expect(vm.formatMmrMultiplier(1.5)).toBe('x 1.5')
     expect(vm.formatMmrMultiplier(1)).toBe('x 1')
     expect(vm.formatMmrMultiplier(1.2345)).toBe('x 1.23')
+  })
+
+  it('keeps the team labels in a 2v1, and makes the whole card pick the winner', async () => {
+    const { wrapper, updates } = mountStep({ scoreEnabled: false })
+    await flushPromises()
+    const cards = wrapper.findAll('button[aria-pressed]')
+    expect(cards.map((c) => c.text().includes('resultStep.team'))).toEqual([true, true])
+    // The lone player is still listed under their team.
+    expect(cards[1]!.text()).toContain('c')
+    // The shorter card stretches to the other one's height: its button must follow.
+    expect(cards[1]!.classes()).toContain('flex-1')
+    await cards[1]!.trigger('click')
+    expect(updates.winner?.at(-1)).toBe(2)
+  })
+
+  it('labels players by name in a 1v1 and pick-up teams by their number', () => {
+    const { vm } = mountStep()
+    expect(vm.sideLabel(sides[0]!, 0)).toBe('resultStep.team')
+    const duel = [
+      { position: 1, playerIds: ['a'] },
+      { position: 2, playerIds: ['b'] },
+    ]
+    expect(mountStep({ sides: duel }).vm.sideLabel(duel[0]!, 0)).toBe('Ann')
   })
 
   it('names the players of a side, falling back to their id', () => {
@@ -309,5 +349,31 @@ describe('ResultStep — score input', () => {
     const select = vi.spyOn(input, 'select')
     input.dispatchEvent(new FocusEvent('focus'))
     expect(select).toHaveBeenCalled()
+  })
+})
+
+describe('ResultStep — challenge link', () => {
+  const offersLink = (props: Record<string, unknown>) =>
+    mountWithUi(ResultStep, {
+      props: {
+        tournamentId: 't1',
+        playerNames: {},
+        sides,
+        scorePerSide: { 1: 0, 2: 0 },
+        winner: null,
+        outcomeTypeId: null,
+        outcomeReasonId: null,
+        allowDraw: false,
+        ...props,
+      },
+      global: { stubs: { PlayerAvatar: true, ChallengeLinkCheckbox: true } },
+    })
+      .find('challenge-link-checkbox-stub')
+      .exists()
+
+  it('offers "counts for the challenge" on a new ranked match only', () => {
+    expect(offersLink({ isRanked: true, allowChallengeLink: true })).toBe(true)
+    expect(offersLink({ isRanked: true, allowChallengeLink: false })).toBe(false)
+    expect(offersLink({ isRanked: false, allowChallengeLink: true })).toBe(false)
   })
 })
