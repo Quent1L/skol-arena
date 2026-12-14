@@ -3,6 +3,8 @@ title: How to run an elimination bracket on your own server
 description: Set up a single or double elimination tournament bracket on your own server with Docker, from the first start to the final.
 date: 2026-12-14
 tag: Guide
+cover:
+  - ../../assets/screenshots/bracket-desktop.png
 draft: true
 ---
 

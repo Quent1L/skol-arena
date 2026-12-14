@@ -2,8 +2,9 @@
 import BaseLayout from './BaseLayout.astro'
 import CodeCopy from '../components/CodeCopy.astro'
 import Icon from '../components/Icon.astro'
+import ImageZoom from '../components/ImageZoom.astro'
 import { formatDate } from '../lib/posts'
-import { articleProse as prose } from '../lib/prose'
+import { blogProse as prose } from '../lib/prose'
 import type { SchemaNode } from '../lib/schema'
 
 interface Props {
@@ -12,9 +13,11 @@ interface Props {
   date: Date
   tag?: string
   version?: string
+  /** Another post to offer at the end. */
+  next?: { href: string; title: string }
   jsonLd?: SchemaNode[]
 }
-const { title, description, date, tag, version, jsonLd } = Astro.props
+const { title, description, date, tag, version, next, jsonLd } = Astro.props
 ---
 
 <BaseLayout
@@ -47,8 +50,21 @@ const { title, description, date, tag, version, jsonLd } = Astro.props
         <slot />
       </div>
       <CodeCopy />
+      <ImageZoom />
     </div>
   </article>
+
+  {next && (
+    <aside class="border-t border-outline-variant">
+      <a href={next.href} class="group mx-auto block max-w-3xl px-6 py-10">
+        <p class="text-sm text-slate-400">Read next</p>
+        <p class="mt-1.5 flex items-center justify-between gap-6 font-display text-xl font-bold text-balance text-white transition-colors group-hover:text-primary">
+          {next.title}
+          <Icon name="arrow-right" class="h-5 w-5 shrink-0" />
+        </p>
+      </a>
+    </aside>
+  )}
 
   <section class="border-t border-outline-variant bg-surface-dim">
     <div class="mx-auto max-w-3xl px-6 py-14">
@@ -59,10 +75,7 @@ const { title, description, date, tag, version, jsonLd } = Astro.props
       </p>
       <div class="mt-6 flex flex-wrap gap-3">
         <a href="/docs" class="btn btn-primary">
-          Read the docs
-        </a>
-        <a href="/blog" class="btn btn-secondary">
-          More posts
+          Get started
         </a>
       </div>
     </div>

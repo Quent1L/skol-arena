@@ -150,7 +150,8 @@ Content lives in two places:
   showcase: `pages/blog/[...slug].astro` routes them through `BlogPostLayout.astro` (no
   `layout:` frontmatter), and `pages/blog/index.astro` lists them. `src/lib/posts.ts` owns
   the sort and the draft filter — a `draft: true` post renders in dev and is dropped from
-  the build.
+  the build. `cover` is what `PostCover.astro` shows on the list: one desktop capture or up to
+  three phone ones, the logo without it.
 - **`docs/src/content/changelog/`** — the functional release notes, one entry per version,
   all rendered on the single `/changelog` page (`pages/changelog.astro`), each version in
   an `<article id="v<version>">`. Written by the release pipeline, never by hand — see

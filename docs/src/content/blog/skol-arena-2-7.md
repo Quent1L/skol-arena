@@ -1,14 +1,16 @@
 ---
-title: 'Skol Arena 2.7: new look, challenges and free-for-alls'
+title: 'Skol Arena 2.7: new look, challenges and matches with more than two sides'
 description: Every player screen has been redrawn, you can now challenge a rival with points at stake, and a match can oppose up to eight sides. The short tour, with before and after pictures.
 date: 2026-12-14
 tag: Release
+cover:
+  - ../../assets/blog/2-7/challenge.png
+  - ../../assets/blog/2-7/tournaments-now.png
+  - ../../assets/blog/2-7/kart-match.png
 version: 2.7.0
 ---
 
-This is the biggest update since Skol Arena went open source. Every player screen has been
-redrawn, ranked seasons get challenges, and a match is no longer limited to two sides. Here
-is the short tour.
+This is the biggest update since Skol Arena went open source.
 
 ## A new look
 

@@ -3,6 +3,8 @@ title: 'Self-hosted, open-source tournament software: how to choose'
 description: Skol Arena, Bracket and Bracketeer compared on formats, hosting and who enters the scores, including the cases where Skol Arena is the wrong pick.
 date: 2026-12-14
 tag: Guide
+cover:
+  - ../../assets/screenshots/tournaments-desktop.png
 draft: true
 ---
 
