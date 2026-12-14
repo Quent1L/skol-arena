@@ -2126,11 +2126,13 @@
     "appearance": {
       "darkMode": "Dark mode",
       "darkModeDesc": "Enable the dark theme for the interface",
-      "glass": "Glass effect",
-      "glassDesc": "The bottom bar lets the page show through. Turn it off if scrolling stutters on your phone.",
-      "glassPreview": "Preview",
-      "glassTransparency": "Transparency",
-      "title": "Appearance"
+      "lens": "Glass effect",
+      "lensDesc": "The edges of the bar bend the page like a lens. Turn this off first if scrolling stutters.",
+      "preview": "Preview",
+      "title": "Mobile navigation bar",
+      "transparency": "Transparency",
+      "transparencyDesc": "The page shows through the bottom bar, blurred. When off, the bar is solid.",
+      "transparencyLevel": "Transparency level"
     },
     "application": {
       "install": "Install the app",

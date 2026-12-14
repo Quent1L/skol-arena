@@ -2126,11 +2126,13 @@
     "appearance": {
       "darkMode": "Mode sombre",
       "darkModeDesc": "Activer le thème sombre pour l'interface",
-      "glass": "Effet de verre",
-      "glassDesc": "La barre du bas laisse deviner la page derrière elle. Désactivez-le si le défilement saccade sur votre téléphone.",
-      "glassPreview": "Aperçu",
-      "glassTransparency": "Transparence",
-      "title": "Apparence"
+      "lens": "Effet de verre",
+      "lensDesc": "Les bords de la barre déforment la page comme une lentille. À désactiver en premier si le défilement saccade.",
+      "preview": "Aperçu",
+      "title": "Barre de navigation mobile",
+      "transparency": "Transparence",
+      "transparencyDesc": "La page se devine, floutée, derrière la barre du bas. Désactivée, la barre est pleine.",
+      "transparencyLevel": "Niveau de transparence"
     },
     "application": {
       "install": "Installer l'application",

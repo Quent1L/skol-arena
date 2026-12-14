@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { mountWithUi } from '@/test-support/mount'
 import SettingsView from '@/views/SettingsView.vue'
@@ -115,6 +115,7 @@ describe('SettingsView account section', () => {
 })
 
 describe('SettingsView appearance section', () => {
+  afterEach(() => vi.restoreAllMocks())
   beforeEach(() => {
     vi.mocked(userApi.me).mockResolvedValue({ betterAuth: {} } as never)
   })
@@ -125,12 +126,26 @@ describe('SettingsView appearance section', () => {
     expect(wrapper.find('[data-testid="appearance-section"]').exists()).toBe(false)
   })
 
-  it('hides the transparency once the glass effect is off', async () => {
+  it('offers the glass effect only where the browser can draw it', () => {
     viewport.isMobile.value = true
-    const { wrapper } = mountWith(['credential'])
-    expect(wrapper.find('[data-testid="glass-transparency"]').exists()).toBe(true)
+    expect(mountWith(['credential']).wrapper.find('[data-testid="lens-switch"]').exists()).toBe(
+      false,
+    )
 
-    await wrapper.find('[data-testid="glass-switch"]').trigger('click')
-    expect(wrapper.find('[data-testid="glass-transparency"]').exists()).toBe(false)
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 Chrome/150.0.0.0')
+    expect(mountWith(['credential']).wrapper.find('[data-testid="lens-switch"]').exists()).toBe(
+      true,
+    )
+  })
+
+  it('hides the level and the glass effect once the transparency is off', async () => {
+    viewport.isMobile.value = true
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 Chrome/150.0.0.0')
+    const { wrapper } = mountWith(['credential'])
+    expect(wrapper.find('[data-testid="transparency-level"]').exists()).toBe(true)
+
+    await wrapper.find('[data-testid="transparency-switch"]').trigger('click')
+    expect(wrapper.find('[data-testid="transparency-level"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="lens-switch"]').exists()).toBe(false)
   })
 })

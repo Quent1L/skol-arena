@@ -10,7 +10,7 @@ vi.mock('@vueuse/core', async (importOriginal) => {
   }
 })
 
-const { enabled, transparency } = useGlassEffect()
+const { enabled, lens, transparency } = useGlassEffect()
 
 async function mountGlass() {
   const { default: LiquidGlass } = await import('../LiquidGlass.vue')
@@ -20,18 +20,27 @@ async function mountGlass() {
 describe('LiquidGlass', () => {
   // What tells Chromium, the only engine that refracts, from the others.
   beforeEach(() =>
-    Object.defineProperty(navigator, 'userAgentData', { value: {}, configurable: true }),
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 Chrome/150.0.0.0'),
   )
   afterEach(() => {
-    Reflect.deleteProperty(navigator, 'userAgentData')
+    vi.restoreAllMocks()
     enabled.value = true
+    lens.value = true
   })
 
   it('refracts at the chosen transparency', async () => {
     transparency.value = 20
     const glass = await mountGlass()
     expect(glass.find('svg').exists()).toBe(true)
+    expect(glass.find('.liquid-glass-backdrop').exists()).toBe(true)
     expect(glass.attributes('style')).toContain('--glass-user-opacity: 80%')
+  })
+
+  it('keeps the blur but not the refraction without the lens', async () => {
+    lens.value = false
+    const glass = await mountGlass()
+    expect(glass.find('svg').exists()).toBe(false)
+    expect(glass.find('.liquid-glass-backdrop').exists()).toBe(true)
   })
 
   it('drops every filter and turns solid once disabled', async () => {
@@ -39,6 +48,6 @@ describe('LiquidGlass', () => {
     const glass = await mountGlass()
     expect(glass.find('svg').exists()).toBe(false)
     expect(glass.attributes('style')).toContain('--glass-user-opacity: 100%')
-    expect(glass.element.style.backdropFilter).toBe('none')
+    expect(glass.find('.liquid-glass-backdrop').exists()).toBe(false)
   })
 })
