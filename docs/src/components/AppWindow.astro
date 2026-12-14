@@ -1,0 +1,58 @@
+---
+/**
+ * A desktop capture, or one region of it, in a flat frame.
+ *
+ * Scaled down whole, a 1440px screen is unreadable in a column; cropping to the part
+ * that matters keeps the app's text close to its real size.
+ */
+import { Image } from 'astro:assets'
+import type { ImageMetadata } from 'astro'
+
+interface Props {
+  src: ImageMetadata
+  alt: string
+  /** Part of the capture to show, as fractions of its width and height. */
+  region?: { x: number; y: number; w: number; h: number }
+  /** Width of the frame on the page, as a `sizes` value in px. */
+  width: number
+  eager?: boolean
+  class?: string
+}
+const {
+  src,
+  alt,
+  // The captures end with the scrollbar gutter: 0.989 leaves it out.
+  region = { x: 0, y: 0, w: 0.989, h: 1 },
+  width,
+  eager = false,
+  class: className = '',
+} = Astro.props
+
+const ratio = (region.w * src.width) / (region.h * src.height)
+const imageWidth = 100 / region.w
+// Percentage margins resolve against the frame's width, the top one included.
+const style = [
+  `width:${imageWidth}%`,
+  `margin-left:${-region.x * imageWidth}%`,
+  `margin-top:${(-region.y * imageWidth * src.height) / src.width}%`,
+].join(';')
+---
+
+<div
+  class={`overflow-hidden rounded-xl border border-outline-variant bg-background ${className}`}
+  style={`aspect-ratio:${ratio}`}
+>
+  <Image
+    src={src}
+    alt={alt}
+    widths={[720, 1440, 2160, 2880]}
+    sizes={`(min-width: 1200px) ${Math.round(width / region.w)}px, ${Math.round(100 / region.w)}vw`}
+    format="webp"
+    quality={88}
+    loading={eager ? 'eager' : 'lazy'}
+    fetchpriority={eager ? 'high' : 'auto'}
+    decoding="async"
+    class="block h-auto max-w-none"
+    style={style}
+  />
+</div>

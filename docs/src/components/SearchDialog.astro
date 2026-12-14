@@ -7,27 +7,27 @@ import Icon from './Icon.astro'
 <dialog
   id="search-dialog"
   data-pagefind-ignore
-  class="w-[min(40rem,calc(100vw-2rem))] rounded-xl border border-white/10 bg-slate-900/95 p-0 text-slate-100 shadow-2xl shadow-black/60 backdrop-blur-lg"
+  class="w-[min(40rem,calc(100vw-2rem))] rounded-xl border border-outline-variant bg-surface-container-low p-0 text-slate-100"
 >
-  <div class="flex items-center gap-3 border-b border-white/10 px-4 py-3">
-    <Icon name="search" class="h-4 w-4 shrink-0 text-slate-500" />
+  <div class="flex items-center gap-3 border-b border-outline-variant px-4 py-3">
+    <Icon name="search" class="h-4 w-4 shrink-0 text-slate-400" />
     <input
       id="search-input"
       type="search"
       autocomplete="off"
       placeholder="Search the docs…"
-      class="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-slate-500"
+      class="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-slate-400"
     />
-    <kbd class="hidden rounded border border-white/15 px-1.5 py-0.5 font-sans text-xs text-slate-400 sm:inline">
+    <kbd class="hidden rounded border border-outline-variant px-1.5 py-0.5 font-mono text-xs text-slate-400 sm:inline">
       esc
     </kbd>
   </div>
 
   <div id="search-results" class="max-h-[60vh] overflow-y-auto p-2">
-    <p class="px-3 py-6 text-center text-sm text-slate-500">Type to search.</p>
+    <p class="px-3 py-6 text-center text-sm text-slate-400">Type to search</p>
   </div>
 
-  <div class="hidden items-center gap-4 border-t border-white/10 px-4 py-2 text-xs text-slate-500 sm:flex">
+  <div class="hidden items-center gap-4 border-t border-outline-variant px-4 py-2 text-xs text-slate-400 sm:flex">
     <span>
       <kbd>↑</kbd> <kbd>↓</kbd> navigate
     </span>
@@ -42,8 +42,7 @@ import Icon from './Icon.astro'
 
 <style>
   #search-dialog::backdrop {
-    background: rgb(0 0 0 / 0.7);
-    backdrop-filter: blur(4px);
+    background: rgb(9 12 23 / 0.8);
   }
   /* <dialog> centres in both axes via `margin: auto`; keep the horizontal centring and
      pin it near the top like a command palette. */
@@ -57,13 +56,13 @@ import Icon from './Icon.astro'
   }
   /* Results are injected at runtime, so their styles must not be scoped away. */
   #search-results :global(mark) {
-    background: color-mix(in oklab, var(--color-brand-mid) 25%, transparent);
-    color: var(--color-brand-end);
+    background: color-mix(in oklab, var(--color-primary) 25%, transparent);
+    color: var(--color-primary);
     border-radius: 0.125rem;
   }
   #search-results :global([data-active]) {
-    background: rgb(255 255 255 / 0.05);
-    color: var(--color-brand-mid);
+    background: var(--color-surface-container-high);
+    color: var(--color-primary);
   }
 </style>
 
@@ -103,7 +102,7 @@ import Icon from './Icon.astro'
     }
 
     const message = (text: string) =>
-      `<p class="px-3 py-6 text-center text-sm text-slate-500">${text}</p>`
+      `<p class="px-3 py-6 text-center text-sm text-slate-400">${text}</p>`
 
     const escape = (value: string) =>
       value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -115,7 +114,7 @@ import Icon from './Icon.astro'
         .map(
           (sub) => `
             <a href="${sub.url}" data-result
-               class="ml-3 block rounded-lg border-l border-white/10 px-3 py-2 text-sm text-slate-400 hover:bg-white/5 hover:text-brand-mid">
+               class="ml-3 block rounded-lg border-l border-outline-variant px-3 py-2 text-sm text-slate-400 hover:bg-surface-container hover:text-primary">
               <span class="block font-medium text-slate-300">${escape(sub.title)}</span>
               <span class="line-clamp-1 text-xs">${sub.excerpt}</span>
             </a>`,
@@ -125,7 +124,7 @@ import Icon from './Icon.astro'
       return `
         <div class="mb-1">
           <a href="${data.url}" data-result
-             class="block rounded-lg px-3 py-2 hover:bg-white/5">
+             class="block rounded-lg px-3 py-2 hover:bg-surface-container">
             <span class="font-display block font-semibold text-slate-100">${escape(
               data.meta.title ?? data.url,
             )}</span>
@@ -137,7 +136,7 @@ import Icon from './Icon.astro'
 
     const search = async (query: string) => {
       if (!query.trim()) {
-        resultsEl.innerHTML = message('Type to search.')
+        resultsEl.innerHTML = message('Type to search')
         return
       }
 

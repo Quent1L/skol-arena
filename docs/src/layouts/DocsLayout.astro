@@ -47,24 +47,21 @@ const trail = [
   description={frontmatter.description}
   jsonLd={[techArticle(frontmatter, Astro.site, path), breadcrumbs(trail, Astro.site)]}
 >
-  <div class="relative overflow-hidden">
-    <div class="bg-grid pointer-events-none absolute inset-0 opacity-40"></div>
-    <div class="relative mx-auto flex max-w-6xl flex-col gap-6 px-6 py-12 sm:flex-row sm:gap-10">
+  <div>
+    <div class="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-12 sm:flex-row sm:gap-10">
       <aside class="hidden w-56 shrink-0 sm:block">
         <nav class="sticky top-24 flex flex-col gap-6 text-sm">
           {navGroups.map((group) => (
             <div class="flex flex-col gap-1">
-              <p class="mb-2 px-3 text-xs font-semibold tracking-wider text-slate-500 uppercase">
-                {group.label}
-              </p>
+              <p class="mb-2 px-3 text-sm font-semibold text-white">{group.label}</p>
               {group.items.map((item) => (
                 <a
                   href={item.href}
                   aria-current={isActive(item.href) ? 'page' : undefined}
-                  class={`rounded-lg border-l-2 px-3 py-2 transition-colors ${
+                  class={`rounded-lg px-3 py-2 transition-colors ${
                     isActive(item.href)
-                      ? 'border-brand-mid bg-white/5 font-medium text-brand-mid'
-                      : 'border-transparent text-slate-300 hover:bg-white/5 hover:text-brand-mid'
+                      ? 'bg-surface-container font-medium text-white'
+                      : 'text-slate-300 hover:bg-surface-container-low hover:text-white'
                   }`}
                 >
                   {item.label}
@@ -77,7 +74,7 @@ const trail = [
 
       <select
         onchange="window.location.href=this.value"
-        class="w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm text-slate-200 sm:hidden"
+        class="w-full rounded-lg border border-outline-variant bg-surface-dim px-3 py-2 text-sm text-slate-200 sm:hidden"
       >
         {navGroups.map((group) => (
           <optgroup label={group.label}>
@@ -90,7 +87,7 @@ const trail = [
         ))}
       </select>
 
-      <article class="prose prose-invert min-w-0 max-w-none flex-1 prose-headings:font-bold prose-headings:text-white prose-h2:mt-10 prose-h2:border-b prose-h2:border-white/10 prose-h2:pb-2 prose-a:text-brand-mid prose-a:no-underline hover:prose-a:underline prose-pre:border prose-pre:border-white/10 prose-pre:bg-black/40 prose-th:text-slate-200 prose-strong:text-slate-100 max-sm:[&_table]:block max-sm:[&_table]:w-max max-sm:[&_table]:max-w-full max-sm:[&_table]:overflow-x-auto">
+      <article class="prose prose-invert min-w-0 max-w-none flex-1 prose-headings:font-bold prose-headings:text-white prose-h2:mt-10 prose-h2:border-b prose-h2:border-outline-variant prose-h2:pb-2 prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-pre:border prose-pre:border-outline-variant prose-th:text-slate-200 prose-strong:text-slate-100 max-sm:[&_table]:block max-sm:[&_table]:w-max max-sm:[&_table]:max-w-full max-sm:[&_table]:overflow-x-auto">
         <h1>{frontmatter.title}</h1>
         <slot />
       </article>

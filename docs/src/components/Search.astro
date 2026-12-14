@@ -14,15 +14,15 @@ const { compact = false } = Astro.props
   type="button"
   data-search-open
   aria-label="Search"
-  class={`flex items-center gap-2 rounded-full border border-white/15 text-slate-300 transition-colors hover:border-brand-mid/60 hover:text-brand-mid ${
-    compact ? 'h-9 w-9 justify-center' : 'px-4 py-2 text-sm'
+  class={`flex items-center gap-2 rounded-lg border border-outline-variant text-slate-300 transition-colors hover:border-primary hover:text-primary ${
+    compact ? 'h-9 w-9 justify-center' : 'h-9 px-3 text-sm'
   }`}
 >
   <Icon name="search" class="h-4 w-4" />
   {!compact && (
     <>
       <span>Search</span>
-      <kbd class="rounded border border-white/15 px-1.5 py-0.5 font-sans text-xs text-slate-400">
+      <kbd class="rounded border border-outline-variant px-1.5 py-0.5 font-mono text-xs text-slate-400">
         ⌘K
       </kbd>
     </>

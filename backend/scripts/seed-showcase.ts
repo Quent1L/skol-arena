@@ -311,8 +311,8 @@ async function seedChampionship(opts: {
   startDaysAgo: number;
   endDaysAgo: number;
   matchCount: number;
-  /** Matches left waiting on the opponent, only for an ongoing competition. */
-  pendingCount?: number;
+  /** The viewer's matches of the last hours. One is left to confirm, one is disputed. */
+  recentCount?: number;
   /** Player the screenshots are taken as; the open matches are made to be theirs. */
   viewerKey?: string;
 }): Promise<string> {
@@ -360,22 +360,25 @@ async function seedChampionship(opts: {
   // Matches are spread from the start date up to today, never past it: a season
   // that has not finished yet cannot already have results dated next month.
   const span = Math.max(opts.startDaysAgo - Math.max(opts.endDaysAgo, 0), 1);
-  const pending = opts.pendingCount ?? 0;
+  const recentCount = opts.recentCount ?? 0;
   const viewerId = opts.viewerKey ? id(opts.viewerKey) : null;
 
   for (let i = 0; i < pairs.length; i++) {
     const [playerA, pairedB] = pairs[i]!;
 
-    // The tail of the schedule is what is still in flight.
+    // The tail of the schedule is what was just played. A single result waits for the
+    // viewer: more would push their competitions off the home screenshot.
     const remaining = pairs.length - i;
-    const status: MatchStatus =
-      remaining <= pending ? (remaining === 1 ? "disputed" : "reported") : "finalized";
+    const isRecent = remaining <= recentCount;
+    let status: MatchStatus = "finalized";
+    if (isRecent && remaining === recentCount) status = "reported";
+    else if (isRecent && remaining === 1) status = "disputed";
 
     // The screenshots are taken as `viewerKey`, and the confirm / contest panel
-    // only renders for a player who is actually in the match, so every match
-    // left open is one of theirs.
+    // only renders for a player who is actually in the match, so every recent
+    // match is one of theirs.
     const playerB =
-      status !== "finalized" && viewerId && playerA !== viewerId && pairedB !== viewerId
+      isRecent && viewerId && playerA !== viewerId && pairedB !== viewerId
         ? viewerId
         : pairedB;
 
@@ -391,14 +394,14 @@ async function seedChampionship(opts: {
       scoreA,
       scoreB,
       playedAt:
-        status === "finalized"
+        !isRecent
           ? daysAgo(dayOffset, randInt(17, 22), randInt(0, 59))
           : hoursAgo(randInt(3, 30)),
       status,
       // Someone else has to be the reporter, otherwise there is nothing left
       // for the viewer to confirm.
       reportedBy:
-        status === "finalized"
+        !isRecent
           ? rand() < 0.5
             ? playerA
             : playerB
@@ -862,7 +865,7 @@ async function main() {
     startDaysAgo: 58,
     endDaysAgo: -22,
     matchCount: 74,
-    pendingCount: 5,
+    recentCount: 5,
     viewerKey: "theo",
   });
 

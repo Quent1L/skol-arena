@@ -35,7 +35,7 @@ const repoUrl = SITE.repo
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="/icon-512.png" />
-    <meta name="theme-color" content="#0f172a" />
+    <meta name="theme-color" content="#0b0e1a" />
     <Seo
       title={title}
       description={description}
@@ -47,7 +47,7 @@ const repoUrl = SITE.repo
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Exo+2:wght@600;700;800;900&family=Rajdhani:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Mulish:wght@600;700&family=Source+Code+Pro:wght@400;500&display=swap"
       rel="stylesheet"
     />
   </head>
@@ -56,24 +56,24 @@ const repoUrl = SITE.repo
     <main data-pagefind-body>
       <slot />
     </main>
-    <footer class="border-t border-white/10 bg-black/20">
+    <footer class="border-t border-outline-variant">
       <div class="mx-auto flex max-w-6xl flex-col items-center gap-4 px-6 py-10 text-sm text-slate-400 sm:flex-row sm:justify-between">
         <p>Skol Arena. Skill Or Luck? Open source, self-hostable, built for the long run.</p>
         <div class="flex items-center gap-5">
-          <a href="/blog" class="transition-colors hover:text-brand-mid">
+          <a href="/blog" class="transition-colors hover:text-primary">
             Blog
           </a>
-          <a href="/changelog" class="transition-colors hover:text-brand-mid">
+          <a href="/changelog" class="transition-colors hover:text-primary">
             What's new
           </a>
-          <a href="/docs" class="transition-colors hover:text-brand-mid">
+          <a href="/docs" class="transition-colors hover:text-primary">
             Docs
           </a>
           <a
             href={repoUrl}
             target="_blank"
             rel="noreferrer"
-            class="flex items-center gap-2 transition-colors hover:text-brand-mid"
+            class="flex items-center gap-2 transition-colors hover:text-primary"
           >
             <Icon name="github" class="h-4 w-4" />
             GitHub

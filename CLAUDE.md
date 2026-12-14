@@ -128,8 +128,14 @@ The frontend uses Nuxt UI v4 in Vue/Vite mode (`@nuxt/ui/vite`).
 ### Documentation Site (`docs/`)
 
 Custom Astro static site (no Starlight), Tailwind v4 via `@tailwindcss/vite`. Dark theme
-only, brand tokens declared with `@theme` in `docs/src/styles/global.css` — there is no
+only, tokens declared with `@theme` in `docs/src/styles/global.css` — there is no
 `tailwind.config.js`. Content is authored in English.
+
+The site looks like the app: those tokens repeat the app's (`tailwind-related.css`) by name
+and value, so a change there is mirrored here. Same rules too — tonal steps and a 1px
+border, no gradient, glow, shadow, or emoji as an icon (the ✨ ⚡ 🐛 of `/changelog` are the
+exception, kept on purpose). A mode's icon and colour come from
+`docs/src/lib/mode-style.ts`, buttons from the `btn btn-primary|btn-secondary` utilities.
 
 Content lives in two places:
 

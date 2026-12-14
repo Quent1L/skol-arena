@@ -1,20 +1,25 @@
 ---
+import Icon from './Icon.astro'
+import { MODE_STYLE, type Mode } from '../lib/mode-style'
+
 interface Props {
   title: string
   subtitle?: string
-  eyebrow?: string
-  align?: 'center' | 'left'
+  /** Puts the mode's name above the title, in the mode's own colour. */
+  mode?: Mode
+  modeName?: string
   class?: string
 }
-const { title, subtitle, eyebrow, align = 'center', class: className = '' } = Astro.props
-
-const alignment = align === 'center' ? 'mx-auto max-w-2xl text-center' : 'max-w-3xl'
+const { title, subtitle, mode, modeName, class: className = '' } = Astro.props
 ---
 
-<div class={`${alignment} ${className}`}>
-  {eyebrow && (
-    <p class="mb-3 text-xs font-semibold tracking-[0.2em] text-brand-mid uppercase">{eyebrow}</p>
+<div class={`max-w-3xl ${className}`}>
+  {mode && (
+    <p class={`mb-3 flex items-center gap-2 font-semibold ${MODE_STYLE[mode].text}`}>
+      <Icon name={MODE_STYLE[mode].icon} class="h-5 w-5" />
+      {modeName}
+    </p>
   )}
   <h2 class="text-2xl font-bold text-balance text-white sm:text-3xl">{title}</h2>
-  {subtitle && <p class="mt-3 text-slate-400">{subtitle}</p>}
+  {subtitle && <p class="mt-3 max-w-[62ch] text-slate-300">{subtitle}</p>}
 </div>

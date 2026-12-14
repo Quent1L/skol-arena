@@ -19,7 +19,7 @@ has its own colour, and on a phone the menu now floats at the bottom, next to th
 The home screen does more, too. What is waiting for you comes first: results to check,
 challenges to answer. Below, each of your events shows where you stand.
 
-<div class="not-prose mx-auto my-8 grid max-w-xl grid-cols-2 gap-3 text-center text-sm text-slate-400 sm:gap-6 [&_img]:mt-2 [&_img]:rounded-xl [&_img]:border [&_img]:border-white/10">
+<div class="not-prose mx-auto my-8 grid max-w-xl grid-cols-2 gap-3 text-center text-sm text-slate-400 sm:gap-6 [&_img]:mt-2 [&_img]:rounded-xl [&_img]:border [&_img]:border-outline-variant">
 <div>
 
 Before
@@ -31,7 +31,7 @@ Before
 
 Now
 
-![The new home screen: a challenge to accept and results to check, above the player's events](../../assets/blog/2-7/tournaments-now.png)
+![The new home screen: a challenge to accept and a result to check, above the player's events](../../assets/blog/2-7/tournaments-now.png)
 
 </div>
 </div>
@@ -45,7 +45,7 @@ and beating a stronger opponent pays more.
 You can send one challenge a week. Accepting them is free. The organiser turns challenges on
 in the season settings.
 
-<div class="not-prose mx-auto my-8 max-w-[300px] [&_img]:rounded-xl [&_img]:border [&_img]:border-white/10">
+<div class="not-prose mx-auto my-8 max-w-[300px] [&_img]:rounded-xl [&_img]:border [&_img]:border-outline-variant">
 
 ![A best of three challenge between Theo and Ilyas, one win each, with what each of them stands to win or lose](../../assets/blog/2-7/challenge.png)
 
@@ -62,7 +62,7 @@ ratings follow.
 It works in championships and ranked seasons. The organiser sets the maximum number of
 sides; until then, every match stays a duel.
 
-<div class="not-prose mx-auto my-8 max-w-[300px] [&_img]:rounded-xl [&_img]:border [&_img]:border-white/10">
+<div class="not-prose mx-auto my-8 max-w-[300px] [&_img]:rounded-xl [&_img]:border [&_img]:border-outline-variant">
 
 ![A kart race between four drivers, ranked from first to fourth with their score and rating change](../../assets/blog/2-7/kart-match.png)
 
@@ -75,7 +75,7 @@ sides; until then, every match stays a duel.
 
 The winner and the score now live in the same place: tap a side, type its score, save.
 
-<div class="not-prose mx-auto my-8 grid max-w-xl grid-cols-2 gap-3 text-center text-sm text-slate-400 sm:gap-6 [&_img]:mt-2 [&_img]:rounded-xl [&_img]:border [&_img]:border-white/10">
+<div class="not-prose mx-auto my-8 grid max-w-xl grid-cols-2 gap-3 text-center text-sm text-slate-400 sm:gap-6 [&_img]:mt-2 [&_img]:rounded-xl [&_img]:border [&_img]:border-outline-variant">
 <div>
 
 Before
@@ -96,7 +96,7 @@ On the other side of the table, your opponent no longer scrolls to find the butt
 and Dispute stay at the bottom of the screen, and accepting is a slide: no window to confirm,
 no accidental tap.
 
-<div class="not-prose mx-auto my-8 grid max-w-xl grid-cols-2 gap-3 text-center text-sm text-slate-400 sm:gap-6 [&_img]:mt-2 [&_img]:rounded-xl [&_img]:border [&_img]:border-white/10">
+<div class="not-prose mx-auto my-8 grid max-w-xl grid-cols-2 gap-3 text-center text-sm text-slate-400 sm:gap-6 [&_img]:mt-2 [&_img]:rounded-xl [&_img]:border [&_img]:border-outline-variant">
 <div>
 
 Before
@@ -121,7 +121,7 @@ Standings open on **Live**, which counts results still waiting to be confirmed. 
 is one tap away. Every tiebreaker is on the row, so you can see why someone is ahead of you.
 And when a result comes in, players slide to their new place in front of you.
 
-<div class="not-prose mx-auto my-8 grid max-w-xl grid-cols-2 gap-3 text-center text-sm text-slate-400 sm:gap-6 [&_img]:mt-2 [&_img]:rounded-xl [&_img]:border [&_img]:border-white/10">
+<div class="not-prose mx-auto my-8 grid max-w-xl grid-cols-2 gap-3 text-center text-sm text-slate-400 sm:gap-6 [&_img]:mt-2 [&_img]:rounded-xl [&_img]:border [&_img]:border-outline-variant">
 <div>
 
 Before
@@ -143,7 +143,7 @@ Now
 A bracket opens on the round being played, and you swipe from one to the next. First names
 replace the three-letter codes. On a large screen, one button fits the whole bracket in view.
 
-<div class="not-prose mx-auto my-8 grid max-w-xl grid-cols-2 gap-3 text-center text-sm text-slate-400 sm:gap-6 [&_img]:mt-2 [&_img]:rounded-xl [&_img]:border [&_img]:border-white/10">
+<div class="not-prose mx-auto my-8 grid max-w-xl grid-cols-2 gap-3 text-center text-sm text-slate-400 sm:gap-6 [&_img]:mt-2 [&_img]:rounded-xl [&_img]:border [&_img]:border-outline-variant">
 <div>
 
 Before

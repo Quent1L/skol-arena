@@ -48,7 +48,7 @@ const uid = `dc-${crypto.randomUUID().slice(0, 8)}`
       type="button"
       data-carousel-prev
       aria-label="Previous screenshot"
-      class="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 text-slate-400 transition-colors hover:border-brand-mid/60 hover:text-brand-mid"
+      class="flex h-8 w-8 items-center justify-center rounded-lg border border-outline-variant text-slate-400 transition-colors hover:border-primary hover:text-primary"
     >
       <Icon name="arrow-left" class="h-4 w-4" />
     </button>
@@ -62,7 +62,7 @@ const uid = `dc-${crypto.randomUUID().slice(0, 8)}`
           aria-controls={`${uid}-slide-${i}`}
           aria-selected={i === 0 ? 'true' : 'false'}
           aria-label={slide.label}
-          class="h-2 w-2 rounded-full bg-white/20 transition-all aria-selected:w-6 aria-selected:bg-brand-mid"
+          class="h-2 w-2 rounded-full bg-slate-600 transition-colors aria-selected:bg-primary"
         />
       ))}
     </div>
@@ -71,7 +71,7 @@ const uid = `dc-${crypto.randomUUID().slice(0, 8)}`
       type="button"
       data-carousel-next
       aria-label="Next screenshot"
-      class="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 text-slate-400 transition-colors hover:border-brand-mid/60 hover:text-brand-mid"
+      class="flex h-8 w-8 items-center justify-center rounded-lg border border-outline-variant text-slate-400 transition-colors hover:border-primary hover:text-primary"
     >
       <Icon name="arrow-right" class="h-4 w-4" />
     </button>
