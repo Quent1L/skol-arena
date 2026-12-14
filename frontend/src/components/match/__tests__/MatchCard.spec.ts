@@ -115,4 +115,29 @@ describe('MatchCard', () => {
     const plain = mountWithUi(MatchCard, { props: { entry: card(duel) } })
     expect(plain.find('[data-test="match-card-challenge"]').exists()).toBe(false)
   })
+
+  describe('MVP', () => {
+    const withMvp = (ids: string[], mvpIds: string[], teamName?: string) => {
+      const base = side(1, 1, ids)
+      const players = base.players.map((p) => ({ ...p, isMvp: mvpIds.includes(p.id) }))
+      return { ...base, players, ...(teamName && { teamName }) }
+    }
+    const badgesOf = (mvpSide: ClientMatchCard['sides'][number]) =>
+      mountWithUi(MatchCard, {
+        props: { entry: card([mvpSide, side(2, 2, ['x', 'y'])]) },
+      }).findAll('[data-testid="mvp-badge"]')
+
+    it('puts the medal right after the name of each MVP', () => {
+      const badges = badgesOf(withMvp(['a', 'b', 'c'], ['a', 'c']))
+      expect(badges.map((b) => b.element.previousElementSibling?.textContent)).toEqual(['A', 'C'])
+    })
+
+    it.each([
+      ['a named team', ['a', 'b'], 'Eagles'],
+      ['a large side', ['a', 'b', 'c', 'd'], undefined],
+    ])('spells the MVP out next to %s', (_, ids, teamName) => {
+      const badges = badgesOf(withMvp(ids, ['b'], teamName))
+      expect(badges.map((b) => b.element.nextElementSibling?.textContent)).toEqual(['B'])
+    })
+  })
 })

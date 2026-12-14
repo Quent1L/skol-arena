@@ -73,12 +73,11 @@
             >{{ side.rank ?? '–' }}</span
           >
           <PlayerAvatarStack :players="side.players" size="sm" />
-          <span
-            class="min-w-0 flex-1 truncate font-label text-sm text-highlighted"
+          <MatchSideNames
+            :side="side"
+            class="min-w-0 flex-1 font-label text-sm text-highlighted"
             :class="isMySide(side) ? 'font-semibold' : 'font-medium'"
-            >{{ side.teamName ?? side.players.map((p) => p.displayName).join(' / ') }}</span
-          >
-          <MvpBadge v-if="side.players.some((p) => p.isMvp)" icon-only />
+          />
           <span
             v-if="showNwayScore"
             class="shrink-0 font-headline font-semibold tabular-nums text-highlighted"
@@ -96,16 +95,15 @@
           :class="isMySide(side) ? 'bg-surface-container-high' : ''"
         >
           <PlayerAvatarStack :players="side.players" size="sm" />
-          <span
-            class="min-w-0 flex-1 truncate text-sm"
+          <MatchSideNames
+            :side="side"
+            class="min-w-0 flex-1 text-sm"
             :class="
               side.isWinner || !hasWinner
                 ? 'font-semibold text-highlighted'
                 : 'font-medium text-muted'
             "
-            >{{ side.teamName ?? side.players.map((p) => p.displayName).join(' / ') }}</span
-          >
-          <MvpBadge v-if="side.players.some((p) => p.isMvp)" icon-only />
+          />
           <i
             v-if="hasWinner && side.isWinner"
             class="fa fa-trophy shrink-0 text-xs text-gold"
@@ -130,7 +128,7 @@
 </template>
 
 <script setup lang="ts">
-import MvpBadge from '@/components/votes/MvpBadge.vue'
+import MatchSideNames from '@/components/match/MatchSideNames.vue'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'

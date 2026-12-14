@@ -90,6 +90,7 @@ declare module 'vue' {
     MatchList: typeof import('./src/components/MatchList.vue')['default']
     MatchMessageThread: typeof import('./src/components/match/MatchMessageThread.vue')['default']
     MatchOutcomeDistribution: typeof import('./src/components/stats/MatchOutcomeDistribution.vue')['default']
+    MatchSideNames: typeof import('./src/components/match/MatchSideNames.vue')['default']
     MatchSidePanel: typeof import('./src/components/match/MatchSidePanel.vue')['default']
     MatchVotes: typeof import('./src/components/votes/MatchVotes.vue')['default']
     MmrExplainerCard: typeof import('./src/components/ranked/MmrExplainerCard.vue')['default']
