@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.8.1](https://github.com/Quent1L/skol-arena/compare/2.8.0...2.8.1) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **nav:** stop the bottom bar stuttering and flashing on scroll ([b14f603](https://github.com/Quent1L/skol-arena/commit/b14f603bce8bc4dc89bf537a90b03b95bd1c3e66))
+
 ## [2.8.0](https://github.com/Quent1L/skol-arena/compare/2.7.0...2.8.0) (2026-12-14)
 
 ### ✨ New Features
