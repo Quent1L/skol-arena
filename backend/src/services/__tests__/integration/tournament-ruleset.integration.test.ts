@@ -10,6 +10,8 @@ import { tournamentRulesetService } from "../../tournament-ruleset.service";
 import { rulesetPropagationService } from "../../ruleset-propagation.service";
 import { disciplineService } from "../../discipline.service";
 import { outcomeTypeService } from "../../outcome-type.service";
+import { matchInputValidator } from "../../validators/match-input.validator";
+import { BadRequestError, ErrorCode } from "../../../types/errors";
 import { appUsers, disciplines, matches, outcomeTypes, tournaments, user as betterAuthUser } from "../../../db/schema";
 import { eq } from "drizzle-orm";
 
@@ -208,6 +210,65 @@ describe("Tournament ruleset snapshot", () => {
 
       expect(results.find((r) => r.tournamentId === finished.id)?.status).toBe("failed");
       expect(results.find((r) => r.tournamentId === good.id)?.status).toBe("recalculated");
+    });
+  });
+
+  describe("match entry", () => {
+    async function openCompetition() {
+      const discipline = await createDiscipline(`Entry ${Date.now()}-${Math.random()}`);
+      const normal = await createOutcomeType(discipline.id, "Fin normale", 3);
+      const tournament = await createTournament(discipline.id, "draft", "ranked");
+      await tournamentRulesetService.seed(tournament.id, discipline.id);
+      await tournamentRulesetService.freeze(tournament.id);
+      await testDb.update(tournaments).set({ status: "ongoing" }).where(eq(tournaments.id, tournament.id));
+      return { discipline, normal, tournament };
+    }
+
+    async function expectRefused(promise: Promise<unknown>) {
+      const error = await promise.catch((err: unknown) => err);
+      expect(error).toBeInstanceOf(BadRequestError);
+      expect((error as BadRequestError).code).toBe(ErrorCode.OUTCOME_TYPE_NOT_AVAILABLE);
+    }
+
+    it("accepts an outcome the snapshot holds, and no outcome at all", async () => {
+      const { normal, tournament } = await openCompetition();
+
+      await matchInputValidator.validateOutcomeType(tournament.id, normal.id);
+      await matchInputValidator.validateOutcomeType(tournament.id, undefined);
+    });
+
+    it("refuses a type added to the discipline after the competition opened", async () => {
+      // Stored as is, it would resolve to the neutral "Défaut": wrong label,
+      // wrong points, and its MMR multiplier silently dropped to ×1.
+      const { discipline, tournament } = await openCompetition();
+      const [late] = await testDb
+        .insert(outcomeTypes)
+        .values({ disciplineId: discipline.id, name: "Quitte ou double", points: 8, mmrMultiplier: 2 })
+        .returning();
+
+      await expectRefused(matchInputValidator.validateOutcomeType(tournament.id, late.id));
+
+      // Once the ruleset is propagated it is part of the competition.
+      await rulesetPropagationService.propagate(discipline.id, [tournament.id]);
+      await matchInputValidator.validateOutcomeType(tournament.id, late.id);
+    });
+
+    it("refuses a type from another discipline", async () => {
+      const { tournament } = await openCompetition();
+      const other = await createDiscipline(`Other ${Date.now()}`);
+      const stray = await createOutcomeType(other.id, "Ailleurs", 3);
+
+      await expectRefused(matchInputValidator.validateOutcomeType(tournament.id, stray.id));
+    });
+
+    it("refuses an archived type, unless the match already carries it", async () => {
+      const { discipline, tournament } = await openCompetition();
+      const old = await createOutcomeType(discipline.id, "Ancien", 1);
+      await testDb.update(outcomeTypes).set({ archivedAt: new Date() }).where(eq(outcomeTypes.id, old.id));
+      await rulesetPropagationService.propagate(discipline.id, [tournament.id]);
+
+      await expectRefused(matchInputValidator.validateOutcomeType(tournament.id, old.id));
+      await matchInputValidator.validateOutcomeType(tournament.id, old.id, old.id);
     });
   });
 

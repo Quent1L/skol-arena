@@ -158,6 +158,7 @@ import {
   type UpdateDisciplineRequestData,
   type OutcomeType,
   type ImpactedCompetition,
+  type PropagationResult,
 } from '@skol-arena/shared/types/index'
 import type { OutcomeReason } from '@skol-arena/shared/types/outcome-reason'
 import { useDisciplineService } from '@/composables/discipline/discipline.service'
@@ -405,6 +406,34 @@ async function onSubmit({
 }
 
 /**
+ * A partial failure is a warning, not a success: the admin has to know which
+ * competitions still run under the old rules, so they are named.
+ */
+function notifyPropagationResults(results: PropagationResult[]) {
+  const failed = results.filter((result) => result.status === 'failed')
+  if (failed.length === 0) {
+    toast.add({
+      severity: 'success',
+      summary: t('common.success'),
+      detail: t('propagateRuleset.success', { count: results.length }),
+      life: 5000,
+    })
+    return
+  }
+  const nameOf = (id: string) => impactedCompetitions.value.find((c) => c.id === id)?.name ?? id
+  toast.add({
+    severity: 'warn',
+    summary: t('propagateRuleset.partialSuccessSummary'),
+    detail: t('propagateRuleset.partialSuccess', {
+      failed: failed.length,
+      total: results.length,
+      names: failed.map((result) => nameOf(result.tournamentId)).join(', '),
+    }),
+    life: 8000,
+  })
+}
+
+/**
  * How many running competitions are out of step with this discipline.
  *
  * Recomputed after every mutation on this page, not only on submit: outcome
@@ -420,7 +449,9 @@ async function refreshDrift() {
     propagateDialogRef.value?.setCompetitions(impacted)
   } catch {
     // Never let the preflight break the page; the banner simply stays hidden.
+    // The dialog, though, may be open and waiting on this very list.
     impactedCompetitions.value = []
+    propagateDialogRef.value?.setLoadFailed()
   }
 }
 
@@ -428,16 +459,7 @@ async function handlePropagate(tournamentIds: string[]) {
   if (!route.params.id) return
   try {
     const results = await disciplineApi.propagate(route.params.id as string, tournamentIds)
-    const failed = results.filter((result) => result.status === 'failed').length
-    toast.add({
-      severity: failed > 0 ? 'warn' : 'success',
-      summary: t('common.success'),
-      detail:
-        failed > 0
-          ? t('propagateRuleset.partialSuccess', { failed, total: results.length })
-          : t('propagateRuleset.success', { count: results.length }),
-      life: 5000,
-    })
+    notifyPropagationResults(results)
   } catch (err) {
     toast.add({
       severity: 'error',

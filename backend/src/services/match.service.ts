@@ -153,6 +153,9 @@ export class MatchService {
     await this.checkCreatePermissions(input, createdBy, tournament);
     await this.validateMatchInput(input, tournament);
     await this.validateMatchRules(input, tournament);
+    if (input.status === "reported") {
+      await matchInputValidator.validateOutcomeType(tournament.id, input.outcomeTypeId);
+    }
 
     if (tournament.mode === "ranked") {
       matchInputValidator.validateRankedPlayedAt(input.playedAt);
@@ -622,6 +625,7 @@ export class MatchService {
     tournament: TournamentFromRepository,
   ): Promise<void> {
     const isFirstResult = match.status === "scheduled";
+    await matchInputValidator.validateOutcomeType(match.tournamentId, input.outcomeTypeId, match.outcomeTypeId ?? null);
 
     if (input.sideResults !== undefined || (match.sides?.length ?? 0) > 2) {
       this.validateUpdatedSideResults(input, match, tournament);
@@ -788,6 +792,7 @@ export class MatchService {
     this.validateReportStatus(match.status);
     const tournament = await matchRepository.getTournament(match.tournamentId);
     await this.validateReportedResult(match, input, tournament);
+    await matchInputValidator.validateOutcomeType(match.tournamentId, input.outcomeTypeId, match.outcomeTypeId ?? null);
 
     const updateData = this.buildReportUpdateData(input, match, reportedBy);
     updateData.confirmationDeadline = this.getDeadlineForTournament(tournament);
