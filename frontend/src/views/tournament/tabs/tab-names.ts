@@ -10,6 +10,7 @@ export const TOURNAMENT_TABS = [
   'stats',
   'standings',
   'bracket',
+  'rounds',
   'matches',
   'badges',
 ] as const

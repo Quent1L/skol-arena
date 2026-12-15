@@ -1,5 +1,6 @@
 import tournaments from "../routes/tournaments.route";
 import teams from "../routes/teams.route";
+import championshipRounds from "../routes/championship-rounds.route";
 import users from "../routes/user.route";
 import avatars from "../routes/avatar.route";
 import session from "../routes/session.route";
@@ -40,6 +41,8 @@ const BASE_MOUNTS: RouteMount[] = [
   // Shares the /tournaments prefix with the router above: its own paths all start
   // with /:id/teams.
   { path: "/tournaments", router: teams },
+  // Same prefix again: /:id/rounds.
+  { path: "/tournaments", router: championshipRounds },
   { path: "/users", router: users },
   // Shares the /users prefix: its paths are /me/avatar, /:id/avatar, /avatars/lookup.
   { path: "/users", router: avatars },

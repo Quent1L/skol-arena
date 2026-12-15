@@ -23,6 +23,7 @@ const tabComponents: Record<TournamentTab, ReturnType<typeof defineAsyncComponen
   stats: defineAsyncComponent(() => import('./TournamentStatsCombinedTab.vue')),
   standings: defineAsyncComponent(() => import('./TournamentStandingsTab.vue')),
   bracket: defineAsyncComponent(() => import('./TournamentBracketTab.vue')),
+  rounds: defineAsyncComponent(() => import('./TournamentRoundsTab.vue')),
   matches: defineAsyncComponent(() => import('./TournamentMatchesTab.vue')),
   badges: defineAsyncComponent(() => import('./TournamentBadgesTab.vue')),
 }

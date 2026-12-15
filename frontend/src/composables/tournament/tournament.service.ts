@@ -15,6 +15,7 @@ import type {
 import {
   formDataToApiPayload,
   nestTournamentConfigs,
+  isGeneratedPairing,
   TOURNAMENT_STATUS_TRANSITIONS,
 } from '@skol-arena/shared/types/index'
 import { useAuth } from '../useAuth'
@@ -299,6 +300,8 @@ export function useTournamentService() {
     userRole?: string,
   ): boolean {
     if (!isAuthenticated || !tournament || tournament.mode === 'bracket') return false
+    // Round robin and Swiss draw their matches: results go on the scheduled ones.
+    if (isGeneratedPairing(tournament.championshipConfig)) return false
     if (userRole === 'kiosk') return ['open', 'ongoing'].includes(tournament.status)
     if (!isParticipant) return false
     return ['open', 'ongoing'].includes(tournament.status)

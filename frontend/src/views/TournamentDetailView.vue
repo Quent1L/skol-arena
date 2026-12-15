@@ -401,6 +401,7 @@ const visibleTabs = computed(() => {
   ]
   if (mode === 'championship')
     tabs.push({ value: 'standings', label: t('tournamentDetailView.tabs.standings') })
+  if (store.hasRounds) tabs.push({ value: 'rounds', label: t('tournamentDetailView.tabs.rounds') })
   if (mode === 'bracket')
     tabs.push({ value: 'bracket', label: t('tournamentDetailView.tabs.bracket') })
   if (mode === 'ranked')

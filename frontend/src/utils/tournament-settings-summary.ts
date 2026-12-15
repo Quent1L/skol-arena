@@ -1,4 +1,8 @@
-import type { ClientBaseTournament, ClientBracketConfig } from '@skol-arena/shared'
+import type {
+  ChampionshipConfig,
+  ClientBaseTournament,
+  ClientBracketConfig,
+} from '@skol-arena/shared'
 import {
   resolveChampionshipConfig,
   resolveScoringConfig,
@@ -101,6 +105,8 @@ function resultRow(tn: Tournament, t: Translate): SettingsRow {
 function limitsRow(tn: Tournament, t: Translate): SettingsRow | null {
   if (tn.mode !== 'championship') return null
   const c = resolveChampionshipConfig(tn.championshipConfig)
+  // A drawn schedule has no caps: it says who meets whom instead.
+  if (c.pairingFormat !== 'free') return pairingRow(c, t)
   const parts = [
     t(`${K}.limits.matches`, { max: c.maxMatchesPerPlayer }),
     t(`${K}.limits.opponent`, { max: c.maxTimesWithSameOpponent }),
@@ -109,6 +115,17 @@ function limitsRow(tn: Tournament, t: Translate): SettingsRow | null {
   if (tn.teamMode === 'flex' && tn.maxTeamSize > 1)
     parts.push(t(`${K}.limits.partner`, { max: c.maxTimesWithSamePartner }))
   return { id: 'limits', icon: 'fa-repeat', title: t(`${K}.limits.title`), text: parts.join(' ') }
+}
+
+function pairingRow(c: ChampionshipConfig, t: Translate): SettingsRow {
+  let text = t(`${K}.pairing.${c.doubleRoundRobin ? 'roundRobinDouble' : 'roundRobin'}`)
+  if (c.pairingFormat === 'swiss') {
+    text = c.swissRounds
+      ? t(`${K}.pairing.swissRounds`, { rounds: c.swissRounds })
+      : t(`${K}.pairing.swiss`)
+    if (c.swissAutoAdvance) text += ` ${t(`${K}.pairing.swissAuto`)}`
+  }
+  return { id: 'limits', icon: 'fa-shuffle', title: t(`${K}.pairing.title`), text }
 }
 
 function validationRow(tn: Tournament, t: Translate): SettingsRow {

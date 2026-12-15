@@ -81,6 +81,10 @@ export const TOURNAMENT_FIELD_POLICY: Record<string, FieldPolicy> = {
   scoringConfig: { tier: "recalculates", onlyModes: ["championship", "bracket"] },
   // Re-cuts which matches count for the flex per-player ranking.
   championshipConfig: { tier: "recalculates", onlyModes: ["championship"] },
+  // Form-only key: the pairing format and its round-robin legs are what the drawn rounds
+  // were built on. The API receives them inside `championshipConfig`; the backend also
+  // refuses the change once rounds exist.
+  championshipPairing: { tier: "untilMatches", onlyModes: ["championship"] },
 
   // ── Team sizes: safe to widen in flex, baked into the teams in static ─
   // A flex entry is resolved per match from the player list, and the size check
@@ -115,6 +119,10 @@ const FLAT_FIELD_TO_POLICY: Record<string, string> = {
   maxMatchesPerPlayer: "championshipConfig",
   maxTimesWithSamePartner: "championshipConfig",
   maxTimesWithSameOpponent: "championshipConfig",
+  swissRounds: "championshipConfig",
+  swissAutoAdvance: "championshipConfig",
+  pairingFormat: "championshipPairing",
+  doubleRoundRobin: "championshipPairing",
 };
 
 /** Policy key a field name maps to, flat form names included. */

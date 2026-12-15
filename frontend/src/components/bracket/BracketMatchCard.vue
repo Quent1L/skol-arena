@@ -78,7 +78,8 @@ interface Props {
   roundName: string
   bracketType: 'winners' | 'losers' | 'bronze'
   isFinal?: boolean
-  seeds: ClientBracketSeed[]
+  /** Only the entry of each seed is read: anything that names entries will do. */
+  seeds: Pick<ClientBracketSeed, 'entryId' | 'entry'>[]
 }
 
 const props = defineProps<Props>()

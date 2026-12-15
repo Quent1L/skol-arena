@@ -26,6 +26,7 @@ import {
   resolveStoredRanks,
   sideOutcome,
   resolveRulesetOutcome,
+  isGeneratedPairing,
   ENTERED_MATCH_STATUSES,
   FINALIZABLE_MATCH_STATUSES,
 } from "@skol-arena/shared";
@@ -251,7 +252,7 @@ export class MatchRepository {
       with: {
         // The ruleset travels with the tournament: outcome labels come from the
         // snapshot the match was played under, not from the live rows.
-        tournament: { with: { ruleset: true } },
+        tournament: { with: { ruleset: true, championshipConfig: { columns: { pairingFormat: true } } } },
         creator: true,
         confirmations: {
           with: {
@@ -362,6 +363,8 @@ export class MatchRepository {
             validationMode: match.tournament.validationMode,
             validationTimerHours: match.tournament.validationTimerHours,
             status: match.tournament.status,
+            drawsMatches:
+              match.tournament.mode === "bracket" || isGeneratedPairing(match.tournament.championshipConfig),
           }
         : undefined,
       outcomeType: matchOutcome ? { id: matchOutcome.id, name: matchOutcome.name } : null,
@@ -1114,6 +1117,27 @@ export class MatchRepository {
   /**
    * Get tournament by ID (for validation)
    */
+  /**
+   * A generated match (championship round) with its entries as sides in
+   * order, positions from 1. Its result is entered later, like any scheduled match.
+   */
+  async insertScheduled(
+    tournamentId: string,
+    playedAt: Date,
+    entryIds: string[],
+    tx: Pick<Tx, "insert">,
+  ): Promise<string> {
+    const [match] = await tx.insert(matches).values({ tournamentId, status: "scheduled", playedAt }).returning();
+    if (entryIds.length > 0) {
+      await tx
+        .insert(matchSides)
+        .values(
+          entryIds.map((entryId, i) => ({ matchId: match.id, entryId, position: i + 1, score: 0, pointsAwarded: 0 })),
+        );
+    }
+    return match.id;
+  }
+
   async getTournament(tournamentId: string) {
     return await db.query.tournaments.findFirst({
       where: eq(tournaments.id, tournamentId),

@@ -788,6 +788,8 @@ export interface ClientMatchDetail {
     validationMode?: string;
     validationTimerHours?: number | null;
     status: TournamentStatus;
+    /** Bracket or round robin / Swiss championship: matches come from the draw. */
+    drawsMatches?: boolean;
   };
   outcomeType?: { id: string; name: string } | null;
   outcomeReason?: { id: string; name: string } | null;

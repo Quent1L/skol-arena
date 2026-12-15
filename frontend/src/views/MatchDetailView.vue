@@ -715,7 +715,7 @@ async function handleRestore() {
 
 const canCancelMatch = computed(() => {
   if (!match.value) return false
-  if (match.value.status === 'cancelled' || match.value.tournament?.mode === 'bracket') return false
+  if (match.value.status === 'cancelled' || match.value.tournament?.drawsMatches) return false
   if (match.value.status === 'finalized') return canCancelFinalizedMatch.value
   if (canManageMatch.value) return true
   if (!isParticipant.value) return false
@@ -773,7 +773,7 @@ const isResultAuthor = computed(() => {
 const canRematchMatch = computed(() => {
   if (!match.value) return false
   if (match.value.tournament?.status === 'finished') return false
-  if (match.value.tournament?.mode === 'bracket') return false
+  if (match.value.tournament?.drawsMatches) return false
   return canManageMatch.value || isParticipant.value
 })
 

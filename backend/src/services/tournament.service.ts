@@ -19,6 +19,7 @@ import {
   type TournamentEditability,
   resolveScoringConfig,
   resolveChampionshipConfig,
+  pairingFitsTeamMode,
   resolveEditableFields,
   resolveFieldEditability,
   updateTriggersRecalculation,
@@ -29,6 +30,7 @@ import {
 import { ErrorCode, NotFoundError, BadRequestError, ForbiddenError, ConflictError } from "../types/errors";
 import { sanitizeOptionalRichText } from "../utils/sanitize-html";
 import { gameRulesRepository } from "../repository/game-rules.repository";
+import { championshipRoundRepository } from "../repository/championship-round.repository";
 import { t } from "../utils/i18n-context";
 
 export class TournamentService {
@@ -305,6 +307,7 @@ export class TournamentService {
     this.validateUpdateDates(tournament, input);
     this.validateUpdateTeamSize(tournament, input);
     this.validateStatusChange(tournament, input);
+    await this.validatePairingUpdate(tournament, input);
 
     const updated = await tournamentRepository.update(id, {
       ...input,
@@ -446,6 +449,30 @@ export class TournamentService {
   /**
    * Validate team size if provided in update
    */
+  /**
+   * The drawn rounds were built on the format and its legs, so those stay put once a
+   * round exists; and a generated format needs fixed entries whatever the update moves.
+   */
+  private async validatePairingUpdate(
+    tournament: NonNullable<Awaited<ReturnType<typeof tournamentRepository.getById>>>,
+    input: UpdateTournamentInput,
+  ) {
+    if (tournament.mode !== "championship") return;
+    const current = resolveChampionshipConfig(tournament.championshipConfig);
+    const next = { ...current, ...input.championshipConfig };
+    const reshaped = next.pairingFormat !== current.pairingFormat || next.doubleRoundRobin !== current.doubleRoundRobin;
+    if (reshaped && (await championshipRoundRepository.countRounds(tournament.id)) > 0) {
+      throw new ConflictError(ErrorCode.PAIRING_ROUNDS_ALREADY_DRAWN);
+    }
+    const fits = pairingFitsTeamMode(
+      input.teamMode ?? tournament.teamMode,
+      input.maxTeamSize ?? tournament.maxTeamSize ?? undefined,
+    );
+    if (next.pairingFormat !== "free" && !fits) {
+      throw new BadRequestError(ErrorCode.PAIRING_FORMAT_NEEDS_FIXED_ENTRIES);
+    }
+  }
+
   private validateUpdateTeamSize(
     tournament: Awaited<ReturnType<typeof tournamentRepository.getById>>,
     input: UpdateTournamentInput,

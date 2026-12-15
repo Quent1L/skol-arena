@@ -62,6 +62,8 @@ const props = defineProps<{
   tournamentMode: string
   isAuthenticated: boolean
   canCreateMatch?: boolean
+  /** Round robin or Swiss: a Rounds tab follows the standings. */
+  hasRounds?: boolean
   /** Challenge invitations awaiting the viewer's answer, shown on the Matches tab. */
   matchesBadge?: number
 }>()
@@ -97,6 +99,9 @@ const baseTabs = computed<NavTab[]>(() => {
   return [
     { id: 'infos', label: t('mobileBottomNav.info'), icon: 'fas fa-info-circle' },
     { id: 'standings', label: t('mobileBottomNav.standings'), icon: 'fas fa-trophy' },
+    ...(props.hasRounds
+      ? [{ id: 'rounds', label: t('mobileBottomNav.rounds'), icon: 'fas fa-list-ol' }]
+      : []),
     { id: 'matches', label: t('mobileBottomNav.matches'), icon: 'fas fa-gamepad' },
     { id: 'stats', label: t('mobileBottomNav.stats'), icon: 'fas fa-chart-pie' },
   ]

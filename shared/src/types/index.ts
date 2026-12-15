@@ -30,6 +30,7 @@ export * from "./outcome-reason";
 export * from "./standings";
 export * from "./entry";
 export * from "./bracket";
+export * from "./championship-round";
 export * from "./player";
 export * from "./game-rules";
 export * from "./rules-engine";

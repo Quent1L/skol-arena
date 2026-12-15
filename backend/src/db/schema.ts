@@ -26,6 +26,7 @@ import type {
   ChallengeStoredStatus,
   SeasonAutomationMode,
   StandingsPointsSource,
+  PairingFormat,
   TierScalingMode,
   TournamentRulesetPayload,
 } from "@skol-arena/shared/types/index";
@@ -432,7 +433,44 @@ export const championshipConfigs = pgTable("championship_configs", {
   maxMatchesPerPlayer: integer("max_matches_per_player").notNull().default(10),
   maxTimesWithSamePartner: integer("max_times_with_same_partner").notNull().default(2),
   maxTimesWithSameOpponent: integer("max_times_with_same_opponent").notNull().default(2),
+  /** free (players create matches), round_robin or swiss (generated rounds). */
+  pairingFormat: text("pairing_format").$type<PairingFormat>().notNull().default("free"),
+  doubleRoundRobin: boolean("double_round_robin").notNull().default(false),
+  /** Swiss only; null = ceil(log2 of the entries). */
+  swissRounds: integer("swiss_rounds"),
+  swissAutoAdvance: boolean("swiss_auto_advance").notNull().default(false),
 });
+
+/**
+ * Rounds drawn by a generated championship (round robin, Swiss). `byeEntryId` is the
+ * entry sitting the round out when the count is odd.
+ */
+export const championshipRounds = pgTable(
+  "championship_rounds",
+  {
+    id: uuid("id").primaryKey().defaultRandom().$defaultFn(newId),
+    tournamentId: uuid("tournament_id")
+      .notNull()
+      .references(() => tournaments.id, { onDelete: "cascade" }),
+    roundNumber: integer("round_number").notNull(),
+    byeEntryId: uuid("bye_entry_id").references((): AnyPgColumn => tournamentEntries.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [unique().on(table.tournamentId, table.roundNumber)],
+);
+
+export const championshipRoundMatches = pgTable(
+  "championship_round_matches",
+  {
+    matchId: uuid("match_id")
+      .primaryKey()
+      .references((): AnyPgColumn => matches.id, { onDelete: "cascade" }),
+    roundId: uuid("round_id")
+      .notNull()
+      .references(() => championshipRounds.id, { onDelete: "cascade" }),
+  },
+  (table) => [index("idx_championship_round_matches_round").on(table.roundId)],
+);
 
 /**
  * Discipline settings frozen as they stood when the competition opened.
@@ -1677,6 +1715,29 @@ export const championshipConfigsRelations = relations(championshipConfigs, ({ on
   tournament: one(tournaments, {
     fields: [championshipConfigs.tournamentId],
     references: [tournaments.id],
+  }),
+}));
+
+export const championshipRoundsRelations = relations(championshipRounds, ({ one, many }) => ({
+  tournament: one(tournaments, {
+    fields: [championshipRounds.tournamentId],
+    references: [tournaments.id],
+  }),
+  byeEntry: one(tournamentEntries, {
+    fields: [championshipRounds.byeEntryId],
+    references: [tournamentEntries.id],
+  }),
+  matches: many(championshipRoundMatches),
+}));
+
+export const championshipRoundMatchesRelations = relations(championshipRoundMatches, ({ one }) => ({
+  round: one(championshipRounds, {
+    fields: [championshipRoundMatches.roundId],
+    references: [championshipRounds.id],
+  }),
+  match: one(matches, {
+    fields: [championshipRoundMatches.matchId],
+    references: [matches.id],
   }),
 }));
 

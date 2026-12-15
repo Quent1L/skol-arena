@@ -1,4 +1,5 @@
 import { bracketService } from "./bracket.service";
+import { championshipRoundService } from "./championship-round.service";
 import { notificationService } from "./notification.service";
 import { rankedSeasonRepository } from "../repository/ranked-season.repository";
 import { standingsService } from "./standings.service";
@@ -28,6 +29,8 @@ export class MatchFinalizationOrchestrator {
     }
 
     await this.refreshStandingsAndStats(tournamentId, matchId);
+    // After the standings refresh: a Swiss round is drawn from them.
+    await championshipRoundService.onMatchFinalized(tournamentId);
   }
 
   async runPostCancellationEffects(matchId: string, tournamentId: string, cancelledMatchPlayedAt: Date): Promise<void> {
@@ -36,6 +39,8 @@ export class MatchFinalizationOrchestrator {
       await mmrJobQueueService.enqueueMmrCascade(matchId, tournamentId, cancelledMatchPlayedAt);
     }
     await this.refreshStandingsAndStats(tournamentId, matchId);
+    // A cancelled match closes its round as much as a finalized one.
+    await championshipRoundService.onMatchFinalized(tournamentId);
   }
 
   /**

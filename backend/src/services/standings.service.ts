@@ -18,11 +18,13 @@ import {
   pairwiseResult,
   resolveRulesetOutcome,
   resolveScoringConfig,
+  isGeneratedPairing,
   beatenShare,
   resolveStoredRanks,
   sideOutcome,
 } from "@skol-arena/shared";
 import { computeMatchOutcome } from "./match-points";
+import { championshipRoundRepository } from "../repository/championship-round.repository";
 
 /** Statuses a match must have to weigh on the provisional table. */
 export const PROVISIONAL_MATCH_STATUSES = ENTERED_MATCH_STATUSES;
@@ -119,16 +121,36 @@ export class StandingsService {
     const scoreEnabled = tournament.scoreEnabled ?? true;
     const allowDraw = tournament.allowDraw ?? true;
 
-    if (tournament.teamMode === "flex") {
-      return this.calculateFlexStandings(tournamentId, includeStatuses, scoreEnabled, allowDraw);
+    const scoring = resolveScoringConfig(tournament.scoringConfig);
+    const result =
+      tournament.teamMode === "flex"
+        ? await this.calculateFlexStandings(tournamentId, includeStatuses, scoreEnabled, allowDraw)
+        : await this.calculateStaticStandings(tournamentId, includeStatuses, scoring, allowDraw, scoreEnabled);
+
+    if (tournament.championshipConfig?.pairingFormat === "swiss") {
+      await this.applySwissByes(tournamentId, result.standings, tournament.teamMode, scoring);
+      this.sortStandings(result.standings, allowDraw);
     }
-    return this.calculateStaticStandings(
-      tournamentId,
-      includeStatuses,
-      resolveScoringConfig(tournament.scoringConfig),
-      allowDraw,
-      scoreEnabled,
-    );
+    return result;
+  }
+
+  /**
+   * A Swiss bye is worth a win's points: sitting out is not the entry's choice. It is not
+   * a played match, so it leaves the record, the ratios and the Buchholz alone. A round
+   * robin hands everyone the same number of byes, so they carry nothing there.
+   */
+  private async applySwissByes(
+    tournamentId: string,
+    standings: StandingsEntry[],
+    teamMode: string,
+    scoring: TournamentScoringConfig,
+  ): Promise<void> {
+    const rows = new Map(standings.map((row) => [row.id, row]));
+    for (const bye of await championshipRoundRepository.listByeEntries(tournamentId)) {
+      const key = teamMode === "flex" ? bye.playerIds[0] : bye.teamId;
+      const row = key ? rows.get(key) : undefined;
+      if (row) row.points += scoring.pointPerVictory;
+    }
   }
 
   // ── Flex standings ───────────────────────────────────────────────────
@@ -703,7 +725,10 @@ export class StandingsService {
 
     if (tournament.teamMode === "flex") {
       await this.rebuildPlayerPoints(tournamentId, matchList, sidesMap, scoring, {
-        maxMatchesPerPlayer: tournament.championshipConfig?.maxMatchesPerPlayer,
+        // A drawn schedule decides who plays how often: the cap only guards free matches.
+        maxMatchesPerPlayer: isGeneratedPairing(tournament.championshipConfig)
+          ? undefined
+          : tournament.championshipConfig?.maxMatchesPerPlayer,
       });
     }
 

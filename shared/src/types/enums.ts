@@ -69,6 +69,14 @@ export type MatchTeamSide = (typeof matchTeamSideEnum)[number];
  * Where a side's championship points come from: the win/draw/loss points, a table of
  * points per placement, or the side's raw score.
  */
+/**
+ * How a championship pairs its matches: `free` lets the players create them, the
+ * other two generate them — every pair once (or twice) in a round robin, round by
+ * round against equal records in a Swiss system.
+ */
+export const pairingFormatEnum = ["free", "round_robin", "swiss"] as const;
+export type PairingFormat = (typeof pairingFormatEnum)[number];
+
 export const standingsPointsSourceEnum = ["match_result", "rank", "score"] as const;
 export type StandingsPointsSource = (typeof standingsPointsSourceEnum)[number];
 
@@ -93,6 +101,7 @@ export type BracketRoundType = (typeof bracketRoundTypeEnum)[number];
 export const userRoleSchema = z.enum(userRoleEnum);
 export const tournamentModeSchema = z.enum(tournamentModeEnum);
 export const teamModeSchema = z.enum(teamModeEnum);
+export const pairingFormatSchema = z.enum(pairingFormatEnum);
 export const tournamentStatusSchema = z.enum(tournamentStatusEnum);
 export const tournamentAdminRoleSchema = z.enum(tournamentAdminRoleEnum);
 export const matchStatusSchema = z.enum(matchStatusEnum);

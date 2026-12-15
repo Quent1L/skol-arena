@@ -19,6 +19,10 @@ export const CHAMPIONSHIP_CONFIG_COLUMNS = {
   maxMatchesPerPlayer: true,
   maxTimesWithSamePartner: true,
   maxTimesWithSameOpponent: true,
+  pairingFormat: true,
+  doubleRoundRobin: true,
+  swissRounds: true,
+  swissAutoAdvance: true,
 } as const;
 
 export const VOTE_CONFIG_COLUMNS = {

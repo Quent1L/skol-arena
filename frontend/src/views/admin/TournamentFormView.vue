@@ -68,51 +68,107 @@
           </h2>
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <UFormField
-              name="maxMatchesPerPlayer"
-              :label="t('tournamentFormView.labelMaxMatchesPerPlayer')"
+              name="pairingFormat"
+              :label="t('tournamentFormView.labelPairingFormat')"
+              :help="pairingFormatHelp"
+              :error="pairingTeamModeError"
+              class="sm:col-span-2 lg:col-span-3"
             >
-              <UInputNumber
-                v-model="state.maxMatchesPerPlayer"
-                :min="CHAMPIONSHIP_LIMITS.maxMatchesPerPlayer.min"
-                :max="CHAMPIONSHIP_LIMITS.maxMatchesPerPlayer.max"
-                :disabled="!isFieldEditable('maxMatchesPerPlayer')"
-                class="w-full"
+              <USelect
+                v-model="state.pairingFormat"
+                :items="pairingFormatOptions"
+                :disabled="!isFieldEditable('pairingFormat')"
+                class="w-full sm:w-80"
+                data-test="pairing-format"
               />
               <FieldEditabilityNote
-                :recalculates="fieldTriggersRecalculation('maxMatchesPerPlayer')"
+                :locked-by-matches="pairingLockedByMatches('pairingFormat')"
+                :match-count="editability.enteredMatchCount"
               />
             </UFormField>
-            <UFormField
-              name="maxTimesWithSamePartner"
-              :label="t('tournamentFormView.labelMaxTimesWithSamePartner')"
-              :help="
-                state.teamMode === 'static'
-                  ? t('tournamentFormView.samePartnerIgnoredStatic')
-                  : undefined
-              "
-            >
-              <UInputNumber
-                v-model="state.maxTimesWithSamePartner"
-                :min="CHAMPIONSHIP_LIMITS.maxTimesWithSamePartner.min"
-                :max="CHAMPIONSHIP_LIMITS.maxTimesWithSamePartner.max"
-                :disabled="
-                  state.teamMode === 'static' || !isFieldEditable('maxTimesWithSamePartner')
+            <UFormField v-if="state.pairingFormat === 'round_robin'" name="doubleRoundRobin">
+              <UCheckbox
+                v-model="state.doubleRoundRobin"
+                :label="t('tournamentFormView.labelDoubleRoundRobin')"
+                :disabled="!isFieldEditable('doubleRoundRobin')"
+              />
+              <FieldEditabilityNote
+                :locked-by-matches="pairingLockedByMatches('doubleRoundRobin')"
+                :match-count="editability.enteredMatchCount"
+              />
+            </UFormField>
+            <template v-if="state.pairingFormat === 'swiss'">
+              <UFormField
+                name="swissRounds"
+                :label="t('tournamentFormView.labelSwissRounds')"
+                :help="t('tournamentFormView.swissRoundsHelp')"
+              >
+                <UInputNumber
+                  v-model="swissRoundsModel"
+                  :min="CHAMPIONSHIP_LIMITS.swissRounds.min"
+                  :max="CHAMPIONSHIP_LIMITS.swissRounds.max"
+                  :placeholder="t('tournamentFormView.swissRoundsAuto')"
+                  :disabled="!isFieldEditable('swissRounds')"
+                  class="w-full"
+                />
+              </UFormField>
+              <UFormField name="swissAutoAdvance" class="sm:col-span-2">
+                <USwitch
+                  v-model="state.swissAutoAdvance"
+                  :label="t('tournamentFormView.labelSwissAutoAdvance')"
+                  :description="t('tournamentFormView.swissAutoAdvanceHelp')"
+                  :disabled="!isFieldEditable('swissAutoAdvance')"
+                />
+              </UFormField>
+            </template>
+            <template v-if="state.pairingFormat === 'free'">
+              <UFormField
+                name="maxMatchesPerPlayer"
+                :label="t('tournamentFormView.labelMaxMatchesPerPlayer')"
+              >
+                <UInputNumber
+                  v-model="state.maxMatchesPerPlayer"
+                  :min="CHAMPIONSHIP_LIMITS.maxMatchesPerPlayer.min"
+                  :max="CHAMPIONSHIP_LIMITS.maxMatchesPerPlayer.max"
+                  :disabled="!isFieldEditable('maxMatchesPerPlayer')"
+                  class="w-full"
+                />
+                <FieldEditabilityNote
+                  :recalculates="fieldTriggersRecalculation('maxMatchesPerPlayer')"
+                />
+              </UFormField>
+              <UFormField
+                name="maxTimesWithSamePartner"
+                :label="t('tournamentFormView.labelMaxTimesWithSamePartner')"
+                :help="
+                  state.teamMode === 'static'
+                    ? t('tournamentFormView.samePartnerIgnoredStatic')
+                    : undefined
                 "
-                class="w-full"
-              />
-            </UFormField>
-            <UFormField
-              name="maxTimesWithSameOpponent"
-              :label="t('tournamentFormView.labelMaxTimesWithSameOpponent')"
-            >
-              <UInputNumber
-                v-model="state.maxTimesWithSameOpponent"
-                :min="CHAMPIONSHIP_LIMITS.maxTimesWithSameOpponent.min"
-                :max="CHAMPIONSHIP_LIMITS.maxTimesWithSameOpponent.max"
-                :disabled="!isFieldEditable('maxTimesWithSameOpponent')"
-                class="w-full"
-              />
-            </UFormField>
+              >
+                <UInputNumber
+                  v-model="state.maxTimesWithSamePartner"
+                  :min="CHAMPIONSHIP_LIMITS.maxTimesWithSamePartner.min"
+                  :max="CHAMPIONSHIP_LIMITS.maxTimesWithSamePartner.max"
+                  :disabled="
+                    state.teamMode === 'static' || !isFieldEditable('maxTimesWithSamePartner')
+                  "
+                  class="w-full"
+                />
+              </UFormField>
+              <UFormField
+                name="maxTimesWithSameOpponent"
+                :label="t('tournamentFormView.labelMaxTimesWithSameOpponent')"
+              >
+                <UInputNumber
+                  v-model="state.maxTimesWithSameOpponent"
+                  :min="CHAMPIONSHIP_LIMITS.maxTimesWithSameOpponent.min"
+                  :max="CHAMPIONSHIP_LIMITS.maxTimesWithSameOpponent.max"
+                  :disabled="!isFieldEditable('maxTimesWithSameOpponent')"
+                  class="w-full"
+                />
+              </UFormField>
+            </template>
             <UFormField
               name="pointsSource"
               :label="t('tournamentFormView.labelPointsSource')"
@@ -229,6 +285,7 @@ import {
   baseTournamentUpdateFormSchema,
   CHAMPIONSHIP_DEFAULTS,
   CHAMPIONSHIP_LIMITS,
+  pairingFitsTeamMode,
   DEFAULT_POINTS_SOURCE,
   MIN_SIDES_PER_MATCH,
   SCORING_DEFAULTS,
@@ -288,6 +345,36 @@ const modeOptions = [
   { label: t('tournamentFormView.modeChampionship'), value: 'championship' },
   { label: t('tournamentFormView.modeBracket'), value: 'bracket' },
 ]
+
+const pairingFormatOptions = [
+  { label: t('tournamentFormView.pairingFree'), value: 'free' },
+  { label: t('tournamentFormView.pairingRoundRobin'), value: 'round_robin' },
+  { label: t('tournamentFormView.pairingSwiss'), value: 'swiss' },
+]
+
+/** Same rule as the shared schema's refine, which the form's base schema leaves out. */
+const pairingTeamModeError = computed(() => {
+  const { mode, pairingFormat, teamMode, maxTeamSize } = state.value
+  if (mode !== 'championship' || !pairingFormat || pairingFormat === 'free' || !teamMode)
+    return undefined
+  if (pairingFitsTeamMode(teamMode, maxTeamSize)) return undefined
+  return t('validation.pairingFormatNeedsFixedEntries')
+})
+
+const pairingFormatHelp = computed(() => {
+  if (state.value.pairingFormat === 'round_robin')
+    return t('tournamentFormView.pairingRoundRobinHelp')
+  if (state.value.pairingFormat === 'swiss') return t('tournamentFormView.pairingSwissHelp')
+  return t('tournamentFormView.pairingFreeHelp')
+})
+
+/** UInputNumber clears to undefined; the API reads null as "automatic". */
+const swissRoundsModel = computed({
+  get: () => state.value.swissRounds ?? undefined,
+  set: (value?: number | null) => {
+    state.value.swissRounds = value ?? null
+  },
+})
 
 const teamModeOptions = [
   { label: t('tournamentFormView.teamModeStatic'), value: 'static' },
@@ -365,6 +452,10 @@ function isFieldEditable(fieldName: string): boolean {
   return editability.value.editable.includes(fieldName)
 }
 
+function pairingLockedByMatches(fieldName: string): boolean {
+  return isEditMode.value && editability.value.enteredMatchCount > 0 && !isFieldEditable(fieldName)
+}
+
 /** Changing this field is allowed but rewrites results that are already published. */
 function fieldTriggersRecalculation(fieldName: string): boolean {
   return isEditMode.value && editability.value.recalculating.includes(fieldName)
@@ -373,6 +464,7 @@ function fieldTriggersRecalculation(fieldName: string): boolean {
 async function onSubmit({ data: values }: FormSubmitEvent<TournamentFormState>) {
   try {
     const formData = values as CreateTournamentFormData & UpdateTournamentFormData
+    if (pairingTeamModeError.value) return
 
     if (formData.startDate && formData.endDate && formData.startDate >= formData.endDate) {
       throw new Error(t('tournamentFormView.errorDateRange'))

@@ -142,6 +142,7 @@ const KINDS: Record<string, Kind> = {
   badges: 'list',
   stats: 'stats',
   bracket: 'bracket',
+  rounds: 'matches',
 }
 
 // No tab in the URL means the view is about to redirect to the mode's default one,

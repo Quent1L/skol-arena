@@ -27,6 +27,7 @@ import type {
   PlayerCareerSeason,
   PlayerStatsResponse,
 } from '@skol-arena/shared/types/index'
+import { isGeneratedPairing } from '@skol-arena/shared/types/index'
 
 /** `YYYY-MM-DD` of a date-only value, still a string or already revived to UTC midnight. */
 function startDay(value: string | Date): string {
@@ -151,6 +152,13 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
       isParticipant.value,
       userRole.value,
     ),
+  )
+
+  /** Round robin or Swiss: the championship draws its matches round by round. */
+  const hasRounds = computed(
+    () =>
+      tournament.value?.mode === 'championship' &&
+      isGeneratedPairing(tournament.value.championshipConfig),
   )
 
   const tournamentDuration = computed(() => {
@@ -595,6 +603,7 @@ export const useTournamentDetailStore = defineStore('tournamentDetail', () => {
     canLeaveTournament,
     canManageTournament,
     canCreateMatch,
+    hasRounds,
     menuItems,
     announcementsOpen,
     // Bracket

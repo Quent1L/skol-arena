@@ -79,6 +79,7 @@ import type {
   OutcomeType,
   OutcomeReason,
 } from '@skol-arena/shared'
+import { isGeneratedPairing } from '@skol-arena/shared'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -97,7 +98,13 @@ const { getTournamentParticipants, error: participantsError } = useParticipantSe
 const { appUser } = useAuth()
 
 const tournament = ref<ClientBaseTournament | null>(null)
-const isBracketMatch = computed(() => tournament.value?.mode === 'bracket')
+// Drawn by the competition (bracket, round robin, Swiss): the line-up is not up for change.
+const isBracketMatch = computed(
+  () =>
+    tournament.value?.mode === 'bracket' ||
+    (tournament.value?.mode === 'championship' &&
+      isGeneratedPairing(tournament.value.championshipConfig)),
+)
 const { minDate, maxDate } = useMatchDateBounds(tournament)
 // A challenge is played by its own sides: the line-up is not up for change.
 const isChallengeMatch = ref(false)

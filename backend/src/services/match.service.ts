@@ -25,6 +25,7 @@ import {
   resolveStoredRanks,
   sideOutcome,
   isSelfValidatedReason,
+  isGeneratedPairing,
 } from "@skol-arena/shared/types/index";
 import { ErrorCode, NotFoundError, BadRequestError, ForbiddenError, ConflictError, AppError } from "../types/errors";
 import { t } from "../utils/i18n-context";
@@ -126,6 +127,15 @@ function withNewLineup(match: StoredMatch, sides: MatchSideInput[]): StoredMatch
   return { ...match, sides: sides.map((s) => ({ ...match.sides[0]!, position: s.position, score: null })) };
 }
 
+/**
+ * A competition that draws its own matches (bracket, round robin, Swiss): its line-ups
+ * are fixed by the draw, so nobody adds, recomposes or cancels a match of it.
+ */
+function drawsItsMatches(tournament: TournamentFromRepository | null | undefined): boolean {
+  if (tournament?.mode === "bracket") return true;
+  return tournament?.mode === "championship" && isGeneratedPairing(tournament.championshipConfig);
+}
+
 export class MatchService {
   async canManageMatches(tournamentId: string, userId: string): Promise<boolean> {
     return await matchPermissionValidator.canManageMatches(tournamentId, userId);
@@ -150,6 +160,9 @@ export class MatchService {
     createdBy: string,
     tournament: NonNullable<TournamentFromRepository>,
   ): Promise<void> {
+    if (tournament.mode === "championship" && isGeneratedPairing(tournament.championshipConfig)) {
+      throw new BadRequestError(ErrorCode.PAIRING_MATCHES_ARE_GENERATED);
+    }
     await this.checkCreatePermissions(input, createdBy, tournament);
     await this.validateMatchInput(input, tournament);
     await this.validateMatchRules(input, tournament);
@@ -499,8 +512,8 @@ export class MatchService {
     tournament: TournamentFromRepository,
   ): Promise<{ sides: MatchSideInput[]; playerIds: string[] } | undefined> {
     if (!input.sides || !tournament || !lineupChanged(match.sides, input.sides)) return undefined;
-    // A bracket seeds its line-ups; a match with a result needs the result of the new sides.
-    if (tournament.mode === "bracket") throw new ForbiddenError(ErrorCode.INSUFFICIENT_PERMISSIONS);
+    // A drawn match keeps its line-up; a match with a result needs the result of the new sides.
+    if (drawsItsMatches(tournament)) throw new ForbiddenError(ErrorCode.INSUFFICIENT_PERMISSIONS);
     const sendsResult =
       input.sideResults !== undefined ||
       input.scoreA !== undefined ||
@@ -1321,10 +1334,16 @@ export class MatchService {
 
     const tournament = await matchRepository.getTournament(match.tournamentId);
     if (tournament?.validationMode === "admin") return;
+    // A scheduled match (bracket, drawn round) completed in a tournament without validation
+    // counts at once, like a match created or reported there.
+    const reason = tournament?.validationMode === "none" ? "auto_validation" : "consensus";
 
-    if (this.hasMajorityAgreement(participants, confirmations, match.result?.reportedBy)) {
+    if (
+      reason === "auto_validation" ||
+      this.hasMajorityAgreement(participants, confirmations, match.result?.reportedBy)
+    ) {
       // A simultaneous confirmation may have finalized it first: nothing left to do.
-      await this.finalizeMatch(matchId, { finalizationReason: "consensus" }).catch((err) => {
+      await this.finalizeMatch(matchId, { finalizationReason: reason }).catch((err) => {
         if (!(err instanceof AppError && err.code === ErrorCode.MATCH_ALREADY_FINALIZED)) throw err;
       });
     }
@@ -1404,7 +1423,7 @@ export class MatchService {
     }
 
     const tournament = await matchRepository.getTournament(match.tournamentId);
-    if (tournament?.mode === "bracket") {
+    if (drawsItsMatches(tournament)) {
       throw new ForbiddenError(ErrorCode.INSUFFICIENT_PERMISSIONS);
     }
 

@@ -1194,7 +1194,8 @@
     "match": "Match",
     "matches": "Matchs",
     "standings": "Classement",
-    "stats": "Stats"
+    "stats": "Stats",
+    "rounds": "Rondes"
   },
   "notFoundView": {
     "administration": "Administration",
@@ -2470,7 +2471,8 @@
       "stats": "Stats",
       "settings": "Format",
       "teams": "Équipes",
-      "participants": "Participants"
+      "participants": "Participants",
+      "rounds": "Rondes"
     }
   },
   "tournamentFormView": {
@@ -2503,7 +2505,20 @@
     "pointsSourceRankHelp": "Chaque place rapporte les points du barème ci-dessous.",
     "pointsSourceScore": "Score marqué",
     "pointsSourceScoreHelp": "Chaque camp marque autant de points que son score dans le match.",
-    "rankPlace": "Place {place}"
+    "rankPlace": "Place {place}",
+    "labelPairingFormat": "Format",
+    "pairingFree": "Matchs libres",
+    "pairingRoundRobin": "Round robin (toutes rondes)",
+    "pairingSwiss": "Système suisse",
+    "pairingFreeHelp": "Les joueurs créent leurs matchs, dans les limites ci-dessous.",
+    "pairingRoundRobinHelp": "Chaque participant affronte tous les autres. Le calendrier est tiré en une fois.",
+    "pairingSwissHelp": "À chaque ronde, les participants au même bilan s'affrontent, sans revanche.",
+    "labelDoubleRoundRobin": "Aller-retour (chaque paire se rencontre deux fois)",
+    "labelSwissRounds": "Nombre de rondes",
+    "swissRoundsHelp": "Vide : calculé selon le nombre de participants.",
+    "swissRoundsAuto": "Automatique",
+    "labelSwissAutoAdvance": "Ronde suivante automatique",
+    "swissAutoAdvanceHelp": "La ronde suivante est tirée dès que tous les matchs de la ronde en cours sont validés. Sinon, l'organisation la lance."
   },
   "tournamentHeader": {
     "alreadyRegistered": "Déjà inscrit",
@@ -3133,7 +3148,8 @@
     "announcementTournamentRequired": "Choisis le tournoi concerné",
     "announcementChannelRequired": "Choisis au moins un mode de diffusion",
     "announcementExpiryPast": "La date de fin doit être dans le futur",
-    "challengeDefaultStakeNotAllowed": "La mise par défaut doit faire partie des mises autorisées"
+    "challengeDefaultStakeNotAllowed": "La mise par défaut doit faire partie des mises autorisées",
+    "pairingFormatNeedsFixedEntries": "Le round robin et le système suisse demandent des équipes fixes ou des joueurs seuls (taille d'équipe 1)"
   },
   "rulesFacts": {
     "playerId": "Joueur concerné",
@@ -3435,6 +3451,14 @@
       "mvp": "Dans les matchs en équipe, les joueurs élisent le MVP.",
       "mvpSpectators": "Dans les matchs en équipe, les joueurs et les spectateurs élisent le MVP.",
       "noEffect": "Ces votes ne changent ni le résultat ni le classement."
+    },
+    "pairing": {
+      "title": "Appariements",
+      "roundRobin": "Round robin : chaque participant affronte tous les autres une fois.",
+      "roundRobinDouble": "Round robin aller-retour : chaque paire se rencontre deux fois.",
+      "swiss": "Système suisse, nombre de rondes selon les participants.",
+      "swissRounds": "Système suisse en {rounds} rondes.",
+      "swissAuto": "Chaque ronde est tirée dès la précédente terminée."
     }
   },
   "rankingInput": {
@@ -3459,5 +3483,26 @@
     "drawsShort": "N",
     "lossesShort": "D",
     "matchCount": "{count} match | {count} matchs"
+  },
+  "championshipRounds": {
+    "toast": {
+      "generated": "Rondes tirées",
+      "reset": "Rondes réinitialisées"
+    },
+    "errors": {
+      "failed": "L'opération sur les rondes a échoué"
+    },
+    "reset": "Réinitialiser",
+    "progress": "{drawn} / {planned} rondes tirées",
+    "empty": "Aucune ronde n'a encore été tirée.",
+    "round": "Ronde {n}",
+    "bye": "Exempt : {name}",
+    "generateSchedule": "Générer le calendrier",
+    "firstRound": "Tirer la première ronde",
+    "nextRound": "Tirer la ronde suivante",
+    "resetConfirm": {
+      "title": "Réinitialiser les rondes ?",
+      "message": "Toutes les rondes et leurs matchs seront supprimés. Aucun résultat n'a encore été saisi."
+    }
   }
 }

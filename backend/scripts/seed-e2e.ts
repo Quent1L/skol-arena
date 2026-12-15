@@ -62,6 +62,8 @@ const IDS = {
   liveSeason: "e2e00000-0000-4000-8000-00000000f004",
   liveMatch1: "e2e00000-0000-4000-8000-00000000e005",
   liveMatch2: "e2e00000-0000-4000-8000-00000000e006",
+  swissChampionship: "e2e00000-0000-4000-8000-00000000f005",
+  roundRobinChampionship: "e2e00000-0000-4000-8000-00000000f006",
 } as const;
 
 const ADMIN_EMAIL = "e2e-admin@skol.test";
@@ -615,6 +617,60 @@ async function seedLiveSeason() {
   console.log("Seeded live ranked season");
 }
 
+/**
+ * A Swiss championship (4 players, next round drawn automatically) and a round robin
+ * (3 players, so one bye per round), both with nothing drawn yet. Rebuilt before each
+ * spec that draws rounds (`--reset-pairing`): deleting a tournament cascades.
+ */
+async function seedPairingChampionships() {
+  const all = [IDS.player1App, IDS.player2App, IDS.player3App, IDS.player4App];
+  const specs = [
+    {
+      id: IDS.swissChampionship,
+      name: "E2E Swiss Championship",
+      players: all,
+      pairingFormat: "swiss" as const,
+      swissAutoAdvance: true,
+    },
+    {
+      id: IDS.roundRobinChampionship,
+      name: "E2E Round Robin",
+      players: all.slice(0, 3),
+      pairingFormat: "round_robin" as const,
+      swissAutoAdvance: false,
+    },
+  ];
+  for (const spec of specs) {
+    await db.delete(tournaments).where(eq(tournaments.id, spec.id));
+    await db.insert(tournaments).values({
+      id: spec.id,
+      name: spec.name,
+      mode: "championship",
+      teamMode: "flex",
+      status: "ongoing",
+      minTeamSize: 1,
+      maxTeamSize: 1,
+      scoreEnabled: true,
+      allowDraw: false,
+      validationMode: "none",
+      startDate: dateStr(daysAgo(1)),
+      endDate: dateStr(daysAgo(-30)),
+      disciplineId: IDS.discipline,
+      createdBy: IDS.adminApp,
+    });
+    await db.insert(tournamentScoringConfigs).values({ tournamentId: spec.id });
+    await db.insert(championshipConfigs).values({
+      tournamentId: spec.id,
+      pairingFormat: spec.pairingFormat,
+      swissAutoAdvance: spec.swissAutoAdvance,
+    });
+    await db
+      .insert(tournamentParticipants)
+      .values(spec.players.map((userId) => ({ tournamentId: spec.id, userId })));
+  }
+  console.log("Seeded Swiss + round robin championships");
+}
+
 async function main() {
   if (!process.env.DATABASE_URL) {
     throw new Error("DATABASE_URL is required");
@@ -625,6 +681,11 @@ async function main() {
 
   if (process.argv.includes("--reset-live-season")) {
     await seedLiveSeason();
+    process.exit(0);
+  }
+
+  if (process.argv.includes("--reset-pairing")) {
+    await seedPairingChampionships();
     process.exit(0);
   }
 
@@ -643,6 +704,7 @@ async function main() {
   await seedNwayChampionship();
   await seedRankedSeason();
   await seedLiveSeason();
+  await seedPairingChampionships();
 
   console.log("E2E seed complete.");
   process.exit(0);

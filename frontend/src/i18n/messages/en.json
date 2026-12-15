@@ -1194,7 +1194,8 @@
     "match": "Match",
     "matches": "Matches",
     "standings": "Standings",
-    "stats": "Stats"
+    "stats": "Stats",
+    "rounds": "Rounds"
   },
   "notFoundView": {
     "administration": "Administration",
@@ -2470,7 +2471,8 @@
       "stats": "Stats",
       "settings": "Format",
       "teams": "Teams",
-      "participants": "Participants"
+      "participants": "Participants",
+      "rounds": "Rounds"
     }
   },
   "tournamentFormView": {
@@ -2503,7 +2505,20 @@
     "pointsSourceRankHelp": "Each place earns the points set below.",
     "pointsSourceScore": "Score",
     "pointsSourceScoreHelp": "Each side earns as many points as its score in the match.",
-    "rankPlace": "Place {place}"
+    "rankPlace": "Place {place}",
+    "labelPairingFormat": "Format",
+    "pairingFree": "Free matches",
+    "pairingRoundRobin": "Round robin",
+    "pairingSwiss": "Swiss system",
+    "pairingFreeHelp": "Players create their own matches, within the limits below.",
+    "pairingRoundRobinHelp": "Everyone plays everyone else. The whole schedule is drawn at once.",
+    "pairingSwissHelp": "Each round pairs participants with the same record, never twice the same opponents.",
+    "labelDoubleRoundRobin": "Home and away (every pair meets twice)",
+    "labelSwissRounds": "Number of rounds",
+    "swissRoundsHelp": "Empty: worked out from the number of participants.",
+    "swissRoundsAuto": "Automatic",
+    "labelSwissAutoAdvance": "Draw the next round automatically",
+    "swissAutoAdvanceHelp": "The next round is drawn as soon as every match of the current one is validated. Otherwise the organisers start it."
   },
   "tournamentHeader": {
     "alreadyRegistered": "Already registered",
@@ -3133,7 +3148,8 @@
     "announcementTournamentRequired": "Choose the tournament to address",
     "announcementChannelRequired": "Choose at least one way to deliver it",
     "announcementExpiryPast": "The end date must be in the future",
-    "challengeDefaultStakeNotAllowed": "The default stake must be one of the allowed stakes"
+    "challengeDefaultStakeNotAllowed": "The default stake must be one of the allowed stakes",
+    "pairingFormatNeedsFixedEntries": "Round robin and Swiss need fixed teams or single players (team size 1)"
   },
   "rulesFacts": {
     "playerId": "Player concerned",
@@ -3435,6 +3451,14 @@
       "mvp": "In team matches, players elect the MVP.",
       "mvpSpectators": "In team matches, players and spectators elect the MVP.",
       "noEffect": "These votes change neither the result nor the standings."
+    },
+    "pairing": {
+      "title": "Pairings",
+      "roundRobin": "Round robin: everyone plays everyone else once.",
+      "roundRobinDouble": "Home-and-away round robin: every pair meets twice.",
+      "swiss": "Swiss system, rounds set by the number of participants.",
+      "swissRounds": "Swiss system over {rounds} rounds.",
+      "swissAuto": "Each round is drawn as soon as the previous one is over."
     }
   },
   "rankingInput": {
@@ -3459,5 +3483,26 @@
     "drawsShort": "D",
     "lossesShort": "L",
     "matchCount": "{count} match | {count} matches"
+  },
+  "championshipRounds": {
+    "toast": {
+      "generated": "Rounds drawn",
+      "reset": "Rounds reset"
+    },
+    "errors": {
+      "failed": "The rounds could not be updated"
+    },
+    "reset": "Reset",
+    "progress": "{drawn} / {planned} rounds drawn",
+    "empty": "No round has been drawn yet.",
+    "round": "Round {n}",
+    "bye": "Bye: {name}",
+    "generateSchedule": "Generate the schedule",
+    "firstRound": "Draw the first round",
+    "nextRound": "Draw the next round",
+    "resetConfirm": {
+      "title": "Reset the rounds?",
+      "message": "Every round and its matches will be deleted. No result has been entered yet."
+    }
   }
 }

@@ -11,6 +11,8 @@ import {
   validationModeSchema,
   standingsPointsSourceSchema,
   type StandingsPointsSource,
+  pairingFormatSchema,
+  type PairingFormat,
 } from "./enums";
 import {
   baseSeasonFormSchema,
@@ -31,6 +33,7 @@ import {
   tournamentScoringConfigSchema,
   type ChampionshipConfigInput,
   type TournamentScoringConfigInput,
+  pairingFitsTeamMode,
 } from "./tournament-config";
 import { voteConfigInputSchema, voteConfigSchema, type VoteConfigInput } from "./votes";
 
@@ -169,6 +172,28 @@ const flatChampionshipFormFields = {
   pointPerLoss: optionalPoints(),
   pointsSource: standingsPointsSourceSchema.optional(),
   rankPoints: z.array(z.number().int().min(0)).nullable().optional(),
+  pairingFormat: pairingFormatSchema.optional(),
+  doubleRoundRobin: z.boolean().optional(),
+  swissRounds: optionalCap(CHAMPIONSHIP_LIMITS.swissRounds).nullable(),
+  swissAutoAdvance: z.boolean().optional(),
+};
+
+/** A generated pairing needs fixed entries: see `pairingFitsTeamMode`. */
+const pairingTeamModePredicate = (data: {
+  mode?: string;
+  teamMode?: string;
+  maxTeamSize?: number;
+  pairingFormat?: PairingFormat;
+  championshipConfig?: ChampionshipConfigInput;
+}): boolean => {
+  const format = data.pairingFormat ?? data.championshipConfig?.pairingFormat ?? "free";
+  if (data.mode !== "championship" || format === "free" || !data.teamMode) return true;
+  return pairingFitsTeamMode(data.teamMode, data.maxTeamSize);
+};
+
+const pairingTeamModeError = {
+  ...vmsg("validation.pairingFormatNeedsFixedEntries"),
+  path: ["pairingFormat"],
 };
 
 // Base schema without cross-field validations for forms
@@ -194,6 +219,7 @@ export const baseTournamentUpdateFormSchema = baseSeasonUpdateFormSchema.extend(
 
 // Schema for tournament creation (used by the frontend with Date objects)
 export const createTournamentFormSchema = baseTournamentFormSchema
+  .refine(pairingTeamModePredicate, pairingTeamModeError)
   .refine(dateRangePredicate, dateRangeError)
   .refine(teamSizePredicate, teamSizeError)
   .refine(scoreRangePredicate, scoreRangeError);
@@ -227,6 +253,7 @@ const baseTournamentDataSchema = z.object({
 
 // Schema for the API (input data validation - WITHOUT createdBy)
 export const createTournamentRequestSchema = baseTournamentDataSchema
+  .refine(pairingTeamModePredicate, pairingTeamModeError)
   .refine(dateRangePredicate, dateRangeError)
   .refine(teamSizePredicate, teamSizeError);
 
@@ -240,6 +267,7 @@ export const createTournamentSchema = baseTournamentDataSchema
 
 // Schema for updates (frontend with Date objects)
 export const updateTournamentFormSchema = baseTournamentUpdateFormSchema
+  .refine(pairingTeamModePredicate, pairingTeamModeError)
   .refine(dateRangePredicate, dateRangeError)
   .refine(teamSizePredicate, teamSizeError)
   .refine(scoreRangePredicate, scoreRangeError);
@@ -339,6 +367,10 @@ export interface FlatTournamentConfigFields {
   pointPerLoss?: number;
   pointsSource?: StandingsPointsSource;
   rankPoints?: number[] | null;
+  pairingFormat?: PairingFormat;
+  doubleRoundRobin?: boolean;
+  swissRounds?: number | null;
+  swissAutoAdvance?: boolean;
 }
 
 function compact<T extends object>(values: T): Partial<T> | undefined {
@@ -367,6 +399,10 @@ export function nestTournamentConfigs<T extends FlatTournamentConfigFields>(
     pointPerLoss,
     pointsSource,
     rankPoints,
+    pairingFormat,
+    doubleRoundRobin,
+    swissRounds,
+    swissAutoAdvance,
     ...rest
   } = payload;
 
@@ -377,11 +413,16 @@ export function nestTournamentConfigs<T extends FlatTournamentConfigFields>(
     pointsSource,
     rankPoints,
   });
-  const championshipConfig = compact({
+  const championshipConfig: ChampionshipConfigInput | undefined = compact({
     maxMatchesPerPlayer,
     maxTimesWithSamePartner,
     maxTimesWithSameOpponent,
+    pairingFormat,
+    doubleRoundRobin,
+    swissAutoAdvance,
   });
+  // An emptied round count means "automatic": send the null, compact would drop it.
+  if (championshipConfig && pairingFormat === "swiss") championshipConfig.swissRounds = swissRounds ?? null;
 
   return {
     ...rest,

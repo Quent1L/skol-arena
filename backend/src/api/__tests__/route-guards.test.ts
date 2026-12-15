@@ -39,6 +39,8 @@ const SERVICE_ENFORCED = new Map<string, string>([
   ["POST /tournaments/:id/recalculate-points", "standingsService.recalculatePoints"],
   ["POST /tournaments/:id/bracket", "bracketService.generateBracket"],
   ["DELETE /tournaments/:id/bracket", "bracketService.deleteBracket"],
+  ["POST /tournaments/:id/rounds", "championshipRoundService.generate"],
+  ["DELETE /tournaments/:id/rounds", "championshipRoundService.reset"],
 
   // tournamentService.assertCanAccess / assertOrganizationAccess — organization scoping
   ["GET /tournaments/:id", "assertTournamentAccess"],
@@ -53,6 +55,7 @@ const SERVICE_ENFORCED = new Map<string, string>([
   ["GET /tournaments/:id/editability", "assertTournamentAccess"],
   ["GET /tournaments/:id/ruleset", "assertTournamentAccess"],
   ["GET /tournaments/:id/teams", "tournamentService.assertCanAccess"],
+  ["GET /tournaments/:id/rounds", "tournamentService.assertCanAccess"],
   ["POST /tournaments/:id/participants", "tournamentService.joinTournament"],
   ["GET /matches/:id", "tournamentService.assertCanAccess"],
   ["POST /matches/validate", "tournamentService.assertCanAccess"],

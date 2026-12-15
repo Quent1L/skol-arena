@@ -119,6 +119,15 @@
         <BracketView style="--bracket-sticky-top: var(--app-header-h)" />
       </div>
 
+      <!-- Tab: Rounds (round robin / Swiss) -->
+      <div
+        v-if="store.hasRounds && isVisited('rounds')"
+        v-show="activeTab === 'rounds'"
+        class="p-2"
+      >
+        <TournamentRoundsTab />
+      </div>
+
       <!-- Tab: Matches -->
       <div
         v-if="isVisited('matches') && store.challengesEnabled"
@@ -191,6 +200,7 @@
       :team-mode="store.tournament!.teamMode"
       :is-authenticated="store.isAuthenticated"
       :can-create-match="store.canCreateMatch"
+      :has-rounds="store.hasRounds"
       :matches-badge="store.challengeSummary?.toAnswerCount ?? 0"
       @navigate="handleNavigate"
       @create-match="handleCreateMatch"
@@ -220,6 +230,9 @@ const StandingsTable = defineAsyncComponent(
   () => import('@/components/tournament/StandingsTable.vue'),
 )
 const BracketView = defineAsyncComponent(() => import('@/components/bracket/BracketView.vue'))
+const TournamentRoundsTab = defineAsyncComponent(
+  () => import('@/views/tournament/tabs/TournamentRoundsTab.vue'),
+)
 const RankedLeaderboard = defineAsyncComponent(
   () => import('@/components/ranked/RankedLeaderboard.vue'),
 )
