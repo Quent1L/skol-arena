@@ -35,6 +35,7 @@ export * from "./player";
 export * from "./game-rules";
 export * from "./rules-engine";
 export * from "./rule-proposal";
+export * from "./mcp";
 export * from "./ranked";
 export * from "./challenge";
 export * from "./challenge-math";

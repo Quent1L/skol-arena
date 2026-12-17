@@ -252,6 +252,8 @@
           </div>
         </SettingsSection>
 
+        <McpConnectionSettings v-if="userRole === 'super_admin'" is-super-admin />
+
         <!-- Groupes -->
         <SettingsSection :title="t('settings.groups.title')" icon="fas fa-users">
           <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
@@ -505,6 +507,7 @@ import { useDebounceFn } from '@vueuse/core'
 import AvatarEditor from '@/components/avatar/AvatarEditor.vue'
 import PasswordInput from '@/components/forms/PasswordInput.vue'
 import GlassEffectSettings from '@/components/settings/GlassEffectSettings.vue'
+import McpConnectionSettings from '@/components/mcp/McpConnectionSettings.vue'
 import SettingsSection from '@/components/settings/SettingsSection.vue'
 import { useAppToast } from '@/composables/useAppToast'
 import { useViewport } from '@/composables/useViewport'

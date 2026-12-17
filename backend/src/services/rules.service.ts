@@ -134,6 +134,19 @@ function compareHolders(a: BadgeHolder, b: BadgeHolder): number {
   return Number(b.earnedHere) - Number(a.earnedHere) || b.count - a.count || a.displayName.localeCompare(b.displayName);
 }
 
+/**
+ * A rule with every optional field spelled out. Written over a stored one, a field left
+ * out would otherwise keep its old value: a rule turned global would stay tied to its
+ * discipline.
+ */
+export function completeRule(rule: CreateRuleData): CreateRuleData {
+  return {
+    ...rule,
+    disciplineId: rule.scope === "discipline" ? (rule.disciplineId ?? null) : null,
+    description: rule.description ?? null,
+  };
+}
+
 export class RulesService {
   list(filters: RuleListFilters) {
     return rulesRepository.list(filters);

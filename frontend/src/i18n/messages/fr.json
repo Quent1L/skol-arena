@@ -118,7 +118,9 @@
       "teams": "Équipes créées",
       "tournamentAdmin": "Rôles d'administrateur de tournoi",
       "tournamentParticipations": "Inscriptions à des tournois",
-      "tournaments": "Tournois créés"
+      "tournaments": "Tournois créés",
+      "ruleProposals": "Propositions de règles déposées",
+      "ruleChanges": "Messages publiés par IA"
     },
     "columnAuth": "Connexion",
     "columnCreatedAt": "Inscription",
@@ -206,7 +208,9 @@
     "maintenanceDescription": "Versions, base de données, stockage des avatars et variables d'environnement",
     "maintenanceAvatarWarning": "Des avatars sont stockés ailleurs que dans le stockage configuré : une migration est proposée.",
     "announcementsTitle": "Annonces",
-    "announcementsDescription": "Envoyer un message à tous les joueurs d'un tournoi ou de l'appli"
+    "announcementsDescription": "Envoyer un message à tous les joueurs d'un tournoi ou de l'appli",
+    "aiAccessTitle": "Droits IA",
+    "aiAccessDescription": "Choisir ce que les IA connectées peuvent lire et écrire"
   },
   "app": {
     "errorSummary": "Erreur",
@@ -553,7 +557,8 @@
     "status": "Statut",
     "success": "Succès",
     "update": "Mettre à jour",
-    "yes": "Oui"
+    "yes": "Oui",
+    "copy": "Copier"
   },
   "compositionStep": {
     "balanced": "Optimal",
@@ -1911,7 +1916,9 @@
     "challengeDetail": "Défi",
     "createChallenge": "Nouveau défi",
     "adminRuleProposals": "Propositions de règles",
-    "adminRuleProposalEdit": "Modifier la proposition"
+    "adminRuleProposalEdit": "Modifier la proposition",
+    "adminMessageChanges": "Journal des messages",
+    "adminAiAccess": "Droits IA"
   },
   "rulesContent": {
     "noRules": "Aucun règlement disponible."
@@ -3111,7 +3118,8 @@
     "organizations": "Organisations",
     "invitations": "Invitations",
     "maintenance": "Maintenance",
-    "announcements": "Annonces"
+    "announcements": "Annonces",
+    "aiAccess": "Droits IA"
   },
   "validation": {
     "atLeastOneField": "Au moins un champ doit être renseigné",
@@ -3548,7 +3556,7 @@
   },
   "ruleProposals": {
     "title": "Propositions de règles",
-    "description": "Des changements proposés par une IA. Rien ne s'applique avant ton accord.",
+    "description": "Des changements proposés par une IA. Rien ne s'applique avant votre accord.",
     "button": "Propositions ({count})",
     "status": {
       "pending": "En attente",
@@ -3598,5 +3606,112 @@
       "includePastHelp": "Les joueurs qui remplissaient déjà les conditions reçoivent le badge."
     },
     "refreshed": "Proposition actualisée"
+  },
+  "messageChanges": {
+    "title": "Journal des messages",
+    "button": "Journal des messages",
+    "description": "Les messages publiés par une IA sans validation. Chaque changement peut être annulé.",
+    "empty": "Aucun message publié par une IA",
+    "kind": {
+      "create": "Création",
+      "update": "Modification",
+      "restore": "Restauration"
+    },
+    "by": "par {name}, {date}",
+    "before": "Avant",
+    "after": "Après",
+    "inactive": "désactivé",
+    "deleted": "Règle supprimée depuis",
+    "restore": "Restaurer",
+    "restoreHint": "Le message reprend sa version d'avant ce changement.",
+    "disableHint": "Ce changement a créé le message : il sera désactivé.",
+    "restored": "Message restauré"
+  },
+  "mcp": {
+    "never": "Jamais",
+    "allowed": "Autorisé",
+    "refused": "Refusé",
+    "revoke": "Révoquer",
+    "roles": {
+      "player": "Joueur",
+      "tournament_admin": "Admin de tournoi",
+      "super_admin": "Super admin",
+      "kiosk": "Kiosque"
+    },
+    "choices": {
+      "inherit": "Comme son rôle",
+      "allow": "Autoriser",
+      "refuse": "Refuser"
+    },
+    "reasons": {
+      "role_ceiling": "impossible pour son rôle",
+      "connection": "limité par la connexion",
+      "user": "exception pour cette personne",
+      "role": "réglage de son rôle",
+      "default": "réglage par défaut"
+    },
+    "permissions": {
+      "me:read": {
+        "label": "Ses propres stats",
+        "hint": "Bilan, séries, MMR et badges de la personne connectée."
+      },
+      "stats:read": {
+        "label": "Stats des saisons",
+        "hint": "Chiffres globaux, sans aucun nom."
+      },
+      "players:read": {
+        "label": "Stats des autres joueurs",
+        "hint": "Classements et face-à-face, avec les noms courts.",
+        "warning": "Les noms courts et les résultats des joueurs seront envoyés au fournisseur de l'IA. Autoriser ?"
+      },
+      "rules:read": {
+        "label": "Lire et simuler les règles",
+        "hint": "Badges et messages en place, avec leurs textes."
+      },
+      "rules:propose": {
+        "label": "Proposer des règles",
+        "hint": "Rien ne change avant la validation d'un super admin."
+      },
+      "messages:write": {
+        "label": "Publier des messages",
+        "hint": "Sans validation. Les badges restent soumis à validation.",
+        "warning": "L'IA pourra publier des messages visibles par les joueurs sans validation. Chaque changement reste annulable dans le journal des messages. Autoriser ?"
+      }
+    },
+    "admin": {
+      "title": "Droits IA",
+      "description": "Ce que l'IA d'une personne peut faire dans l'application. Un changement s'applique dès la demande suivante.",
+      "disabled": "Connexion IA désactivée sur cette instance",
+      "disabledHint": "Ces réglages n'auront d'effet qu'une fois MCP_ENABLED activé sur le serveur.",
+      "roles": "Par rôle",
+      "namesInRules": "Les textes des règles peuvent contenir des prénoms écrits à la main : lire les règles les transmet à l'IA.",
+      "exceptions": "Par personne",
+      "exceptionsHint": "Une exception passe avant le réglage du rôle, sans jamais dépasser ce que le rôle permet.",
+      "findUser": "Chercher une personne",
+      "findUserPlaceholder": "Nom du joueur"
+    },
+    "connection": {
+      "title": "Connexion IA",
+      "description": "Connectez Claude, ou une autre IA compatible MCP, à votre compte. Les données qu'elle lit partent chez son fournisseur.",
+      "url": "Adresse à coller dans l'IA",
+      "may": "Votre IA peut"
+    },
+    "token": {
+      "title": "Tokens personnels",
+      "create": "Créer un token",
+      "none": "Aucun token actif",
+      "name": "Nom",
+      "nameHint": "Pour le reconnaître, par exemple « Claude Code, portable »",
+      "scopes": "Droits",
+      "days": "Durée en jours",
+      "value": "Token",
+      "claudeCode": "Commande pour Claude Code",
+      "once": "Copiez ce token maintenant : il ne sera plus jamais affiché. Il donne accès à votre compte, ne le partagez pas.",
+      "expires": "Expire : {date}",
+      "used": "utilisé : {date}",
+      "unused": "jamais utilisé",
+      "revokeTitle": "Révoquer ce token ?",
+      "revokeMessage": "« {name} » ne pourra plus se connecter."
+    }
   }
 }

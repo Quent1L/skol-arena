@@ -143,6 +143,31 @@ export class UserRepository {
     });
   }
 
+  /** Players whose short name matches. Never searches, nor returns, the full name. */
+  async searchByShortName(query: string, limit: number) {
+    return await db
+      .select({ id: appUsers.id, shortName: appUsers.shortName })
+      .from(appUsers)
+      .where(
+        and(
+          foldedILike(appUsers.shortName, containsPattern(query)),
+          ne(appUsers.role, "kiosk"),
+          isNull(appUsers.archivedAt),
+        ),
+      )
+      .orderBy(asc(appUsers.shortName), asc(appUsers.id))
+      .limit(limit);
+  }
+
+  async getShortNames(ids: string[]): Promise<Map<string, string>> {
+    if (ids.length === 0) return new Map();
+    const rows = await db
+      .select({ id: appUsers.id, shortName: appUsers.shortName })
+      .from(appUsers)
+      .where(inArray(appUsers.id, ids));
+    return new Map(rows.map((r) => [r.id, r.shortName]));
+  }
+
   /**
    * Ids of every account that can still sign in and play — the audience of an app-wide
    * announcement. Deactivated, archived and kiosk accounts are left out.
@@ -376,6 +401,8 @@ export class UserRepository {
       { resource: "gameRules", table: "game_rules" },
       { resource: "organizations", table: "organizations" },
       { resource: "rules", table: "rules" },
+      { resource: "ruleProposals", table: "rule_proposals" },
+      { resource: "ruleChanges", table: "rule_changes" },
       { resource: "invitationCodes", table: "invitation_codes" },
     ];
     const playedTables = [

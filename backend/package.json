@@ -19,6 +19,7 @@
   "dependencies": {
     "@hono/standard-validator": "^0.4.1",
     "@hono/zod-validator": "^0.9.1",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@scalar/hono-api-reference": "^0.12.22",
     "@skol-arena/shared": "workspace:*",
     "@standard-community/standard-json": "^0.4.1",

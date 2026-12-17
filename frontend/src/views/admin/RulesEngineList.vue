@@ -10,6 +10,13 @@
           to="/admin/rules-engine/proposals"
         />
         <UButton
+          :label="t('messageChanges.button')"
+          icon="i-fa7-solid:clock-rotate-left"
+          color="neutral"
+          variant="outline"
+          to="/admin/rules-engine/message-changes"
+        />
+        <UButton
           :label="t('rulesEngineList.statsButton')"
           icon="i-fa7-solid:chart-pie"
           color="neutral"

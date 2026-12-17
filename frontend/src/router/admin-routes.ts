@@ -101,6 +101,26 @@ const children: RouteRecordRaw[] = [
     },
   },
   {
+    path: 'rules-engine/message-changes',
+    name: 'admin-message-changes',
+    component: () => import('@/views/admin/MessageChangesView.vue'),
+    meta: {
+      breadcrumb: t('routes.adminMessageChanges'),
+      title: t('routes.adminMessageChanges'),
+      parent: 'admin-rules-engine',
+    },
+  },
+  {
+    path: 'ai-access',
+    name: 'admin-ai-access',
+    component: () => import('@/views/admin/McpPermissionsView.vue'),
+    meta: {
+      breadcrumb: t('routes.adminAiAccess'),
+      title: t('routes.adminAiAccess'),
+      parent: 'admin',
+    },
+  },
+  {
     path: 'rules-engine/proposals/:proposalId/edit',
     name: 'admin-rule-proposal-edit',
     component: () => import('@/views/admin/RulesEngineFormView.vue'),

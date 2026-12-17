@@ -750,6 +750,13 @@
       "when": 1777785600060,
       "tag": "0106_rule_proposals",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1777785600070,
+      "tag": "0107_mcp_access",
+      "breakpoints": true
     }
   ]
 }

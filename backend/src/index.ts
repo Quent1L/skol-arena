@@ -35,6 +35,7 @@ import { migrateStoredRules } from "./services/rules-migration.service";
 import { initAvatarStorage } from "./storage";
 import { avatarStorageMigrationService } from "./services/avatar-storage-migration.service";
 import avatarFiles from "./routes/avatar-files.route";
+import mcp from "./routes/mcp.route";
 
 await runMigrations();
 // After migrations: 0085 may have been allowed to skip `unaccent`; logs a warning if so.
@@ -150,6 +151,9 @@ app.use(
 // Avatar images: registered ahead of the session and i18n middleware on purpose, see
 // the route file. Exempt from version negotiation in api/dispatch.ts.
 app.route("/api/avatars", avatarFiles);
+
+// AI clients. Ahead of the session middleware too: it answers to its own tokens only.
+app.route("/mcp", mcp);
 
 // i18n middleware (must be before routes to set language)
 app.use("*", i18nMiddleware);

@@ -1,4 +1,4 @@
-import type { MiddlewareHandler } from "hono";
+import type { Context, MiddlewareHandler } from "hono";
 import { routePath } from "hono/route";
 import { isRateLimitEnabled } from "../config/rate-limit";
 import { rateLimitRepository } from "../repository/rate-limit.repository";
@@ -29,6 +29,8 @@ export function rateLimit(options: {
   window: number;
   /** Requests allowed per window, per client. */
   max: number;
+  /** Who is counted, when the caller is known better than by their address. */
+  client?: (c: Context) => string;
 }): MiddlewareHandler {
   return async (c, next) => {
     // Armed on the same terms as Better Auth's own limiter, so the two never
@@ -38,7 +40,7 @@ export function rateLimit(options: {
     // Resolution lives in utils/client-ip so this limiter, Better Auth's own and the
     // error log all name the same caller — see TRUSTED_PROXY_HOPS. Callers that
     // cannot be placed collapse onto one shared window, which fails closed.
-    const address = clientIpFor(c) ?? UNKNOWN_CLIENT_IP;
+    const address = options.client?.(c) ?? clientIpFor(c) ?? UNKNOWN_CLIENT_IP;
     const key = `route:${c.req.method}:${routePath(c)}:${address}`;
 
     let verdict: { allowed: boolean; retryAfter: number };

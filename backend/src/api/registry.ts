@@ -13,11 +13,13 @@ import announcements from "../routes/announcement.route";
 import votes from "../routes/votes.route";
 import challenges from "../routes/challenges.route";
 import config from "../routes/config.route";
+import mcpConnection from "../routes/mcp-connection.route";
 import invitations from "../routes/invitations.route";
 import gameRules from "../routes/game-rules.route";
 import ranked from "../routes/ranked.route";
 import adminInvitations from "../routes/admin/invitations.route";
 import adminMaintenance from "../routes/admin/maintenance.route";
+import adminMcp from "../routes/admin/mcp.route";
 import adminOrganizations from "../routes/admin/organizations.route";
 import adminRuleProposals from "../routes/admin/rule-proposals.route";
 import adminRules from "../routes/admin/rules.route";
@@ -60,12 +62,15 @@ const BASE_MOUNTS: RouteMount[] = [
   { path: "/", router: votes },
   // Also at the root: /tournaments/:id/challenges…, /challenges/:id….
   { path: "/", router: challenges },
+  // Also at the root: /me/mcp….
+  { path: "/", router: mcpConnection },
   { path: "/config", router: config },
   { path: "/invitations", router: invitations },
   { path: "/game-rules", router: gameRules },
   { path: "/ranked", router: ranked },
   { path: "/admin/invitations", router: adminInvitations },
   { path: "/admin/maintenance", router: adminMaintenance },
+  { path: "/admin/mcp", router: adminMcp },
   { path: "/admin/organizations", router: adminOrganizations },
   { path: "/admin/rule-proposals", router: adminRuleProposals },
   { path: "/admin/rules", router: adminRules },

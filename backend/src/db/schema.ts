@@ -8,6 +8,7 @@ import {
   bigint,
   pgEnum,
   date,
+  check,
   unique,
   primaryKey,
   jsonb,
@@ -30,6 +31,8 @@ import type {
   TierScalingMode,
   TournamentRulesetPayload,
   CreateRuleData,
+  McpPermission,
+  RuleChangeSource,
   RuleSimulation,
 } from "@skol-arena/shared/types/index";
 import { newId } from "../utils/uuid";
@@ -1438,6 +1441,69 @@ export const ruleProposalsRelations = relations(ruleProposals, ({ one }) => ({
     relationName: "ruleProposalReviewer",
   }),
 }));
+
+/** Messages written without a proposal, with what they replaced, so each can be undone. */
+export const ruleChanges = pgTable(
+  "rule_changes",
+  {
+    id: uuid("id").primaryKey().defaultRandom().$defaultFn(newId),
+    ruleId: uuid("rule_id").references(() => rules.id, { onDelete: "set null" }),
+    // Null when the change created the rule.
+    before: jsonb("before").$type<CreateRuleData>(),
+    after: jsonb("after").$type<CreateRuleData>().notNull(),
+    source: text("source").$type<RuleChangeSource>().notNull(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => appUsers.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("rule_changes_created_idx").on(table.createdAt.desc())],
+);
+
+export const ruleChangesRelations = relations(ruleChanges, ({ one }) => ({
+  author: one(appUsers, { fields: [ruleChanges.createdBy], references: [appUsers.id] }),
+}));
+
+/**
+ * What an AI connected through /mcp may do, for a role or for one user. No row means
+ * the default of MCP_ROLE_CEILING / isMcpPermissionOnByDefault.
+ */
+export const mcpPermissions = pgTable(
+  "mcp_permissions",
+  {
+    id: uuid("id").primaryKey().defaultRandom().$defaultFn(newId),
+    role: userRoleEnum("role"),
+    userId: uuid("user_id").references(() => appUsers.id, { onDelete: "cascade" }),
+    permission: text("permission").$type<McpPermission>().notNull(),
+    allowed: boolean("allowed").notNull(),
+    updatedBy: uuid("updated_by").references(() => appUsers.id, { onDelete: "set null" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check("mcp_permissions_role_or_user", sql`num_nonnulls(${table.role}, ${table.userId}) = 1`),
+    unique("mcp_permissions_role_permission_unique").on(table.role, table.permission),
+    unique("mcp_permissions_user_permission_unique").on(table.userId, table.permission),
+  ],
+);
+
+/** Personal tokens for /mcp. Only their SHA-256 is kept. */
+export const mcpTokens = pgTable(
+  "mcp_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom().$defaultFn(newId),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => appUsers.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    scopes: text("scopes").array().$type<McpPermission[]>().notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("mcp_tokens_user_idx").on(table.userId)],
+);
 
 // ***************************************************************
 // [End] Rules engine tables

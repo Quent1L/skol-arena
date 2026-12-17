@@ -234,7 +234,10 @@
     "RULE_ALREADY_INACTIVE": "Cette règle est déjà désactivée",
     "RULE_UNCHANGED": "Cette version est identique à la règle actuelle",
     "PROPOSAL_ALREADY_REVIEWED": "Cette proposition a déjà été traitée",
-    "BADGE_EFFECTIVE_DATE_REQUIRED": "Choisis une date d'effet, ou attribue aussi le badge aux saisons passées"
+    "BADGE_EFFECTIVE_DATE_REQUIRED": "Choisis une date d'effet, ou attribue aussi le badge aux saisons passées",
+    "ONLY_MESSAGE_RULES": "Seul un message peut être publié directement : un badge passe par une proposition",
+    "DIRECT_WRITE_LIMIT": "Limite atteinte : {{max}} messages par heure. Passez par une proposition, ou attendez",
+    "MCP_PERMISSION_ABOVE_ROLE": "Ce rôle ne peut pas recevoir ce droit"
   },
   "ranked": {
     "PROVISIONAL": "Partie comptabilisée !",

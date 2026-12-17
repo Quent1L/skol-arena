@@ -37,6 +37,7 @@ export const ADMIN_SECTION_GROUPS: AdminSectionGroup[] = [
     key: 'system',
     sections: [
       { to: '/admin/announcements', navKey: 'announcements', icon: 'i-fa7-solid:bullhorn' },
+      { to: '/admin/ai-access', navKey: 'aiAccess', icon: 'i-fa7-solid:robot' },
       { to: '/admin/maintenance', navKey: 'maintenance', icon: 'i-fa7-solid:screwdriver-wrench' },
     ],
   },

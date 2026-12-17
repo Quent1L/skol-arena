@@ -234,7 +234,10 @@
     "RULE_ALREADY_INACTIVE": "This rule is already inactive",
     "RULE_UNCHANGED": "This version is identical to the current rule",
     "PROPOSAL_ALREADY_REVIEWED": "This proposal has already been reviewed",
-    "BADGE_EFFECTIVE_DATE_REQUIRED": "Choose an effective date, or award the badge to past seasons too"
+    "BADGE_EFFECTIVE_DATE_REQUIRED": "Choose an effective date, or award the badge to past seasons too",
+    "ONLY_MESSAGE_RULES": "Only a message can be published directly: a badge goes through a proposal",
+    "DIRECT_WRITE_LIMIT": "Limit reached: {{max}} messages an hour. Submit a proposal, or wait",
+    "MCP_PERMISSION_ABOVE_ROLE": "This role cannot be given this permission"
   },
   "ranked": {
     "PROVISIONAL": "Match recorded!",

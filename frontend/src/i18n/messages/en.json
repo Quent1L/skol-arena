@@ -118,7 +118,9 @@
       "teams": "Teams created",
       "tournamentAdmin": "Tournament admin roles",
       "tournamentParticipations": "Tournament registrations",
-      "tournaments": "Tournaments created"
+      "tournaments": "Tournaments created",
+      "ruleProposals": "Rule proposals submitted",
+      "ruleChanges": "Messages published through an AI"
     },
     "columnAuth": "Sign-in",
     "columnCreatedAt": "Signed up",
@@ -206,7 +208,9 @@
     "maintenanceDescription": "Versions, database, avatar storage and environment variables",
     "maintenanceAvatarWarning": "Some avatars are stored outside the configured storage: a migration is available.",
     "announcementsTitle": "Announcements",
-    "announcementsDescription": "Send a message to every player of a tournament or of the app"
+    "announcementsDescription": "Send a message to every player of a tournament or of the app",
+    "aiAccessTitle": "AI permissions",
+    "aiAccessDescription": "Choose what connected AIs may read and write"
   },
   "app": {
     "errorSummary": "Error",
@@ -553,7 +557,8 @@
     "status": "Status",
     "success": "Success",
     "update": "Update",
-    "yes": "Yes"
+    "yes": "Yes",
+    "copy": "Copy"
   },
   "compositionStep": {
     "balanced": "Optimal",
@@ -1911,7 +1916,9 @@
     "challengeDetail": "Challenge",
     "createChallenge": "New challenge",
     "adminRuleProposals": "Rule proposals",
-    "adminRuleProposalEdit": "Edit the proposal"
+    "adminRuleProposalEdit": "Edit the proposal",
+    "adminMessageChanges": "Message journal",
+    "adminAiAccess": "AI permissions"
   },
   "rulesContent": {
     "noRules": "No rules available."
@@ -3111,7 +3118,8 @@
     "organizations": "Organizations",
     "invitations": "Invitations",
     "maintenance": "Maintenance",
-    "announcements": "Announcements"
+    "announcements": "Announcements",
+    "aiAccess": "AI permissions"
   },
   "validation": {
     "atLeastOneField": "At least one field must be provided",
@@ -3598,5 +3606,112 @@
       "includePastHelp": "Players who already met the conditions receive the badge."
     },
     "refreshed": "Proposal refreshed"
+  },
+  "messageChanges": {
+    "title": "Message journal",
+    "button": "Message journal",
+    "description": "Messages an AI published without review. Every change can be undone.",
+    "empty": "No message published by an AI",
+    "kind": {
+      "create": "Created",
+      "update": "Changed",
+      "restore": "Restored"
+    },
+    "by": "by {name}, {date}",
+    "before": "Before",
+    "after": "After",
+    "inactive": "disabled",
+    "deleted": "Rule deleted since",
+    "restore": "Restore",
+    "restoreHint": "The message goes back to its version before this change.",
+    "disableHint": "This change created the message: it will be disabled.",
+    "restored": "Message restored"
+  },
+  "mcp": {
+    "never": "Never",
+    "allowed": "Allowed",
+    "refused": "Refused",
+    "revoke": "Revoke",
+    "roles": {
+      "player": "Player",
+      "tournament_admin": "Tournament admin",
+      "super_admin": "Super admin",
+      "kiosk": "Kiosk"
+    },
+    "choices": {
+      "inherit": "Same as their role",
+      "allow": "Allow",
+      "refuse": "Refuse"
+    },
+    "reasons": {
+      "role_ceiling": "not possible for their role",
+      "connection": "limited by the connection",
+      "user": "exception for this person",
+      "role": "set for their role",
+      "default": "default setting"
+    },
+    "permissions": {
+      "me:read": {
+        "label": "Their own stats",
+        "hint": "Record, streaks, MMR and badges of the connected person."
+      },
+      "stats:read": {
+        "label": "Season stats",
+        "hint": "Overall figures, without any name."
+      },
+      "players:read": {
+        "label": "Other players' stats",
+        "hint": "Leaderboards and head-to-heads, with short names.",
+        "warning": "Players' short names and results will be sent to the AI provider. Allow?"
+      },
+      "rules:read": {
+        "label": "Read and simulate rules",
+        "hint": "The badges and messages in place, with their texts."
+      },
+      "rules:propose": {
+        "label": "Propose rules",
+        "hint": "Nothing changes until a super admin accepts."
+      },
+      "messages:write": {
+        "label": "Publish messages",
+        "hint": "Without review. Badges always need one.",
+        "warning": "The AI will be able to publish messages players see, without review. Each change can be undone from the message journal. Allow?"
+      }
+    },
+    "admin": {
+      "title": "AI permissions",
+      "description": "What a person's AI may do in the app. A change applies from the next request.",
+      "disabled": "AI connection is off on this instance",
+      "disabledHint": "These settings take effect once MCP_ENABLED is turned on for the server.",
+      "roles": "By role",
+      "namesInRules": "Rule texts may hold first names typed by hand: reading rules sends them to the AI.",
+      "exceptions": "By person",
+      "exceptionsHint": "An exception comes before the role's setting, and never goes above what the role allows.",
+      "findUser": "Find a person",
+      "findUserPlaceholder": "Player name"
+    },
+    "connection": {
+      "title": "AI connection",
+      "description": "Connect Claude, or another AI that supports MCP, to your account. What it reads is sent to its provider.",
+      "url": "Address to paste into the AI",
+      "may": "Your AI can"
+    },
+    "token": {
+      "title": "Personal tokens",
+      "create": "Create a token",
+      "none": "No active token",
+      "name": "Name",
+      "nameHint": "To recognise it, for example “Claude Code, laptop”",
+      "scopes": "Permissions",
+      "days": "Lifetime in days",
+      "value": "Token",
+      "claudeCode": "Command for Claude Code",
+      "once": "Copy this token now: it will never be shown again. It gives access to your account, do not share it.",
+      "expires": "Expires: {date}",
+      "used": "used: {date}",
+      "unused": "never used",
+      "revokeTitle": "Revoke this token?",
+      "revokeMessage": "“{name}” will no longer be able to connect."
+    }
   }
 }

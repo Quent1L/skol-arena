@@ -29,6 +29,7 @@ export const ENV_CATALOG: readonly EnvEntry[] = [
   { name: "INITIAL_ADMIN_EMAIL", group: "server", secret: false },
   { name: "INIT_DEMO_DATA", group: "server", secret: false },
   { name: "API_DOCS_ENABLED", group: "server", secret: false },
+  { name: "MCP_ENABLED", group: "server", secret: false },
   { name: "RANKED_MATCH_MAX_AGE_HOURS", group: "server", secret: false },
   { name: "RATE_LIMIT_ENABLED", group: "server", secret: false },
   { name: "TRUSTED_PROXY_HOPS", group: "server", secret: false },

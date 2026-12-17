@@ -58,6 +58,7 @@ adminRuleProposals.put(
       "Replaces the proposed rule, or with an empty body only checks the proposal against the rule as " +
       "it stands today. Its impact is simulated again.",
     notFound: true,
+    conflict: true,
     success: one,
   }),
   proposalParam,
@@ -73,6 +74,7 @@ adminRuleProposals.post(
       "Applies the change. Refused when the rule changed since the proposal was written. A badge whose " +
       "conditions change is replaced by a new rule, so nobody loses the one they won.",
     notFound: true,
+    conflict: true,
     success: one,
   }),
   proposalParam,
@@ -83,7 +85,7 @@ adminRuleProposals.post(
 
 adminRuleProposals.post(
   "/:id/reject",
-  adminRoute({ summary: "Ignore a proposal", notFound: true, success: one }),
+  adminRoute({ summary: "Ignore a proposal", notFound: true, conflict: true, success: one }),
   proposalParam,
   async (c) => c.json(await ruleProposalService.reject(c.req.valid("param").id, c.get("appUserId"))),
 );

@@ -17,7 +17,7 @@ import { rulesRepository } from "../repository/rules.repository";
 import { AppError, BadRequestError, ConflictError, ErrorCode, NotFoundError } from "../types/errors";
 import { t } from "../utils/i18n-context";
 import { ruleSimulationService, type SimulatedRule } from "./rule-simulation.service";
-import { rulesService } from "./rules.service";
+import { completeRule, rulesService } from "./rules.service";
 
 type StoredRule = NonNullable<Awaited<ReturnType<typeof rulesRepository.getById>>>;
 type ProposalWithPeople = NonNullable<Awaited<ReturnType<typeof ruleProposalRepository.getById>>>;
@@ -236,7 +236,7 @@ export class RuleProposalService {
       if (!stored.isActive) throw new BadRequestError(ErrorCode.RULE_ALREADY_INACTIVE);
       return { kind: "disable", stored, payload: null };
     }
-    const rule = draft.rule!;
+    const rule = completeRule(draft.rule!);
     // A rule whose type and action disagree is neither a message nor a badge.
     if (rule.type !== rule.action.type) throw new BadRequestError(ErrorCode.RULE_TYPE_CHANGE);
     rulesService.assertValid(rule);
