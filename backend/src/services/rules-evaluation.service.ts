@@ -76,10 +76,15 @@ function selectWinner<T extends { priority: number }>(candidates: T[]): T | null
   return top[randomBelow(top.length)];
 }
 
+/** How many of a player's last messages from a rule are kept out of the next draw. */
+const VARIANT_MEMORY = 4;
+
 /** Returns the index too: the stats panel reports which variant actually went out. */
-function pickVariant(action: MessageAction): { index: number; template: string } {
-  const index = randomBelow(action.variants.length);
-  return { index, template: action.variants[index] };
+function pickVariant(action: MessageAction, recent: string[] = []): { index: number; template: string } {
+  const variants = action.variants.map((template, index) => ({ index, template }));
+  const fresh = variants.filter((v) => !recent.includes(v.template));
+  const pool = fresh.length > 0 ? fresh : variants;
+  return pool[randomBelow(pool.length)];
 }
 
 const PLAYER_FACT_KEYS = EVENT_FACT_CATALOG.match_submitted.filter((f) => f.ref === "player").map((f) => f.key);
@@ -187,6 +192,23 @@ export class RulesEvaluationService {
       .catch((err) => logger.error({ err, matchId }, "[Rules] saving match facts failed"));
   }
 
+  /** The wordings this player last received from the rule. A failed read only costs the variety. */
+  private async recentVariants(
+    ruleId: string,
+    action: MessageAction,
+    { matchId }: EvaluatedMatch,
+    playerId: string,
+  ): Promise<string[]> {
+    const limit = Math.min(VARIANT_MEMORY, new Set(action.variants).size - 1);
+    if (limit < 1) return [];
+    try {
+      return await ruleFiringRepository.recentVariantTexts({ ruleId, playerId, exceptMatchId: matchId, limit });
+    } catch (err) {
+      logger.error({ err, ruleId, playerId }, "[Rules] loading recent variants failed");
+      return [];
+    }
+  }
+
   /** The player's season so far, or null when it cannot be known. */
   private async historyFacts(
     { seasonId, disciplineId, playedAt }: EvaluatedMatch,
@@ -269,7 +291,11 @@ export class RulesEvaluationService {
     const messageRules = matched.filter((r) => r.type === "message");
     const messageRule = selectWinner(messageRules);
     if (messageRule) {
-      const { index, template } = pickVariant(messageRule.action as MessageAction);
+      const action = messageRule.action as MessageAction;
+      const { index, template } = pickVariant(
+        action,
+        await this.recentVariants(messageRule.id, action, evaluated, playerId),
+      );
       output.message = interpolate(template, resolveDisplay(facts, displayNames));
       firings.push({
         ...draft(messageRule),

@@ -176,6 +176,32 @@ export class RuleFiringRepository {
     return new Map(rows.map((r) => [firingKey(r.ruleId, r.playerId, r.matchId), r.id]));
   }
 
+  /**
+   * The templates of the player's latest messages from a rule, newest first. The match
+   * being evaluated is left out: re-finalizing it rewrites its own firing.
+   */
+  async recentVariantTexts(query: {
+    ruleId: string;
+    playerId: string;
+    exceptMatchId: string;
+    limit: number;
+  }): Promise<string[]> {
+    const rows = await db
+      .select({ variantText: ruleFirings.variantText })
+      .from(ruleFirings)
+      .where(
+        and(
+          eq(ruleFirings.ruleId, query.ruleId),
+          eq(ruleFirings.playerId, query.playerId),
+          eq(ruleFirings.result, "selected"),
+          sql`${ruleFirings.matchId} is distinct from ${query.exceptMatchId}`,
+        ),
+      )
+      .orderBy(desc(ruleFirings.createdAt))
+      .limit(query.limit);
+    return rows.flatMap((r) => r.variantText ?? []);
+  }
+
   /** Ties a firing to the animation event that carries its message. */
   async markDelivered(firingId: string, animationEventId: string): Promise<void> {
     await db.update(ruleFirings).set({ deliveredAt: new Date(), animationEventId }).where(eq(ruleFirings.id, firingId));

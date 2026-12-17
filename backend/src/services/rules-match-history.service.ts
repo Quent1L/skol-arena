@@ -1,4 +1,4 @@
-import { matchPlayerFactsRepository } from "../repository/match-player-facts.repository";
+import { matchPlayerFactsRepository, type MatchPlayerFactsRow } from "../repository/match-player-facts.repository";
 import { rulesContextService } from "./rules-context.service";
 import { logger } from "../utils/logger";
 
@@ -85,6 +85,13 @@ export class RulesMatchHistoryService {
     const missing = await matchPlayerFactsRepository.listMissingMatchIds(seasonId, playerId, upTo);
     for (const matchId of missing) await this.refreshMatch(matchId, seasonId);
     return matchPlayerFactsRepository.listForPlayerSeason(seasonId, playerId, upTo);
+  }
+
+  /** Every player's facts for whole seasons, missing snapshots rebuilt first. */
+  async loadSeasons(seasonIds: string[]): Promise<MatchPlayerFactsRow[]> {
+    const missing = await matchPlayerFactsRepository.listMissingForSeasons(seasonIds);
+    for (const { matchId, seasonId } of missing) await this.refreshMatch(matchId, seasonId);
+    return matchPlayerFactsRepository.listForSeasons(seasonIds);
   }
 
   /** The same, over every season of a discipline. */

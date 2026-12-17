@@ -13,6 +13,8 @@ import type {
   RuleAction,
   RuleFiringResult,
   RuleConditions,
+  RuleSimulation,
+  SimulateRuleData,
   TestRuleResult,
   UpdateRuleData,
 } from '@skol-arena/shared/types/index'
@@ -79,6 +81,11 @@ export const rulesApi = {
     context: Record<string, unknown>
   }): Promise<TestRuleResult> {
     const response = await http.post<TestRuleResult>(`${BASE_URL}/test`, payload)
+    return response.data
+  },
+
+  async simulate(payload: SimulateRuleData): Promise<RuleSimulation> {
+    const response = await http.post<RuleSimulation>(`${BASE_URL}/simulate`, payload)
     return response.data
   },
 

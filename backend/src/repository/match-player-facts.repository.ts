@@ -70,6 +70,39 @@ export class MatchPlayerFactsRepository {
     return rows.map((r) => r.matchId);
   }
 
+  /** Every player's snapshots for the seasons' finalized matches, oldest first. */
+  async listForSeasons(seasonIds: string[]): Promise<MatchPlayerFactsRow[]> {
+    if (seasonIds.length === 0) return [];
+    const rows = await db
+      .select({
+        matchId: matchPlayerFacts.matchId,
+        playerId: matchPlayerFacts.playerId,
+        seasonId: matchPlayerFacts.seasonId,
+        facts: matchPlayerFacts.facts,
+      })
+      .from(matchPlayerFacts)
+      .innerJoin(matches, eq(matchPlayerFacts.matchId, matches.id))
+      .where(and(inArray(matchPlayerFacts.seasonId, seasonIds), eq(matches.status, "finalized")))
+      .orderBy(asc(matches.playedAt));
+    return rows.map((r) => ({ ...r, facts: r.facts as Record<string, unknown> }));
+  }
+
+  /** The seasons' ranked matches where some player has no snapshot yet. */
+  async listMissingForSeasons(seasonIds: string[]): Promise<{ matchId: string; seasonId: string }[]> {
+    if (seasonIds.length === 0) return [];
+    return db
+      .selectDistinct({ matchId: mmrHistory.matchId, seasonId: mmrHistory.seasonId })
+      .from(mmrHistory)
+      .innerJoin(matches, eq(mmrHistory.matchId, matches.id))
+      .leftJoin(
+        matchPlayerFacts,
+        and(eq(matchPlayerFacts.matchId, mmrHistory.matchId), eq(matchPlayerFacts.playerId, mmrHistory.playerId)),
+      )
+      .where(
+        and(inArray(mmrHistory.seasonId, seasonIds), eq(matches.status, "finalized"), isNull(matchPlayerFacts.matchId)),
+      );
+  }
+
   /** Like `listForPlayerSeason`, over every season of a discipline. */
   async listForPlayerDiscipline(
     disciplineId: string,

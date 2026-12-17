@@ -151,6 +151,7 @@ declare module 'vue' {
     RowActions: typeof import('./src/components/ui/RowActions.vue')['default']
     RuleFiringFeed: typeof import('./src/components/rules/RuleFiringFeed.vue')['default']
     RuleFiringTimeline: typeof import('./src/components/rules/RuleFiringTimeline.vue')['default']
+    RuleImpact: typeof import('./src/components/rules/RuleImpact.vue')['default']
     RulesContent: typeof import('./src/components/rules/RulesContent.vue')['default']
     ScoreConstraintsSection: typeof import('./src/components/forms/sections/ScoreConstraintsSection.vue')['default']
     SeasonRewind: typeof import('./src/components/rewind/SeasonRewind.vue')['default']

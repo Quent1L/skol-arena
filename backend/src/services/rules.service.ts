@@ -20,6 +20,8 @@ import {
   type RuleFiringOverview,
   type RuleFiringStatsRow,
   type RuleFiringTotals,
+  type RuleSimulation,
+  type SimulateRuleData,
   type TriggerEvent,
   type UpdateRuleData,
 } from "@skol-arena/shared";
@@ -34,6 +36,7 @@ import {
   type RuleFiringTotals as RuleFiringTotalsRow,
 } from "../repository/rule-firing.repository";
 import { rulesEvaluationService } from "./rules-evaluation.service";
+import { ruleSimulationService, type SimulatedRule } from "./rule-simulation.service";
 import { badgeReconciliationService } from "./badge-reconciliation.service";
 import { enqueueBadgeReconciliation } from "./mmr-job-queue.service";
 import { BadRequestError, NotFoundError, ErrorCode } from "../types/errors";
@@ -141,9 +144,32 @@ export class RulesService {
     return rule;
   }
 
-  async create(data: CreateRuleData, createdBy: string) {
+  /** Throws unless the rule can be stored: known facts, operators that fit, sound counters. */
+  assertValid(data: CreateRuleData): void {
     this.validateRule(data.triggerEvent, data.conditions, data.scope, data.disciplineId ?? null, data.type);
     assertDisciplineWindowAllowed(data.conditions, data.scope, data.action);
+  }
+
+  /** Impact over past seasons, next to the stored rule's when one is being edited. */
+  async simulateOverSeasons({ rule, ruleId, seasonIds }: SimulateRuleData): Promise<RuleSimulation> {
+    this.assertValid(rule);
+    const stored = ruleId ? await this.getById(ruleId) : null;
+    const next: SimulatedRule = { ...rule, id: ruleId };
+    if (!stored) {
+      const [impact] = await ruleSimulationService.simulate([next], seasonIds);
+      return { current: null, next: impact };
+    }
+    const current: SimulatedRule = {
+      ...stored,
+      conditions: stored.conditions as RuleConditions,
+      action: stored.action as RuleAction,
+    };
+    const [before, after] = await ruleSimulationService.simulate([current, next], seasonIds);
+    return { current: before, next: after };
+  }
+
+  async create(data: CreateRuleData, createdBy: string) {
+    this.assertValid(data);
     const rule = await rulesRepository.create({ ...(data as CreateRuleRow), createdBy });
     // Do NOT recompute now: a reconciliation pass can be long and the admin may
     // keep editing. Just flag it dirty — the nightly cron (or a manual trigger)

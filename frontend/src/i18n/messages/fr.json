@@ -1970,7 +1970,11 @@
     "validationMessageRequired": "Au moins une variante de message est requise",
     "validationNameRequired": "Le nom est requis",
     "validationSummary": "Validation",
-    "variablesLabel": "Variables (cliquer pour insérer)"
+    "variablesLabel": "Variables (cliquer pour insérer)",
+    "simulateButton": "Simuler",
+    "simulateDialogTitle": "Simuler sur les saisons passées",
+    "simulateHelp": "Les matchs déjà joués sont rejoués avec cette règle. Rien n'est enregistré, attribué ni envoyé.",
+    "variantCount": "{count} variante(s) sur {max}"
   },
   "rulesEngineList": {
     "badgeHolderWarning": "{count} joueur(s) possèdent actuellement ce badge. Si vous continuez, il leur sera définitivement retiré.",
@@ -2098,7 +2102,8 @@
       "statsFailed": "Erreur lors du chargement des statistiques",
       "testFailed": "Erreur lors du test de la règle",
       "triggerReconciliationFailed": "Erreur lors du déclenchement de la réconciliation",
-      "updateFailed": "Erreur lors de la mise à jour de la règle"
+      "updateFailed": "Erreur lors de la mise à jour de la règle",
+      "simulateFailed": "Erreur lors de la simulation de la règle"
     }
   },
   "rulesView": {
@@ -3144,6 +3149,7 @@
     "titleRequired": "Le titre est requis",
     "variantNotEmpty": "La variante ne peut pas être vide",
     "variantRequired": "Au moins une variante est requise",
+    "variantTooMany": "{max} variantes maximum",
     "announcementBodyMax": "Le message ne peut pas dépasser 2000 caractères",
     "announcementTournamentRequired": "Choisis le tournoi concerné",
     "announcementChannelRequired": "Choisis au moins un mode de diffusion",
@@ -3504,5 +3510,16 @@
       "title": "Réinitialiser les rondes ?",
       "message": "Toutes les rondes et leurs matchs seront supprimés. Aucun résultat n'a encore été saisi."
     }
+  },
+  "ruleImpact": {
+    "noSeason": "Aucune saison classée à rejouer.",
+    "winners": "{count} gagnant(s)",
+    "reached": "{count} joueur(s)",
+    "before": "Avant : {count}",
+    "active": "sur {count} joueur(s) actif(s)",
+    "matches": "{count} match(s) sur {total}",
+    "smallSample": "Échantillon faible",
+    "averaged": "Cette règle contient un tirage aléatoire : les chiffres sont une moyenne.",
+    "mayBeHidden": "{count} règle(s) plus prioritaire(s) peuvent masquer ce message."
   }
 }

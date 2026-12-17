@@ -9,7 +9,9 @@ import {
   usesMatchCount,
   badgeActionSchema,
   messageActionSchema,
+  stripEffectiveDate,
   updateRuleSchema,
+  withEffectiveDate,
 } from "../src/types/rules-engine";
 
 const leaf = (fact: string, extra: Record<string, unknown> = {}) => ({ fact, operator: "equal", value: 1, ...extra }) as never;
@@ -56,10 +58,11 @@ describe("rule schemas", () => {
     expect((parsed.action as { recurrence: string }).recurrence).toBe("per_season");
   });
 
-  it("accepts a message rule with up to ten variants", () => {
+  it("accepts a message rule with up to thirty variants", () => {
     const message = { ...base, type: "message", action: { type: "message", variants: ["Well played"] } };
     expect(createRuleSchema.safeParse(message).success).toBe(true);
-    expect(messageActionSchema.safeParse({ type: "message", variants: Array(11).fill("x") }).success).toBe(false);
+    expect(messageActionSchema.safeParse({ type: "message", variants: Array(30).fill("x") }).success).toBe(true);
+    expect(messageActionSchema.safeParse({ type: "message", variants: Array(31).fill("x") }).success).toBe(false);
     expect(messageActionSchema.safeParse({ type: "message", variants: [] }).success).toBe(false);
     expect(messageActionSchema.safeParse({ type: "message", variants: [""] }).success).toBe(false);
   });
@@ -83,5 +86,24 @@ describe("rule schemas", () => {
     expect(updateRuleSchema.safeParse({}).success).toBe(true);
     expect(updateRuleSchema.safeParse({ name: "Renamed" }).success).toBe(true);
     expect(updateRuleSchema.safeParse({ name: "x" }).success).toBe(false);
+  });
+});
+
+describe("effective date", () => {
+  const wins = { all: [{ fact: "isWinner", operator: "equal", value: true }] };
+
+  it("is undone exactly, whatever the rule it was added to", () => {
+    expect(stripEffectiveDate(withEffectiveDate(wins, "2026-06-01"))).toEqual(wins);
+    expect(stripEffectiveDate(wins)).toEqual(wins);
+  });
+
+  it("leaves a period alone: the dates are what the rule is about", () => {
+    const christmas = {
+      all: [
+        { fact: "matchDate", operator: "greaterThanInclusive", value: "2026-12-24" },
+        { fact: "matchDate", operator: "lessThanInclusive", value: "2026-12-26" },
+      ],
+    };
+    expect(stripEffectiveDate(christmas)).toEqual(christmas);
   });
 });

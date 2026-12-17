@@ -1970,7 +1970,11 @@
     "validationMessageRequired": "At least one message variant is required",
     "validationNameRequired": "Name is required",
     "validationSummary": "Validation",
-    "variablesLabel": "Variables (click to insert)"
+    "variablesLabel": "Variables (click to insert)",
+    "simulateButton": "Simulate",
+    "simulateDialogTitle": "Simulate over past seasons",
+    "simulateHelp": "Matches already played are replayed with this rule. Nothing is saved, awarded or sent.",
+    "variantCount": "{count} variant(s) out of {max}"
   },
   "rulesEngineList": {
     "badgeHolderWarning": "{count} player(s) currently hold this badge. If you continue, it will be permanently removed.",
@@ -2098,7 +2102,8 @@
       "statsFailed": "Error loading statistics",
       "testFailed": "Error testing rule",
       "triggerReconciliationFailed": "Error triggering reconciliation",
-      "updateFailed": "Error updating rule"
+      "updateFailed": "Error updating rule",
+      "simulateFailed": "Could not simulate the rule"
     }
   },
   "rulesView": {
@@ -3144,6 +3149,7 @@
     "titleRequired": "Title is required",
     "variantNotEmpty": "Variant cannot be empty",
     "variantRequired": "At least one variant is required",
+    "variantTooMany": "{max} variants at most",
     "announcementBodyMax": "The message cannot exceed 2000 characters",
     "announcementTournamentRequired": "Choose the tournament to address",
     "announcementChannelRequired": "Choose at least one way to deliver it",
@@ -3504,5 +3510,16 @@
       "title": "Reset the rounds?",
       "message": "Every round and its matches will be deleted. No result has been entered yet."
     }
+  },
+  "ruleImpact": {
+    "noSeason": "No ranked season to replay.",
+    "winners": "{count} winner(s)",
+    "reached": "{count} player(s)",
+    "before": "Before: {count}",
+    "active": "out of {count} active player(s)",
+    "matches": "{count} match(es) out of {total}",
+    "smallSample": "Small sample",
+    "averaged": "This rule draws at random: the figures are an average.",
+    "mayBeHidden": "{count} rule(s) of higher priority may hide this message."
   }
 }

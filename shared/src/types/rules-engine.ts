@@ -218,6 +218,29 @@ export function usesDisciplineWindow(conditions: RuleConditions): boolean {
   return matchCountLeaves(conditions).some((leaf) => leaf.params?.window === "discipline");
 }
 
+/** Whether the leaf is the "from this day on" bound `withEffectiveDate` adds. */
+function isEffectiveDateLeaf(node: RuleConditions): boolean {
+  return "fact" in node && node.fact === "matchDate" && node.operator === "greaterThanInclusive";
+}
+
+/** Restricts a rule to the matches played from `date` (YYYY-MM-DD) on. */
+export function withEffectiveDate(conditions: RuleConditions, date: string): RuleConditions {
+  return { all: [{ fact: "matchDate", operator: "greaterThanInclusive", value: date }, conditions] };
+}
+
+/**
+ * Undoes `withEffectiveDate`: simulated over past seasons, a dated rule would never
+ * match. A period, bounded on both ends, is what the rule is about and stays.
+ */
+export function stripEffectiveDate(conditions: RuleConditions): RuleConditions {
+  if (!("all" in conditions)) return conditions;
+  const rest = conditions.all.filter((node) => !isEffectiveDateLeaf(node));
+  const bounded = rest.some((node) => "fact" in node && node.fact === "matchDate");
+  if (rest.length === conditions.all.length || rest.length === 0 || bounded) return conditions;
+  const [only] = rest;
+  return rest.length === 1 && !("fact" in only) ? only : { all: rest };
+}
+
 /** Whether a condition tree uses the season counter anywhere. */
 export function usesMatchCount(conditions: RuleConditions | null | undefined): boolean {
   if (!conditions) return false;
@@ -458,12 +481,14 @@ export const ruleConditionsSchema: z.ZodType<RuleConditions> = z.lazy(() =>
   ]),
 );
 
+export const MAX_MESSAGE_VARIANTS = 30;
+
 export const messageActionSchema = z.object({
   type: z.literal("message"),
   variants: z
     .array(z.string().min(1, vmsg("validation.variantNotEmpty")))
     .min(1, vmsg("validation.variantRequired"))
-    .max(10, "10 variantes maximum"),
+    .max(MAX_MESSAGE_VARIANTS, vmsg("validation.variantTooMany", { max: MAX_MESSAGE_VARIANTS })),
 });
 
 export const badgeActionSchema = z.object({
@@ -502,6 +527,87 @@ export const testRuleSchema = z.object({
   action: ruleActionSchema,
   context: z.record(z.string(), z.unknown()),
 });
+
+// ============================================
+// Simulation over past seasons
+// ============================================
+
+/** Below this many active players, a simulated figure says little. */
+export const SMALL_SAMPLE_PLAYERS = 10;
+
+export const simulateRuleSchema = z.object({
+  rule: createRuleSchema,
+  /** The rule being modified: its own impact comes back as `current`. */
+  ruleId: z.uuid().optional(),
+  /** Seasons to report on. The latest ones when absent. */
+  seasonIds: z.array(z.uuid()).min(1).max(20).optional(),
+});
+
+export type SimulateRuleData = z.infer<typeof simulateRuleSchema>;
+
+export const ruleSeasonImpactSchema = z
+  .object({
+    seasonId: z.string(),
+    seasonName: z.string(),
+    activePlayers: z.number().int(),
+    totalMatches: z.number().int(),
+    /** Badge: winners. Message: players the conditions were true for. An average with a random draw. */
+    players: z.number(),
+    /** Matches the conditions were true on; for a badge, those that earned it. */
+    matches: z.number(),
+    /** Under `SMALL_SAMPLE_PLAYERS` active players. */
+    smallSample: z.boolean(),
+  })
+  .meta({ id: "RuleSeasonImpact" });
+
+export const ruleImpactSchema = z
+  .object({
+    type: z.enum(["message", "badge"]),
+    seasons: z.array(ruleSeasonImpactSchema),
+    /** The rule draws at random: figures are the average of the 100 possible draws. */
+    averaged: z.boolean(),
+    /** Active message rules of higher priority, which may hide this one. */
+    higherPriorityRules: z.number().int(),
+  })
+  .meta({ id: "RuleImpact" });
+
+export const ruleSimulationSchema = z
+  .object({ current: ruleImpactSchema.nullable(), next: ruleImpactSchema })
+  .meta({ id: "RuleSimulation" });
+
+export type RuleSeasonImpact = z.infer<typeof ruleSeasonImpactSchema>;
+export type RuleImpact = z.infer<typeof ruleImpactSchema>;
+export type RuleSimulation = z.infer<typeof ruleSimulationSchema>;
+
+export const statSpreadSchema = z
+  .object({ min: z.number(), p50: z.number(), p75: z.number(), p90: z.number(), max: z.number() })
+  .meta({ id: "StatSpread" });
+
+const statCountSchema = z.array(z.object({ value: z.number().int(), count: z.number().int() }));
+
+/** Aggregates of a ranked season, the figures rules are tuned from. Names nobody. */
+export const seasonStatsSchema = z
+  .object({
+    seasonId: z.string(),
+    players: z.number().int(),
+    matches: z.number().int(),
+    /** One value per player. */
+    matchesPerPlayer: statSpreadSchema,
+    longestWinStreak: statSpreadSchema,
+    longestLossStreak: statSpreadSchema,
+    /** One value per player and match. */
+    mmrDelta: statSpreadSchema,
+    /** One value per match: best score minus worst. */
+    scoreGap: statSpreadSchema,
+    matchesByHour: statCountSchema,
+    /** 1 = Monday … 7 = Sunday. */
+    matchesByWeekday: statCountSchema,
+    smallSample: z.boolean(),
+  })
+  .meta({ id: "SeasonStats" });
+
+export type StatSpread = z.infer<typeof statSpreadSchema>;
+export type SeasonStats = z.infer<typeof seasonStatsSchema>;
 
 // ============================================
 // Player badges

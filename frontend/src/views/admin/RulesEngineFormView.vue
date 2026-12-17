@@ -158,8 +158,17 @@
             variant="ghost"
             size="sm"
             class="self-start"
+            :disabled="messageVariants.length >= MAX_MESSAGE_VARIANTS"
             @click="messageVariants.push('')"
           />
+          <p class="text-xs text-muted">
+            {{
+              t('rulesEngineFormView.variantCount', {
+                count: messageVariants.length,
+                max: MAX_MESSAGE_VARIANTS,
+              })
+            }}
+          </p>
 
           <div>
             <p class="mb-1 text-xs font-semibold text-muted">
@@ -234,6 +243,14 @@
         color="neutral"
         variant="outline"
         @click="openTest"
+      />
+      <UButton
+        :label="t('rulesEngineFormView.simulateButton')"
+        icon="i-fa7-solid:chart-column"
+        color="neutral"
+        variant="outline"
+        :loading="simulating"
+        @click="runSimulation"
       />
       <UButton
         :label="t('common.cancel')"
@@ -339,6 +356,18 @@
         />
       </template>
     </UModal>
+
+    <!-- Impact over past seasons -->
+    <UModal
+      v-model:open="simulationVisible"
+      :title="t('rulesEngineFormView.simulateDialogTitle')"
+      :description="t('rulesEngineFormView.simulateHelp')"
+      :ui="{ content: 'sm:max-w-xl' }"
+    >
+      <template #body>
+        <RuleImpact v-if="simulation" :simulation="simulation" />
+      </template>
+    </UModal>
   </div>
 </template>
 
@@ -351,6 +380,7 @@ import { useRulesService } from '@/composables/rules/rules.service'
 import { useFormReferences } from '@/composables/useFormReferences'
 import { useAppToast } from '@/composables/useAppToast'
 import ConditionBuilder from '@/components/rules/ConditionBuilder.vue'
+import RuleImpact from '@/components/rules/RuleImpact.vue'
 import FontAwesomeIconPicker from '@/components/forms/FontAwesomeIconPicker.vue'
 import {
   emptyGroup,
@@ -365,6 +395,7 @@ import { outcomeReasonApi } from '@/composables/outcome-reason.api'
 import type { CatalogFact } from '@/composables/rules/rules.api'
 import {
   MATCH_COUNT_FACT,
+  MAX_MESSAGE_VARIANTS,
   NON_DETERMINISTIC_FACTS,
   usesMatchCount,
 } from '@skol-arena/shared/types/index'
@@ -375,6 +406,7 @@ import type {
   MessageAction,
   RuleAction,
   RuleConditions,
+  RuleSimulation,
   TestRuleResult,
   OutcomeType,
   OutcomeReason,
@@ -394,6 +426,7 @@ const {
   createRule,
   updateRule,
   testRule,
+  simulateRule,
 } = useRulesService()
 const { disciplineOptions, loadAll: loadReferences } = useFormReferences()
 
@@ -624,7 +657,8 @@ function validate(): string | null {
   return null
 }
 
-async function handleSave() {
+/** The rule as it would be stored, or null after telling what is missing. */
+function validPayload(): CreateRuleData | null {
   const validationError = validate()
   if (validationError) {
     toast.add({
@@ -633,9 +667,9 @@ async function handleSave() {
       detail: validationError,
       life: 4000,
     })
-    return
+    return null
   }
-  const payload: CreateRuleData = {
+  return {
     name: form.name,
     description: form.description || null,
     type: form.type,
@@ -647,6 +681,25 @@ async function handleSave() {
     conditions: form.conditions,
     action: buildAction(),
   }
+}
+
+// --- Impact over past seasons ---
+const simulation = ref<RuleSimulation | null>(null)
+const simulationVisible = ref(false)
+const simulating = ref(false)
+
+async function runSimulation() {
+  const rule = validPayload()
+  if (!rule) return
+  simulating.value = true
+  simulation.value = await simulateRule({ rule, ruleId: ruleId.value })
+  simulating.value = false
+  simulationVisible.value = !!simulation.value
+}
+
+async function handleSave() {
+  const payload = validPayload()
+  if (!payload) return
   const result = isEdit.value ? await updateRule(ruleId.value!, payload) : await createRule(payload)
   if (result) {
     toast.add({

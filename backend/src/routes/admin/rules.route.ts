@@ -7,6 +7,8 @@ import { requireSuperAdmin } from "../../middleware/require-role";
 import { rulesService } from "../../services/rules.service";
 import {
   createRuleSchema,
+  simulateRuleSchema,
+  ruleSimulationSchema,
   testRuleSchema,
   updateRuleSchema,
   ruleSchema,
@@ -69,6 +71,19 @@ adminRules.post(
     const result = await rulesService.test(conditions, action, context);
     return c.json(result);
   },
+);
+
+adminRules.post(
+  "/simulate",
+  adminRoute({
+    summary: "Simulate a rule over past seasons",
+    description:
+      "Replays past matches and returns how many players the rule would have reached, season by " +
+      "season. Nothing is saved, awarded or sent.",
+    success: { description: "The rule's impact, and its stored version's when editing", schema: ruleSimulationSchema },
+  }),
+  validate("json", simulateRuleSchema),
+  async (c) => c.json(await rulesService.simulateOverSeasons(c.req.valid("json"))),
 );
 
 adminRules.get(
