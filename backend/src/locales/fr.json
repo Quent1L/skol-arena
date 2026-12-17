@@ -228,7 +228,13 @@
     "CHALLENGE_NOT_ALLOWED": "Tu ne peux pas faire cette action sur ce défi",
     "CHALLENGE_NOT_CANCELLABLE": "Ce défi ne peut plus être annulé : un match de la série a été joué",
     "CHALLENGE_MATCH_MISMATCH": "Ce match ne peut pas compter pour ce défi",
-    "MATCH_NOT_RESTORABLE": "Seul un match validé puis annulé peut être restauré"
+    "MATCH_NOT_RESTORABLE": "Seul un match validé puis annulé peut être restauré",
+    "RULE_CHANGED": "La règle a changé entre-temps : relis-la avant de décider",
+    "RULE_TYPE_CHANGE": "Un message ne peut pas devenir un badge, ni l'inverse : crée une nouvelle règle",
+    "RULE_ALREADY_INACTIVE": "Cette règle est déjà désactivée",
+    "RULE_UNCHANGED": "Cette version est identique à la règle actuelle",
+    "PROPOSAL_ALREADY_REVIEWED": "Cette proposition a déjà été traitée",
+    "BADGE_EFFECTIVE_DATE_REQUIRED": "Choisis une date d'effet, ou attribue aussi le badge aux saisons passées"
   },
   "ranked": {
     "PROVISIONAL": "Partie comptabilisée !",

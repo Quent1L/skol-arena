@@ -3,6 +3,13 @@
     <AdminPageHeader :title="t('rulesEngineList.title')">
       <template #actions>
         <UButton
+          :label="t('ruleProposals.button', { count: pendingCount })"
+          icon="i-fa7-solid:inbox"
+          color="neutral"
+          variant="outline"
+          to="/admin/rules-engine/proposals"
+        />
+        <UButton
           :label="t('rulesEngineList.statsButton')"
           icon="i-fa7-solid:chart-pie"
           color="neutral"
@@ -187,11 +194,14 @@ import RowActions, { type RowAction } from '@/components/ui/RowActions.vue'
 import { ACTIONS_COLUMN_META, hiddenBelow, sortableHeader } from '@/components/admin/table-columns'
 import { useAppToast } from '@/composables/useAppToast'
 import { useConfirmDialog } from '@/composables/useConfirmDialog'
+import { useRuleProposalService } from '@/composables/rules/rule-proposal.service'
 import { useRulesService } from '@/composables/rules/rules.service'
 import type { ClientRule, CreateRuleData } from '@skol-arena/shared/types/index'
 
 const { t } = useI18n()
 const confirm = useConfirmDialog()
+// Kept up to date by the admin layout.
+const { pendingCount } = useRuleProposalService()
 const {
   rules,
   loading,

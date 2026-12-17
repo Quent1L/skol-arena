@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNull, or, desc, count, countDistinct, sql } from "drizzle-orm";
-import { db } from "../config/database";
+import { db, type DbOrTx, type Tx } from "../config/database";
 import { appUsers, badgeReconciliationState, playerBadges, rules, tournaments } from "../db/schema";
 import { RULES_ENGINE_VERSION } from "@skol-arena/shared";
 import { newId } from "../utils/uuid";
@@ -41,10 +41,10 @@ export interface RuleListFilters {
 }
 
 export class RulesRepository {
-  async create(data: CreateRuleData) {
+  async create(data: CreateRuleData, tx: DbOrTx = db) {
     // Authored against the running engine, so it needs no patch. The column default
     // is 1 for the sake of pre-versioning rows, hence the explicit stamp here.
-    const [rule] = await db
+    const [rule] = await tx
       .insert(rules)
       .values({ ...data, engineVersion: RULES_ENGINE_VERSION })
       .returning();
@@ -53,6 +53,12 @@ export class RulesRepository {
 
   async getById(id: string) {
     return await db.query.rules.findFirst({ where: eq(rules.id, id) });
+  }
+
+  /** The rule, held until the transaction ends: whoever checks its version can then write it. */
+  async lock(id: string, tx: Tx) {
+    const [rule] = await tx.select().from(rules).where(eq(rules.id, id)).for("update");
+    return rule;
   }
 
   async list(filters: RuleListFilters = {}) {
@@ -83,11 +89,11 @@ export class RulesRepository {
     });
   }
 
-  async update(id: string, data: UpdateRuleData) {
+  async update(id: string, data: UpdateRuleData, tx: DbOrTx = db) {
     // A save only gets here once validateRule accepted the merged rule against the
     // CURRENT catalog, so the row is by definition expressed in the current shape:
     // stamp it, and drop any deactivation reason the patch chain had left behind.
-    const [updated] = await db
+    const [updated] = await tx
       .update(rules)
       .set({ ...data, engineVersion: RULES_ENGINE_VERSION, disabledReason: null })
       .where(eq(rules.id, id))

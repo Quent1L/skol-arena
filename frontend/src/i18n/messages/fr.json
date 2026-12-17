@@ -1909,7 +1909,9 @@
     "adminAnnouncementsBreadcrumb": "Annonces",
     "fairPlayAdmin": "Fair-play",
     "challengeDetail": "Défi",
-    "createChallenge": "Nouveau défi"
+    "createChallenge": "Nouveau défi",
+    "adminRuleProposals": "Propositions de règles",
+    "adminRuleProposalEdit": "Modifier la proposition"
   },
   "rulesContent": {
     "noRules": "Aucun règlement disponible."
@@ -3521,5 +3523,80 @@
     "smallSample": "Échantillon faible",
     "averaged": "Cette règle contient un tirage aléatoire : les chiffres sont une moyenne.",
     "mayBeHidden": "{count} règle(s) plus prioritaire(s) peuvent masquer ce message."
+  },
+  "ruleDetails": {
+    "unknown": "inconnu",
+    "all": "Toutes ces conditions :",
+    "any": "Au moins une de ces conditions :",
+    "conditions": "Conditions",
+    "countSeason": "Nombre de matchs de la saison",
+    "countDiscipline": "Nombre de matchs, toutes saisons",
+    "variants": "{count} texte(s)",
+    "everywhere": "Toutes les disciplines",
+    "priority": "Priorité {value}",
+    "once": "Une fois à vie",
+    "perSeason": "Une fois par saison",
+    "weekdays": {
+      "1": "Lundi",
+      "2": "Mardi",
+      "3": "Mercredi",
+      "4": "Jeudi",
+      "5": "Vendredi",
+      "6": "Samedi",
+      "7": "Dimanche"
+    }
+  },
+  "ruleProposals": {
+    "title": "Propositions de règles",
+    "description": "Des changements proposés par une IA. Rien ne s'applique avant ton accord.",
+    "button": "Propositions ({count})",
+    "status": {
+      "pending": "En attente",
+      "accepted": "Acceptées",
+      "rejected": "Ignorées"
+    },
+    "empty": {
+      "pending": "Aucune proposition en attente",
+      "accepted": "Aucune proposition acceptée",
+      "rejected": "Aucune proposition ignorée"
+    },
+    "kind": {
+      "create": "Création",
+      "adjust": "Ajustement",
+      "rewrite": "Réécriture",
+      "disable": "Désactivation"
+    },
+    "by": "Proposée par {name} le {date}",
+    "reviewedBy": "Traitée par {name} le {date}",
+    "today": "Aujourd'hui",
+    "proposed": "Proposition",
+    "impact": "Effet sur les saisons passées",
+    "impactToday": "Ce que la règle fait aujourd'hui",
+    "stale": "La règle a changé depuis cette proposition. Actualise pour la comparer à la version du jour.",
+    "deleted": "La règle visée n'existe plus : cette proposition ne peut qu'être ignorée.",
+    "deletedRule": "Règle supprimée",
+    "refresh": "Actualiser",
+    "accept": "Accepter",
+    "ignore": "Ignorer",
+    "acceptTitle": "Accepter la proposition",
+    "acceptMessage": "La règle sera modifiée dès maintenant.",
+    "acceptDisable": "La règle ne se déclenchera plus. Les badges déjà gagnés sont conservés.",
+    "ignoreTitle": "Ignorer la proposition",
+    "ignoreMessage": "Aucune règle ne change. La proposition reste visible dans les propositions ignorées.",
+    "accepted": "Proposition acceptée",
+    "ignored": "Proposition ignorée",
+    "saved": "Proposition enregistrée",
+    "editTitle": "Modifier la proposition",
+    "editHelp": "Enregistrer modifie la proposition et recalcule son effet. La règle ne change qu'une fois la proposition acceptée.",
+    "errorFallback": "Impossible de traiter les propositions",
+    "acceptBadge": {
+      "title": "Accepter ce badge",
+      "replaces": "L'ancienne règle s'arrête et une nouvelle prend sa place. Les badges déjà gagnés sont conservés. En cours de saison, un joueur peut gagner les deux : mieux vaut attendre le début de la prochaine saison.",
+      "effectiveDate": "Compter les matchs à partir du",
+      "effectiveDateHelp": "Les matchs joués avant cette date ne donnent pas le badge.",
+      "includePast": "Attribuer aussi aux saisons passées",
+      "includePastHelp": "Les joueurs qui remplissaient déjà les conditions reçoivent le badge."
+    },
+    "refreshed": "Proposition actualisée"
   }
 }

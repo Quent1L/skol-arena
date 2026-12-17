@@ -11,6 +11,7 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    AcceptBadgeModal: typeof import('./src/components/rules/AcceptBadgeModal.vue')['default']
     ActionTile: typeof import('./src/components/ui/ActionTile.vue')['default']
     AdminPageHeader: typeof import('./src/components/admin/AdminPageHeader.vue')['default']
     AdminTable: typeof import('./src/components/admin/AdminTable.vue')['default']
@@ -62,6 +63,7 @@ declare module 'vue' {
     ConditionGroup: typeof import('./src/components/rules/ConditionGroup.vue')['default']
     ConditionPalette: typeof import('./src/components/rules/ConditionPalette.vue')['default']
     ConditionRow: typeof import('./src/components/rules/ConditionRow.vue')['default']
+    ConditionText: typeof import('./src/components/rules/ConditionText.vue')['default']
     ConfirmModal: typeof import('./src/components/ui/ConfirmModal.vue')['default']
     EmptyState: typeof import('./src/components/ui/EmptyState.vue')['default']
     FairPlaySection: typeof import('./src/components/votes/FairPlaySection.vue')['default']
@@ -149,9 +151,11 @@ declare module 'vue' {
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     RowActions: typeof import('./src/components/ui/RowActions.vue')['default']
+    RuleDetails: typeof import('./src/components/rules/RuleDetails.vue')['default']
     RuleFiringFeed: typeof import('./src/components/rules/RuleFiringFeed.vue')['default']
     RuleFiringTimeline: typeof import('./src/components/rules/RuleFiringTimeline.vue')['default']
     RuleImpact: typeof import('./src/components/rules/RuleImpact.vue')['default']
+    RuleProposalCard: typeof import('./src/components/rules/RuleProposalCard.vue')['default']
     RulesContent: typeof import('./src/components/rules/RulesContent.vue')['default']
     ScoreConstraintsSection: typeof import('./src/components/forms/sections/ScoreConstraintsSection.vue')['default']
     SeasonRewind: typeof import('./src/components/rewind/SeasonRewind.vue')['default']

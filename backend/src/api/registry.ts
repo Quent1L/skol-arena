@@ -19,6 +19,7 @@ import ranked from "../routes/ranked.route";
 import adminInvitations from "../routes/admin/invitations.route";
 import adminMaintenance from "../routes/admin/maintenance.route";
 import adminOrganizations from "../routes/admin/organizations.route";
+import adminRuleProposals from "../routes/admin/rule-proposals.route";
 import adminRules from "../routes/admin/rules.route";
 import adminUsers from "../routes/admin/users.route";
 import type { AppHono, AppHonoOptional } from "../types/hono";
@@ -66,6 +67,7 @@ const BASE_MOUNTS: RouteMount[] = [
   { path: "/admin/invitations", router: adminInvitations },
   { path: "/admin/maintenance", router: adminMaintenance },
   { path: "/admin/organizations", router: adminOrganizations },
+  { path: "/admin/rule-proposals", router: adminRuleProposals },
   { path: "/admin/rules", router: adminRules },
   { path: "/admin/users", router: adminUsers },
 ];

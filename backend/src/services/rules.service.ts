@@ -108,12 +108,13 @@ function hasLeaf(conditions: RuleConditions): boolean {
  */
 function assertValidMatchCount(leaf: ConditionLeaf, nested: boolean): RuleConditions {
   const conditions = leaf.params?.conditions;
-  if (nested || !conditions || !hasLeaf(conditions)) throw new BadRequestError(ErrorCode.INVALID_MATCH_COUNT);
+  const { fact, operator } = leaf;
+  if (nested || !conditions || !hasLeaf(conditions)) throw new BadRequestError(ErrorCode.INVALID_MATCH_COUNT, { fact });
   if (typeof leaf.value !== "number" || !Number.isInteger(leaf.value) || leaf.value < 0) {
-    throw new BadRequestError(ErrorCode.INVALID_MATCH_COUNT);
+    throw new BadRequestError(ErrorCode.INVALID_MATCH_COUNT, { fact });
   }
-  if (!MATCH_COUNT_OPERATORS.includes(leaf.operator)) {
-    throw new BadRequestError(ErrorCode.INVALID_OPERATOR_FOR_FACT);
+  if (!MATCH_COUNT_OPERATORS.includes(operator)) {
+    throw new BadRequestError(ErrorCode.INVALID_OPERATOR_FOR_FACT, { fact, operator });
   }
   return conditions;
 }
@@ -473,18 +474,18 @@ export class RulesService {
         continue;
       }
       const definition = catalog.get(fact);
-      if (!definition) throw new BadRequestError(ErrorCode.VALIDATION_ERROR);
+      if (!definition) throw new BadRequestError(ErrorCode.VALIDATION_ERROR, { fact });
       // Badge awards are replayed by the nightly reconciliation: a random fact
       // would grant/revoke badges at every pass.
       if ((NON_DETERMINISTIC_FACTS as readonly string[]).includes(fact)) {
-        if (type === "badge") throw new BadRequestError(ErrorCode.RANDOM_NOT_ALLOWED_ON_BADGE);
+        if (type === "badge") throw new BadRequestError(ErrorCode.RANDOM_NOT_ALLOWED_ON_BADGE, { fact });
         // Snapshots hold no random draw: counting over one would stay at 0 forever.
-        if (nested) throw new BadRequestError(ErrorCode.INVALID_MATCH_COUNT);
+        if (nested) throw new BadRequestError(ErrorCode.INVALID_MATCH_COUNT, { fact });
       }
       // An operator the fact's type does not support evaluates to false forever,
       // which reads as "my rule never fires" rather than as an error. Reject it.
       if (!OPERATORS_BY_TYPE[definition.type].includes(operator)) {
-        throw new BadRequestError(ErrorCode.INVALID_OPERATOR_FOR_FACT);
+        throw new BadRequestError(ErrorCode.INVALID_OPERATOR_FOR_FACT, { fact, operator });
       }
     }
   }

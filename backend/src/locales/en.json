@@ -228,7 +228,13 @@
     "CHALLENGE_NOT_ALLOWED": "You cannot do this on this challenge",
     "CHALLENGE_NOT_CANCELLABLE": "This challenge can no longer be cancelled: a match of the series has been played",
     "CHALLENGE_MATCH_MISMATCH": "This match cannot count for this challenge",
-    "MATCH_NOT_RESTORABLE": "Only a match that was finalized then cancelled can be restored"
+    "MATCH_NOT_RESTORABLE": "Only a match that was finalized then cancelled can be restored",
+    "RULE_CHANGED": "The rule changed in the meantime: read it again before deciding",
+    "RULE_TYPE_CHANGE": "A message cannot become a badge, nor the other way round: create a new rule",
+    "RULE_ALREADY_INACTIVE": "This rule is already inactive",
+    "RULE_UNCHANGED": "This version is identical to the current rule",
+    "PROPOSAL_ALREADY_REVIEWED": "This proposal has already been reviewed",
+    "BADGE_EFFECTIVE_DATE_REQUIRED": "Choose an effective date, or award the badge to past seasons too"
   },
   "ranked": {
     "PROVISIONAL": "Match recorded!",

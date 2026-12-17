@@ -47,10 +47,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { BreadcrumbItem } from '@nuxt/ui'
+import { useRuleProposalService } from '@/composables/rules/rule-proposal.service'
 import { buildAdminNavItems } from './admin-nav'
 
 const { t } = useI18n()
@@ -64,7 +65,12 @@ watch(
   () => (menuOpen.value = false),
 )
 
-const navItems = computed(() => buildAdminNavItems(t, route.path))
+const { pendingCount, loadPendingCount } = useRuleProposalService()
+onMounted(loadPendingCount)
+
+const navItems = computed(() =>
+  buildAdminNavItems(t, route.path, { '/admin/rules-engine': pendingCount.value }),
+)
 
 /** Ancestors from `meta.parent`, root first, then the current page. */
 const breadcrumb = computed<BreadcrumbItem[]>(() => {

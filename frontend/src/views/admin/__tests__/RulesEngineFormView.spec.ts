@@ -10,11 +10,12 @@ import {
 } from '@skol-arena/shared/types/index'
 import { mountWithUi } from '@/test-support/mount'
 import { convertStringDatesToJS } from '@/utils/DateUtils'
+import { ruleProposalApi } from '@/composables/rules/rule-proposal.api'
 import { rulesApi } from '@/composables/rules/rules.api'
 import FontAwesomeIconPicker from '@/components/forms/FontAwesomeIconPicker.vue'
 import RulesEngineFormView from '../RulesEngineFormView.vue'
 
-const routeParams: { id?: string } = {}
+const routeParams: { id?: string; proposalId?: string } = {}
 const push = vi.fn()
 const toastAdd = vi.fn()
 
@@ -40,6 +41,9 @@ vi.mock('@/composables/rules/rules.api', () => ({
     test: vi.fn(),
     simulate: vi.fn(),
   },
+}))
+vi.mock('@/composables/rules/rule-proposal.api', () => ({
+  ruleProposalApi: { getById: vi.fn(), update: vi.fn() },
 }))
 vi.mock('@/composables/user/user.api', () => ({
   userApi: { list: vi.fn().mockResolvedValue([{ id: 'p1', displayName: 'Alice' }]) },
@@ -483,6 +487,28 @@ describe('RulesEngineFormView — impact over past seasons', () => {
     expect(text).toContain('ruleImpact.smallSample')
     expect(text).toContain('ruleImpact.before')
     expect(rulesApi.update).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+})
+
+describe('RulesEngineFormView — editing a proposal', () => {
+  it('saves into the proposal and leaves the rule alone, date included', async () => {
+    const { conditions, name } = wireRule()
+    const stored = { id: 'p1', ruleId: 'r1', payload: wireRule(), currentRule: null }
+    vi.mocked(ruleProposalApi.getById).mockResolvedValue(revived(stored) as never)
+    vi.mocked(ruleProposalApi.update).mockResolvedValue(revived(stored) as never)
+    routeParams.proposalId = 'p1'
+    const wrapper = await mountForm()
+
+    await save(wrapper)
+    delete routeParams.proposalId
+
+    expect(ruleProposalApi.update).toHaveBeenCalledWith('p1', {
+      rule: expect.objectContaining({ name, conditions }),
+    })
+    expect(rulesApi.update).not.toHaveBeenCalled()
+    expect(rulesApi.create).not.toHaveBeenCalled()
+    expect(push).toHaveBeenCalledWith('/admin/rules-engine/proposals')
     wrapper.unmount()
   })
 })

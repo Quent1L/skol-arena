@@ -1909,7 +1909,9 @@
     "adminAnnouncementsBreadcrumb": "Announcements",
     "fairPlayAdmin": "Fair-play",
     "challengeDetail": "Challenge",
-    "createChallenge": "New challenge"
+    "createChallenge": "New challenge",
+    "adminRuleProposals": "Rule proposals",
+    "adminRuleProposalEdit": "Edit the proposal"
   },
   "rulesContent": {
     "noRules": "No rules available."
@@ -3521,5 +3523,80 @@
     "smallSample": "Small sample",
     "averaged": "This rule draws at random: the figures are an average.",
     "mayBeHidden": "{count} rule(s) of higher priority may hide this message."
+  },
+  "ruleDetails": {
+    "unknown": "unknown",
+    "all": "All of these conditions:",
+    "any": "At least one of these conditions:",
+    "conditions": "Conditions",
+    "countSeason": "Number of matches this season",
+    "countDiscipline": "Number of matches, every season",
+    "variants": "{count} text(s)",
+    "everywhere": "Every discipline",
+    "priority": "Priority {value}",
+    "once": "Once in a lifetime",
+    "perSeason": "Once per season",
+    "weekdays": {
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday",
+      "7": "Sunday"
+    }
+  },
+  "ruleProposals": {
+    "title": "Rule proposals",
+    "description": "Changes suggested by an AI. Nothing applies until you agree.",
+    "button": "Proposals ({count})",
+    "status": {
+      "pending": "Pending",
+      "accepted": "Accepted",
+      "rejected": "Ignored"
+    },
+    "empty": {
+      "pending": "No pending proposal",
+      "accepted": "No accepted proposal",
+      "rejected": "No ignored proposal"
+    },
+    "kind": {
+      "create": "New rule",
+      "adjust": "Adjustment",
+      "rewrite": "Rewrite",
+      "disable": "Deactivation"
+    },
+    "by": "Proposed by {name} on {date}",
+    "reviewedBy": "Reviewed by {name} on {date}",
+    "today": "Today",
+    "proposed": "Proposal",
+    "impact": "Effect on past seasons",
+    "impactToday": "What the rule does today",
+    "stale": "The rule changed since this proposal. Refresh to compare it with today's version.",
+    "deleted": "The targeted rule no longer exists: this proposal can only be ignored.",
+    "deletedRule": "Deleted rule",
+    "refresh": "Refresh",
+    "accept": "Accept",
+    "ignore": "Ignore",
+    "acceptTitle": "Accept the proposal",
+    "acceptMessage": "The rule will change right away.",
+    "acceptDisable": "The rule will stop triggering. Badges already won are kept.",
+    "ignoreTitle": "Ignore the proposal",
+    "ignoreMessage": "No rule changes. The proposal stays visible among the ignored ones.",
+    "accepted": "Proposal accepted",
+    "ignored": "Proposal ignored",
+    "saved": "Proposal saved",
+    "editTitle": "Edit the proposal",
+    "editHelp": "Saving changes the proposal and works out its effect again. The rule only changes once the proposal is accepted.",
+    "errorFallback": "Could not process the proposals",
+    "acceptBadge": {
+      "title": "Accept this badge",
+      "replaces": "The old rule stops and a new one takes its place. Badges already won are kept. Mid-season, a player can win both: better wait for the next season to start.",
+      "effectiveDate": "Count matches from",
+      "effectiveDateHelp": "Matches played before this date do not award the badge.",
+      "includePast": "Award it to past seasons too",
+      "includePastHelp": "Players who already met the conditions receive the badge."
+    },
+    "refreshed": "Proposal refreshed"
   }
 }

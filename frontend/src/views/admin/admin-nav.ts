@@ -50,6 +50,8 @@ export const ADMIN_SECTION_GROUPS: AdminSectionGroup[] = [
 export function buildAdminNavItems(
   t: (key: string) => string,
   currentPath: string,
+  /** What waits for the admin, by section path. */
+  pending: Record<string, number> = {},
 ): NavigationMenuItem[][] {
   const dashboard: NavigationMenuItem = {
     label: t('adminNav.dashboard'),
@@ -63,6 +65,7 @@ export function buildAdminNavItems(
       label: t(`adminNav.${section.navKey}`),
       icon: section.icon,
       to: section.to,
+      badge: pending[section.to] || undefined,
       active: currentPath === section.to || currentPath.startsWith(`${section.to}/`),
     })),
   ])

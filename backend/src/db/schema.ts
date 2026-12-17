@@ -29,6 +29,8 @@ import type {
   PairingFormat,
   TierScalingMode,
   TournamentRulesetPayload,
+  CreateRuleData,
+  RuleSimulation,
 } from "@skol-arena/shared/types/index";
 import { newId } from "../utils/uuid";
 
@@ -213,6 +215,10 @@ export const ruleScopeEnum = pgEnum("rule_scope", ["global", "discipline"]);
  * `superseded` is the message rule that matched but lost the single-winner draw,
  * `already_held` the badge rule that matched for a player who already carries it.
  */
+export const ruleProposalKindEnum = pgEnum("rule_proposal_kind", ["create", "adjust", "rewrite", "disable"]);
+
+export const ruleProposalStatusEnum = pgEnum("rule_proposal_status", ["pending", "accepted", "rejected"]);
+
 export const ruleFiringResultEnum = pgEnum("rule_firing_result", ["selected", "superseded", "awarded", "already_held"]);
 
 /**
@@ -1389,6 +1395,49 @@ export const matchPlayerFacts = pgTable(
     index("match_player_facts_season_player_idx").on(table.seasonId, table.playerId),
   ],
 );
+
+/**
+ * Rule changes waiting for a super admin. Kept apart from `rules` on purpose: until
+ * it is accepted, a proposal exists nowhere the engine reads.
+ */
+export const ruleProposals = pgTable(
+  "rule_proposals",
+  {
+    id: uuid("id").primaryKey().defaultRandom().$defaultFn(newId),
+    kind: ruleProposalKindEnum("kind").notNull(),
+    status: ruleProposalStatusEnum("status").notNull().default("pending"),
+    ruleId: uuid("rule_id").references(() => rules.id, { onDelete: "set null" }),
+    // The rule's updatedAt when the proposal was written: accepting over a rule that
+    // moved since is refused.
+    ruleUpdatedAt: timestamp("rule_updated_at", { withTimezone: true }),
+    // The complete proposed rule. Null for `disable`.
+    payload: jsonb("payload").$type<CreateRuleData>(),
+    reason: text("reason").notNull(),
+    simulation: jsonb("simulation").$type<RuleSimulation>().notNull(),
+    source: text("source").notNull(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => appUsers.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    reviewedBy: uuid("reviewed_by").references(() => appUsers.id, { onDelete: "set null" }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  },
+  (table) => [index("rule_proposals_status_created_idx").on(table.status, table.createdAt.desc())],
+);
+
+export const ruleProposalsRelations = relations(ruleProposals, ({ one }) => ({
+  rule: one(rules, { fields: [ruleProposals.ruleId], references: [rules.id] }),
+  author: one(appUsers, {
+    fields: [ruleProposals.createdBy],
+    references: [appUsers.id],
+    relationName: "ruleProposalAuthor",
+  }),
+  reviewer: one(appUsers, {
+    fields: [ruleProposals.reviewedBy],
+    references: [appUsers.id],
+    relationName: "ruleProposalReviewer",
+  }),
+}));
 
 // ***************************************************************
 // [End] Rules engine tables

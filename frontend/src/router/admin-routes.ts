@@ -91,6 +91,26 @@ const children: RouteRecordRaw[] = [
     },
   },
   {
+    path: 'rules-engine/proposals',
+    name: 'admin-rule-proposals',
+    component: () => import('@/views/admin/RuleProposalsView.vue'),
+    meta: {
+      breadcrumb: t('routes.adminRuleProposals'),
+      title: t('routes.adminRuleProposals'),
+      parent: 'admin-rules-engine',
+    },
+  },
+  {
+    path: 'rules-engine/proposals/:proposalId/edit',
+    name: 'admin-rule-proposal-edit',
+    component: () => import('@/views/admin/RulesEngineFormView.vue'),
+    meta: {
+      breadcrumb: t('routes.adminRuleProposalEdit'),
+      title: t('routes.adminRuleProposalEdit'),
+      parent: 'admin-rule-proposals',
+    },
+  },
+  {
     path: 'rules-engine/new',
     name: 'admin-rules-engine-new',
     component: () => import('@/views/admin/RulesEngineFormView.vue'),

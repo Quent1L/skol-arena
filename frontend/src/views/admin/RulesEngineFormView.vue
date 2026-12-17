@@ -2,7 +2,7 @@
   <div class="max-w-[1600px]">
     <div class="mb-4 flex flex-wrap items-center gap-3">
       <h1 class="text-2xl font-bold text-highlighted">
-        {{ isEdit ? t('rulesEngineFormView.editTitle') : t('rulesEngineFormView.newTitle') }}
+        {{ pageTitle }}
       </h1>
       <UBadge :label="t('rulesEngineFormView.betaTag')" color="warning" variant="subtle" />
     </div>
@@ -32,11 +32,20 @@
     </UAlert>
 
     <UAlert
-      v-if="error"
+      v-if="proposalId"
+      color="info"
+      variant="subtle"
+      icon="i-fa7-solid:circle-info"
+      :description="t('ruleProposals.editHelp')"
+      class="mb-3"
+    />
+
+    <UAlert
+      v-if="error || proposalError"
       color="error"
       variant="subtle"
       icon="i-fa7-solid:circle-xmark"
-      :description="error"
+      :description="error ?? proposalError ?? undefined"
       class="mb-3"
     />
 
@@ -56,7 +65,8 @@
           <UFormField :label="t('rulesEngineFormView.labelDescription')">
             <UTextarea v-model="form.description" :rows="2" autoresize class="w-full" />
           </UFormField>
-          <UFormField :label="t('rulesEngineFormView.labelType')">
+          <!-- A proposal never turns a message into a badge, nor the other way round. -->
+          <UFormField v-if="!proposal?.ruleId" :label="t('rulesEngineFormView.labelType')">
             <UTabs v-model="form.type" :items="typeOptions" :content="false" size="sm" />
           </UFormField>
           <UFormField :label="t('rulesEngineFormView.labelTriggerEvent')">
@@ -92,7 +102,11 @@
               @update:model-value="form.priority = $event ?? 0"
             />
           </UFormField>
-          <UCheckbox v-model="form.isActive" :label="t('rulesEngineFormView.labelIsActive')" />
+          <UCheckbox
+            v-if="!proposalId"
+            v-model="form.isActive"
+            :label="t('rulesEngineFormView.labelIsActive')"
+          />
         </div>
       </UCard>
 
@@ -252,16 +266,11 @@
         :loading="simulating"
         @click="runSimulation"
       />
-      <UButton
-        :label="t('common.cancel')"
-        color="neutral"
-        variant="ghost"
-        to="/admin/rules-engine"
-      />
+      <UButton :label="t('common.cancel')" color="neutral" variant="ghost" :to="backTo" />
       <UButton
         :label="t('rulesEngineFormView.saveButton')"
         icon="i-fa7-solid:floppy-disk"
-        :loading="loading"
+        :loading="loading || savingProposal"
         @click="handleSave"
       />
     </div>
@@ -377,6 +386,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Time, parseDate, type DateValue } from '@internationalized/date'
 import { useRulesService } from '@/composables/rules/rules.service'
+import { useRuleProposalService } from '@/composables/rules/rule-proposal.service'
 import { useFormReferences } from '@/composables/useFormReferences'
 import { useAppToast } from '@/composables/useAppToast'
 import ConditionBuilder from '@/components/rules/ConditionBuilder.vue'
@@ -402,6 +412,8 @@ import {
 import type {
   BadgeAction,
   BadgeRecurrence,
+  ClientRule,
+  ClientRuleProposal,
   CreateRuleData,
   MessageAction,
   RuleAction,
@@ -428,6 +440,12 @@ const {
   testRule,
   simulateRule,
 } = useRulesService()
+const {
+  loading: savingProposal,
+  error: proposalError,
+  getProposal,
+  updateProposal,
+} = useRuleProposalService()
 const { disciplineOptions, loadAll: loadReferences } = useFormReferences()
 
 function minutesToTime(min: unknown): Time | undefined {
@@ -537,6 +555,17 @@ function simulatorSelect(fact: CatalogFact): SimulatorSelect | null {
 
 const ruleId = computed(() => route.params.id as string | undefined)
 const isEdit = computed(() => !!ruleId.value)
+
+// The same editor edits a proposal: it then saves into it, never into the rule.
+const proposalId = computed(() => route.params.proposalId as string | undefined)
+const proposal = ref<ClientRuleProposal | null>(null)
+const backTo = computed(() =>
+  proposalId.value ? '/admin/rules-engine/proposals' : '/admin/rules-engine',
+)
+const pageTitle = computed(() => {
+  if (proposalId.value) return t('ruleProposals.editTitle')
+  return isEdit.value ? t('rulesEngineFormView.editTitle') : t('rulesEngineFormView.newTitle')
+})
 
 const typeOptions = [
   { label: t('rulesEngineFormView.typeMessage'), value: 'message' },
@@ -692,7 +721,10 @@ async function runSimulation() {
   const rule = validPayload()
   if (!rule) return
   simulating.value = true
-  simulation.value = await simulateRule({ rule, ruleId: ruleId.value })
+  simulation.value = await simulateRule({
+    rule,
+    ruleId: ruleId.value ?? proposal.value?.ruleId ?? undefined,
+  })
   simulating.value = false
   simulationVisible.value = !!simulation.value
 }
@@ -700,18 +732,26 @@ async function runSimulation() {
 async function handleSave() {
   const payload = validPayload()
   if (!payload) return
-  const result = isEdit.value ? await updateRule(ruleId.value!, payload) : await createRule(payload)
-  if (result) {
-    toast.add({
-      severity: 'success',
-      summary: t('rulesEngineFormView.successSummary'),
-      detail: isEdit.value
-        ? t('rulesEngineFormView.ruleUpdated')
-        : t('rulesEngineFormView.ruleCreated'),
-      life: 3000,
-    })
-    router.push('/admin/rules-engine')
+  const savedKey = await store(payload)
+  if (!savedKey) return
+  toast.add({
+    severity: 'success',
+    summary: t('rulesEngineFormView.successSummary'),
+    detail: t(savedKey),
+    life: 3000,
+  })
+  router.push(backTo.value)
+}
+
+/** Saves where the form came from; the text to confirm with, or null on failure. */
+async function store(payload: CreateRuleData): Promise<string | null> {
+  if (proposalId.value) {
+    return (await updateProposal(proposalId.value, payload)) ? 'ruleProposals.saved' : null
   }
+  if (isEdit.value) {
+    return (await updateRule(ruleId.value!, payload)) ? 'rulesEngineFormView.ruleUpdated' : null
+  }
+  return (await createRule(payload)) ? 'rulesEngineFormView.ruleCreated' : null
 }
 
 // --- Test simulator ---
@@ -743,19 +783,21 @@ onMounted(async () => {
   ])
   if (isEdit.value) {
     await loadRuleById(ruleId.value!)
-    hydrate()
+    hydrate(currentRule.value)
+  } else if (proposalId.value) {
+    proposal.value = await getProposal(proposalId.value)
+    hydrate(proposal.value?.payload)
   }
 })
 
-function hydrate() {
-  const rule = currentRule.value
+function hydrate(rule: ClientRule | CreateRuleData | null | undefined) {
   if (!rule) return
   form.name = rule.name
   form.description = rule.description ?? ''
   form.type = rule.type
   form.triggerEvent = rule.triggerEvent
   form.scope = rule.scope
-  form.disciplineId = rule.disciplineId
+  form.disciplineId = rule.disciplineId ?? null
   form.priority = rule.priority
   form.isActive = rule.isActive
   form.conditions = rule.conditions
