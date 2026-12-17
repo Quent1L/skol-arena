@@ -1918,7 +1918,8 @@
     "adminRuleProposals": "Propositions de règles",
     "adminRuleProposalEdit": "Modifier la proposition",
     "adminMessageChanges": "Journal des messages",
-    "adminAiAccess": "Droits IA"
+    "adminAiAccess": "Droits IA",
+    "consent": "Connexion d'une IA"
   },
   "rulesContent": {
     "noRules": "Aucun règlement disponible."
@@ -3694,7 +3695,9 @@
       "title": "Connexion IA",
       "description": "Connectez Claude, ou une autre IA compatible MCP, à votre compte. Les données qu'elle lit partent chez son fournisseur.",
       "url": "Adresse à coller dans l'IA",
-      "may": "Votre IA peut"
+      "may": "Votre IA peut",
+      "howTo": "Dans Claude : Paramètres, Connecteurs, Ajouter un connecteur personnalisé, puis collez cette adresse. Vous choisirez ce que l'IA peut faire au moment de vous connecter.",
+      "tokensOnly": "Cette instance n'est pas servie en HTTPS : seuls les tokens personnels fonctionnent."
     },
     "token": {
       "title": "Tokens personnels",
@@ -3712,6 +3715,22 @@
       "unused": "jamais utilisé",
       "revokeTitle": "Révoquer ce token ?",
       "revokeMessage": "« {name} » ne pourra plus se connecter."
+    },
+    "apps": {
+      "title": "IA connectées",
+      "since": "depuis le {date}",
+      "disconnect": "Déconnecter",
+      "disconnectTitle": "Déconnecter cette IA ?",
+      "disconnectMessage": "« {name} » perdra l'accès tout de suite."
+    },
+    "consent": {
+      "title": "{name} demande l'accès à votre compte",
+      "from": "Application déclarée par {host}. Ne continuez que si c'est vous qui venez de la connecter.",
+      "may": "Autoriser l'IA à :",
+      "shared": "Ce qu'elle lit part chez son fournisseur. Vous pourrez la déconnecter à tout moment dans vos paramètres.",
+      "nothing": "Votre compte ne permet aucun accès à une IA. Demandez à un super admin si besoin.",
+      "refuse": "Refuser",
+      "allow": "Autoriser"
     }
   }
 }

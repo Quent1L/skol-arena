@@ -16,15 +16,28 @@ It is **off by default**. Set `MCP_ENABLED="true"` and restart the server to tur
 The address is your instance's own, followed by `/mcp`. It is shown in **Settings → AI
 connection**.
 
-Super admins can create a **personal token** there, for clients such as Claude Code. The token
-is shown once, lasts 90 days unless you choose otherwise, and can be revoked at any time:
+**Any member** can add it as a custom connector in Claude (Settings → Connectors). Claude then
+opens Skol Arena: they sign in as usual, password or SSO, and choose what the AI may do. The
+connection is listed in their settings, where they can disconnect it; its access ends at once.
+
+Signing in this way needs the instance to be served over **HTTPS** (or `localhost` in
+development). Clients identify themselves with a
+[Client ID Metadata Document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/):
+nothing to register, and no anonymous client registration is open. To read that document,
+the server makes an HTTPS request to the client's own address, so it needs outbound access to
+the Internet.
+
+**Super admins** can also create a **personal token**, for clients such as Claude Code, and
+for instances without HTTPS. The token is shown once, lasts 90 days unless you choose
+otherwise, and can be revoked at any time:
 
 ```bash
 claude mcp add --transport http skol https://your-instance.example/mcp \
   --header "Authorization: Bearer <token>"
 ```
 
-Your reverse proxy must let `/mcp` through, and pass the `Authorization` header along.
+Your reverse proxy must let `/mcp` and `/.well-known/` through to the server, and pass the
+`Authorization` header along.
 
 ## What an AI may do
 

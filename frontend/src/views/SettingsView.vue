@@ -252,7 +252,10 @@
           </div>
         </SettingsSection>
 
-        <McpConnectionSettings v-if="userRole === 'super_admin'" is-super-admin />
+        <McpConnectionSettings
+          v-if="userRole && userRole !== 'kiosk'"
+          :is-super-admin="userRole === 'super_admin'"
+        />
 
         <!-- Groupes -->
         <SettingsSection :title="t('settings.groups.title')" icon="fas fa-users">

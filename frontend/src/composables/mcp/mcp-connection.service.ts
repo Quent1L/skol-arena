@@ -28,5 +28,19 @@ export function useMcpConnectionService() {
       await read()
     })
 
-  return { connection, loading, error, load: () => attempt(read), createToken, revokeToken }
+  const revokeApp = (id: string) =>
+    attempt(async () => {
+      await mcpApi.revokeApp(id)
+      await read()
+    })
+
+  return {
+    connection,
+    loading,
+    error,
+    load: () => attempt(read),
+    createToken,
+    revokeToken,
+    revokeApp,
+  }
 }

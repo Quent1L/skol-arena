@@ -114,19 +114,40 @@ export interface ClientMcpToken extends Omit<McpTokenWire, "expiresAt" | "lastUs
 /** The secret is only ever part of this one answer. */
 export const createdMcpTokenSchema = z.object({ token: z.string(), details: mcpTokenSchema });
 
+/** An AI client the user approved through OAuth. */
+export const mcpAppSchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    /** Where the client says it comes from: its metadata document's host. */
+    host: z.string(),
+    scopes: z.array(mcpPermissionSchema),
+    createdAt: z.iso.datetime(),
+  })
+  .meta({ id: "McpApp" });
+type McpAppWire = z.infer<typeof mcpAppSchema>;
+export type McpApp = McpAppWire;
+export interface ClientMcpApp extends Omit<McpAppWire, "createdAt"> {
+  createdAt: Date;
+}
+
 export const mcpConnectionSchema = z
   .object({
     enabled: z.boolean(),
+    /** Whether AI clients can sign in with OAuth here, or only use a personal token. */
+    oauth: z.boolean(),
     /** What to paste into the AI client. */
     url: z.string(),
     decisions: z.array(mcpDecisionSchema),
     tokens: z.array(mcpTokenSchema),
+    apps: z.array(mcpAppSchema),
   })
   .meta({ id: "McpConnection" });
 type McpConnectionWire = z.infer<typeof mcpConnectionSchema>;
 export type McpConnection = McpConnectionWire;
-export interface ClientMcpConnection extends Omit<McpConnectionWire, "tokens"> {
+export interface ClientMcpConnection extends Omit<McpConnectionWire, "tokens" | "apps"> {
   tokens: ClientMcpToken[];
+  apps: ClientMcpApp[];
 }
 
 // --- Messages written directly ---

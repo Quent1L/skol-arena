@@ -4,6 +4,7 @@ import {
   MCP_ROLE_CEILING,
   DEFAULT_TOKEN_DAYS,
   type CreateMcpTokenData,
+  type McpApp,
   type McpConnection,
   type McpDecision,
   type McpPermission,
@@ -14,7 +15,7 @@ import {
   type SetMcpUserPermissionData,
   type UserRole,
 } from "@skol-arena/shared";
-import { isMcpEnabled, mcpUrl } from "../config/mcp";
+import { isMcpEnabled, isMcpOAuthAvailable, mcpUrl } from "../config/mcp";
 import { mcpRepository, type PermissionSettings } from "../repository/mcp.repository";
 import { userRepository } from "../repository/user.repository";
 import { BadRequestError, ErrorCode, NotFoundError } from "../types/errors";
@@ -73,6 +74,37 @@ export function decide(
   return settle(isMcpPermissionOnByDefault(permission), "default");
 }
 
+const isPermission = (scope: string): scope is McpPermission => (MCP_PERMISSIONS as readonly string[]).includes(scope);
+
+/** The host behind a client id, which is the URL of its metadata document. */
+function hostOf(clientId: string): string {
+  try {
+    return new URL(clientId).host;
+  } catch {
+    return clientId;
+  }
+}
+
+type ConsentRow = Awaited<ReturnType<typeof mcpRepository.listConsents>>[number];
+const toApp = (row: ConsentRow): McpApp => ({
+  id: row.id,
+  name: row.name ?? hostOf(row.clientId),
+  host: hostOf(row.clientId),
+  scopes: row.scopes.filter(isPermission),
+  createdAt: row.createdAt.toISOString(),
+});
+
+/** What an OAuth access token says about its caller, once its signature is checked. */
+export interface OAuthClaims {
+  /** The Better Auth user id. */
+  sub: string;
+  /** The client the token was issued to. */
+  azp: string;
+  scope: string;
+  /** Issued at, in seconds. */
+  iat: number;
+}
+
 /** Accounts that can no longer sign in lose their AI connections with it. */
 const canConnect = (user: AppUser | undefined): user is AppUser =>
   !!user && !user.deactivatedAt && !user.archivedAt && user.role !== "kiosk";
@@ -90,6 +122,21 @@ export class McpAccessService {
         .catch((err) => logger.warn({ err, tokenId: row.id }, "Failed to record the use of an AI token"));
     }
     return principal;
+  }
+
+  /**
+   * The caller behind an OAuth access token, while the user still approves the client:
+   * revoking a connection ends it before its signed tokens expire.
+   */
+  async authenticateOAuth({ sub, azp, scope, iat }: OAuthClaims): Promise<McpPrincipal | null> {
+    const [user, consent] = await Promise.all([
+      userRepository.getByExternalId(sub),
+      mcpRepository.findConsent(sub, azp),
+    ]);
+    // A token issued before the consent was given again belongs to the revoked one.
+    if (!user || !consent || consent.createdAt.getTime() > iat * 1000 + 1000) return null;
+    const scopes = scope.split(" ").filter((s) => isPermission(s) && consent.scopes.includes(s));
+    return this.principalFor(user.id, scopes as McpPermission[]);
   }
 
   /** Read again on every call: a role or a setting changed now applies to the next one. */
@@ -111,12 +158,21 @@ export class McpAccessService {
   /** Everything a user sees about their own connections. */
   async getConnection(userId: string): Promise<McpConnection> {
     const [user, tokens] = await Promise.all([this.getUser(userId), mcpRepository.listLiveTokens(userId)]);
+    const apps = user.externalId ? await mcpRepository.listConsents(user.externalId) : [];
     return {
       enabled: isMcpEnabled(),
+      oauth: isMcpOAuthAvailable(),
       url: mcpUrl(),
       decisions: await this.decisionsFor(user),
       tokens: tokens.map(toWire),
+      apps: apps.map(toApp),
     };
+  }
+
+  async revokeApp(id: string, userId: string): Promise<void> {
+    const user = await this.getUser(userId);
+    const revoked = !!user.externalId && (await mcpRepository.revokeConsent(id, user.externalId));
+    if (!revoked) throw new NotFoundError(ErrorCode.NOT_FOUND);
   }
 
   /** The secret is returned once and never stored. */

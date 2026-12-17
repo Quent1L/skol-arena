@@ -1918,7 +1918,8 @@
     "adminRuleProposals": "Rule proposals",
     "adminRuleProposalEdit": "Edit the proposal",
     "adminMessageChanges": "Message journal",
-    "adminAiAccess": "AI permissions"
+    "adminAiAccess": "AI permissions",
+    "consent": "Connect an AI"
   },
   "rulesContent": {
     "noRules": "No rules available."
@@ -3694,7 +3695,9 @@
       "title": "AI connection",
       "description": "Connect Claude, or another AI that supports MCP, to your account. What it reads is sent to its provider.",
       "url": "Address to paste into the AI",
-      "may": "Your AI can"
+      "may": "Your AI can",
+      "howTo": "In Claude: Settings, Connectors, Add custom connector, then paste this address. You choose what the AI may do when you sign in.",
+      "tokensOnly": "This instance is not served over HTTPS: only personal tokens work."
     },
     "token": {
       "title": "Personal tokens",
@@ -3712,6 +3715,22 @@
       "unused": "never used",
       "revokeTitle": "Revoke this token?",
       "revokeMessage": "“{name}” will no longer be able to connect."
+    },
+    "apps": {
+      "title": "Connected AIs",
+      "since": "since {date}",
+      "disconnect": "Disconnect",
+      "disconnectTitle": "Disconnect this AI?",
+      "disconnectMessage": "“{name}” loses access right away."
+    },
+    "consent": {
+      "title": "{name} asks to access your account",
+      "from": "Application declared by {host}. Only continue if you just connected it yourself.",
+      "may": "Allow the AI to:",
+      "shared": "What it reads is sent to its provider. You can disconnect it at any time from your settings.",
+      "nothing": "Your account gives no access to an AI. Ask a super admin if needed.",
+      "refuse": "Refuse",
+      "allow": "Allow"
     }
   }
 }

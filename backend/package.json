@@ -17,6 +17,9 @@
     "format": "prettier --write src/"
   },
   "dependencies": {
+    "@better-auth/cimd": "1.7.27",
+    "@better-auth/mcp": "1.7.27",
+    "@better-auth/oauth-provider": "1.7.27",
     "@hono/standard-validator": "^0.4.1",
     "@hono/zod-validator": "^0.9.1",
     "@modelcontextprotocol/server": "^2.6.0",

@@ -53,6 +53,18 @@ const routes: RouteRecordRaw[] = [
     },
   },
   {
+    // An AI client asking to connect. Also its sign-in page: signed out, the guard sends
+    // the visitor through /login and back here, the signed request kept in the query.
+    path: '/consent',
+    name: 'consent',
+    component: () => import('@/views/ConsentView.vue'),
+    beforeEnter: requireAuth,
+    meta: {
+      title: t('routes.consent'),
+      hideBreadcrumb: true,
+    },
+  },
+  {
     path: '/signup',
     name: 'signup',
     component: () => import('@/views/SignupView.vue'),

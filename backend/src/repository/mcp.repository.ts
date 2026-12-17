@@ -1,7 +1,15 @@
 import { and, asc, desc, eq, gt, isNotNull, isNull, lt, or } from "drizzle-orm";
 import type { McpPermission, UserRole } from "@skol-arena/shared";
 import { db } from "../config/database";
-import { appUsers, mcpPermissions, mcpTokens } from "../db/schema";
+import {
+  appUsers,
+  mcpPermissions,
+  mcpTokens,
+  oauthAccessToken,
+  oauthClient,
+  oauthConsent,
+  oauthRefreshToken,
+} from "../db/schema";
 
 export interface PermissionSettings {
   role: Map<McpPermission, boolean>;
@@ -97,6 +105,50 @@ export class McpRepository {
       .update(mcpTokens)
       .set({ lastUsedAt: new Date() })
       .where(and(eq(mcpTokens.id, id), or(isNull(mcpTokens.lastUsedAt), lt(mcpTokens.lastUsedAt, staleBefore))));
+  }
+
+  // ---- OAuth connections (rows owned by Better Auth, keyed by its user id) ----
+
+  async findConsent(authUserId: string, clientId: string) {
+    const [consent] = await db
+      .select({ scopes: oauthConsent.scopes, createdAt: oauthConsent.createdAt })
+      .from(oauthConsent)
+      .where(and(eq(oauthConsent.userId, authUserId), eq(oauthConsent.clientId, clientId)));
+    return consent;
+  }
+
+  async listConsents(authUserId: string) {
+    return db
+      .select({
+        id: oauthConsent.id,
+        clientId: oauthConsent.clientId,
+        name: oauthClient.name,
+        scopes: oauthConsent.scopes,
+        createdAt: oauthConsent.createdAt,
+      })
+      .from(oauthConsent)
+      .innerJoin(oauthClient, eq(oauthClient.clientId, oauthConsent.clientId))
+      .where(eq(oauthConsent.userId, authUserId))
+      .orderBy(desc(oauthConsent.createdAt));
+  }
+
+  /**
+   * Ends a connection: the consent and every token it led to. Access tokens are signed
+   * and checked offline, so /mcp also refuses any whose consent is gone.
+   */
+  async revokeConsent(id: string, authUserId: string): Promise<boolean> {
+    return db.transaction(async (tx) => {
+      const [consent] = await tx
+        .delete(oauthConsent)
+        .where(and(eq(oauthConsent.id, id), eq(oauthConsent.userId, authUserId)))
+        .returning({ clientId: oauthConsent.clientId });
+      if (!consent) return false;
+      const ofConnection = <T extends typeof oauthAccessToken | typeof oauthRefreshToken>(table: T) =>
+        and(eq(table.userId, authUserId), eq(table.clientId, consent.clientId));
+      await tx.delete(oauthAccessToken).where(ofConnection(oauthAccessToken));
+      await tx.delete(oauthRefreshToken).where(ofConnection(oauthRefreshToken));
+      return true;
+    });
   }
 }
 

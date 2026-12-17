@@ -7,6 +7,8 @@
     <div class="flex flex-col gap-4">
       <p class="text-sm text-muted">{{ t('mcp.connection.description') }}</p>
       <CopyField :label="t('mcp.connection.url')" :value="connection.url" />
+      <p v-if="connection.oauth" class="text-sm text-muted">{{ t('mcp.connection.howTo') }}</p>
+      <p v-else class="text-sm text-muted">{{ t('mcp.connection.tokensOnly') }}</p>
 
       <div>
         <p class="mb-1 text-sm font-medium">{{ t('mcp.connection.may') }}</p>
@@ -14,6 +16,32 @@
           <li v-for="permission in allowed" :key="permission" class="flex items-center gap-2">
             <i class="fas fa-check text-match-win" aria-hidden="true" />
             {{ t(`mcp.permissions.${permission}.label`) }}
+          </li>
+        </ul>
+      </div>
+
+      <div v-if="connection.apps.length > 0">
+        <p class="text-sm font-medium">{{ t('mcp.apps.title') }}</p>
+        <ul class="divide-y divide-outline-variant">
+          <li
+            v-for="app in connection.apps"
+            :key="app.id"
+            class="flex items-center justify-between gap-3 py-2"
+          >
+            <div class="min-w-0">
+              <p class="truncate font-medium">{{ app.name }}</p>
+              <p class="text-xs text-muted">
+                {{ app.host }} · {{ t('mcp.apps.since', { date: formatDate(app.createdAt) }) }}
+              </p>
+            </div>
+            <UButton
+              :label="t('mcp.apps.disconnect')"
+              color="error"
+              variant="ghost"
+              size="sm"
+              :disabled="loading"
+              @click="disconnect(app)"
+            />
           </li>
         </ul>
       </div>
@@ -75,7 +103,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { ClientMcpToken } from '@skol-arena/shared/types/index'
+import type { ClientMcpApp, ClientMcpToken } from '@skol-arena/shared/types/index'
 import SettingsSection from '@/components/settings/SettingsSection.vue'
 import CopyField from '@/components/ui/CopyField.vue'
 import { useMcpConnectionService } from '@/composables/mcp/mcp-connection.service'
@@ -86,7 +114,8 @@ import CreateMcpTokenModal from './CreateMcpTokenModal.vue'
 defineProps<{ isSuperAdmin: boolean }>()
 const { t } = useI18n()
 const confirm = useConfirmDialog()
-const { connection, loading, error, load, createToken, revokeToken } = useMcpConnectionService()
+const { connection, loading, error, load, createToken, revokeToken, revokeApp } =
+  useMcpConnectionService()
 
 const creating = ref(false)
 const allowed = computed(() =>
@@ -100,6 +129,15 @@ async function revoke(token: ClientMcpToken) {
     confirmLabel: t('mcp.revoke'),
   })
   if (confirmed) await revokeToken(token.id)
+}
+
+async function disconnect(app: ClientMcpApp) {
+  const confirmed = await confirm({
+    title: t('mcp.apps.disconnectTitle'),
+    message: t('mcp.apps.disconnectMessage', { name: app.name }),
+    confirmLabel: t('mcp.apps.disconnect'),
+  })
+  if (confirmed) await revokeApp(app.id)
 }
 
 onMounted(load)

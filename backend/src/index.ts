@@ -36,6 +36,7 @@ import { initAvatarStorage } from "./storage";
 import { avatarStorageMigrationService } from "./services/avatar-storage-migration.service";
 import avatarFiles from "./routes/avatar-files.route";
 import mcp from "./routes/mcp.route";
+import { isMcpOAuthAvailable } from "./config/mcp";
 
 await runMigrations();
 // After migrations: 0085 may have been allowed to skip `unaccent`; logs a warning if so.
@@ -160,6 +161,13 @@ app.use("*", i18nMiddleware);
 
 // Middleware to set user and session from BetterAuth
 app.use("*", addUserContext);
+
+// OAuth discovery for AI clients, served by Better Auth's provider. Exempt from the API
+// prefix: clients look for it at the site root.
+app.get("/.well-known/*", async (c, next) => {
+  if (!isMcpOAuthAvailable()) return next();
+  return auth.handler(c.req.raw);
+});
 
 // Better Auth 1.6 called back on /oauth2/callback/:id, the URL KEYCLOAK_* installs
 // registered with their IdP (config/auth.ts keeps it as their redirect_uri). 1.7 answers

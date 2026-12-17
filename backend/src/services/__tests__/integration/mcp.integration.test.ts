@@ -371,4 +371,47 @@ describe("MCP endpoint (integration)", () => {
       expect(await stored()).toHaveLength(0);
     });
   });
+  describe("OAuth connections", () => {
+    const CLIENT = "https://ai.example/client.json";
+    let authId: string;
+    const now = () => Math.floor(Date.now() / 1000);
+    const claims = (scope: string, iat = now()) => ({ sub: authId, azp: CLIENT, scope, iat });
+
+    beforeEach(async () => {
+      await testDb.delete(schema.oauthClient);
+      authId = (await testDb.query.appUsers.findFirst({ where: eq(schema.appUsers.id, alice) }))!.externalId!;
+      await testDb.insert(schema.oauthClient).values({ id: "c1", clientId: CLIENT, name: "AI", redirectUris: [] });
+    });
+
+    const consent = (scopes: string[], createdAt = new Date()) =>
+      testDb
+        .insert(schema.oauthConsent)
+        .values({ id: crypto.randomUUID(), clientId: CLIENT, userId: authId, scopes, createdAt, updatedAt: createdAt })
+        .returning();
+
+    it("keeps only what the token, the consent and the account all allow", async () => {
+      await consent(["openid", "me:read", "stats:read", "rules:read"]);
+      const principal = await mcpAccessService.authenticateOAuth(claims("openid me:read rules:read players:read"));
+      expect([...principal!.permissions]).toEqual(["me:read"]);
+    });
+
+    it("refuses a token once its connection is revoked, even when given again", async () => {
+      const issued = now();
+      const [row] = await consent(["me:read"], new Date((issued - 60) * 1000));
+      expect(await mcpAccessService.authenticateOAuth(claims("me:read", issued))).not.toBeNull();
+
+      await mcpAccessService.revokeApp(row.id, alice);
+      expect(await mcpAccessService.authenticateOAuth(claims("me:read", issued))).toBeNull();
+      expect((await mcpAccessService.getConnection(alice)).apps).toEqual([]);
+
+      await consent(["me:read"], new Date((issued + 60) * 1000));
+      expect(await mcpAccessService.authenticateOAuth(claims("me:read", issued))).toBeNull();
+    });
+
+    it("lets nobody revoke someone else's connection", async () => {
+      const [row] = await consent(["me:read"]);
+      await expect(mcpAccessService.revokeApp(row.id, bob)).rejects.toMatchObject({ code: ErrorCode.NOT_FOUND });
+      expect((await mcpAccessService.getConnection(alice)).apps).toMatchObject([{ name: "AI", host: "ai.example" }]);
+    });
+  });
 });

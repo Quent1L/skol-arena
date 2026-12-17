@@ -61,4 +61,27 @@ export const mcpApi = {
   async revokeToken(id: string): Promise<void> {
     await http.delete(`${MINE_URL}/tokens/${id}`)
   },
+
+  async revokeApp(id: string): Promise<void> {
+    await http.delete(`${MINE_URL}/apps/${id}`)
+  },
+
+  /** What an AI client says about itself, before the user approves it. */
+  async getClient(clientId: string): Promise<{ client_name?: string; client_uri?: string }> {
+    const response = await http.get<{ client_name?: string; client_uri?: string }>(
+      '/api/auth/oauth2/public-client',
+      { params: { client_id: clientId } },
+    )
+    return response.data
+  },
+
+  /** Approves, or refuses, the signed request in `oauthQuery`: answers where to go next. */
+  async consent(accept: boolean, scope: string, oauthQuery: string): Promise<string> {
+    const response = await http.post<{ url: string }>('/api/auth/oauth2/consent', {
+      accept,
+      scope,
+      oauth_query: oauthQuery,
+    })
+    return response.data.url
+  },
 }

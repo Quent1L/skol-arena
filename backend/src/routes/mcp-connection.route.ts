@@ -61,4 +61,22 @@ mcpConnection.delete(
   },
 );
 
+mcpConnection.delete(
+  "/me/mcp/apps/:id",
+  requireAuth,
+  describe({
+    tags: TAGS,
+    summary: "Disconnect one of my AI clients",
+    description: "Its tokens stop working at once, including those not yet expired.",
+    auth: true,
+    notFound: true,
+    success: { description: "Disconnected", schema: mutationResultSchema },
+  }),
+  validate("param", z.object({ id: z.string().min(1).max(100) })),
+  async (c) => {
+    await mcpAccessService.revokeApp(c.req.valid("param").id, c.get("appUserId"));
+    return c.json({ success: true });
+  },
+);
+
 export default mcpConnection;
