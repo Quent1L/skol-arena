@@ -214,6 +214,24 @@ describe("MCP endpoint (integration)", () => {
       expect((await post(other, "ping")).status).toBe(200);
     });
 
+    it("lets a person's exception override their role's setting, both ways", async () => {
+      const player = await tokenFor(alice);
+      const other = await tokenFor(bob);
+      // Off for players by default: one of them is let in, and only them.
+      await mcpAccessService.setUserPermission(alice, { permission: "players:read", allowed: true }, admin);
+      expect(await toolNames(player)).toContain("list_players");
+      expect(await toolNames(other)).not.toContain("list_players");
+
+      // Switched on for every player: one of them is kept out.
+      await allow("player", "players:read");
+      await mcpAccessService.setUserPermission(alice, { permission: "players:read", allowed: false }, admin);
+      expect(await toolNames(player)).not.toContain("list_players");
+      expect(await toolNames(other)).toContain("list_players");
+      expect(
+        (await mcpAccessService.getUserAccess(alice)).decisions.find((d) => d.permission === "players:read"),
+      ).toMatchObject({ allowed: false, reason: "user", exception: false });
+    });
+
     it("refuses a role setting above its ceiling", async () => {
       await expect(allow("player", "rules:read")).rejects.toMatchObject({ code: ErrorCode.MCP_PERMISSION_ABOVE_ROLE });
     });
