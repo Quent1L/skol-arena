@@ -163,9 +163,10 @@ app.use("*", i18nMiddleware);
 app.use("*", addUserContext);
 
 // OAuth discovery for AI clients, served by Better Auth's provider. Exempt from the API
-// prefix: clients look for it at the site root.
-app.get("/.well-known/*", async (c, next) => {
-  if (!isMcpOAuthAvailable()) return next();
+// prefix: clients look for it at the site root. Without OAuth, a 404 rather than the SPA
+// shell, which a client would read as a malformed discovery document.
+app.get("/.well-known/*", async (c) => {
+  if (!isMcpOAuthAvailable()) return c.text("Not found", 404);
   return auth.handler(c.req.raw);
 });
 

@@ -15,4 +15,5 @@ backend/data/
 
 # Local Claude Code settings (per-machine permissions)
 .claude/settings.local.json
+CLAUDE.local.md
 .claude/skills/**
