@@ -291,6 +291,15 @@
       "passwordsMismatch": "Passwords do not match"
     }
   },
+  "automationTermNotice": {
+    "chain": "Last day of the season: {lastDay} (inclusive). It rolls over to the next one during the following night, within the hour after {time}.",
+    "chainDraft": "If the season is started today, its last day will be {lastDay} (inclusive). It rolls over to the next one during the following night, within the hour after {time}.",
+    "close": "Last day of the season: {lastDay} (inclusive). It is closed during the following night, within the hour after {time}.",
+    "elapsedChain": "With this duration, the season should have ended on {lastDay}. Once saved, it is closed within the hour, today becomes its last day and the next one opens straight away.",
+    "elapsedClose": "The end date, {lastDay}, has already passed. Once saved, the season is closed within the hour.",
+    "elapsedCloseDraft": "The end date, {lastDay}, has already passed. Once started, the season is closed within the hour.",
+    "elapsedTitle": "This season is about to end right away"
+  },
   "availableBadgesCard": {
     "subtitle": "Earnable rewards in this tournament",
     "title": "Available badges"
@@ -836,7 +845,8 @@
     },
     "title": "General information",
     "help": {
-      "maxSidesPerMatch": "2 for duels; above that, a match can oppose several sides (1v1v1, 2v2v2…)"
+      "maxSidesPerMatch": "2 for duels; above that, a match can oppose several sides (1v1v1, 2v2v2…)",
+      "endDate": "Inclusive: matches played on that day still count."
     }
   },
   "generateBracketDialog": {
@@ -1618,6 +1628,9 @@
     "automationModeChain": "Chain a new season",
     "automationModeClose": "Close only",
     "automationTitle": "Automatic season end",
+    "confirmElapsedConfirm": "Save anyway",
+    "confirmElapsedMessage": "This season's term is already over: it will be closed within the hour after saving.",
+    "confirmElapsedTitle": "Close the season now?",
     "createSeason": "Create season",
     "defaultNameWord": "Season",
     "descriptionPlaceholder": "Optional season description",
@@ -1635,7 +1648,7 @@
     "helpAutomationModeChain": "The season is closed once the chosen duration has elapsed, and the next one opens right away.",
     "helpAutomationModeClose": "The season is closed once its end date has passed. No new season is opened.",
     "helpCarryParticipants": "Without this, the new season opens with nobody registered and no one can create a match until everyone has joined again.",
-    "helpDurationDays": "The season's end date is recomputed from this duration when it starts.",
+    "helpDurationDays": "The start day counts as the first one. The end date is recomputed from this duration when the season starts, and whenever it changes mid-season.",
     "helpNameTemplate": "{placeholder} is replaced by the season number. The next one will be called “{example}”.",
     "helpParticipantsMinMatches": "0 re-registers every registered player, whatever their match count.",
     "helpSoftResetFactor": "0 = everyone restarts at the base MMR, 1 = no compression. The carried MMR is computed relative to the source season's median.",
@@ -2543,7 +2556,7 @@
       "title": "Badges"
     },
     "dates": {
-      "end": "Ends",
+      "end": "End (inclusive)",
       "start": "Starts"
     },
     "participants": {

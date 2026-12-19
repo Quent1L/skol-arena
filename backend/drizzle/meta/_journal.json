@@ -743,6 +743,13 @@
       "when": 1777785600059,
       "tag": "0105_championship_pairing_formats",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1777785600060,
+      "tag": "0106_chain_end_date_inclusive",
+      "breakpoints": true
     }
   ]
 }

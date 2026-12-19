@@ -152,6 +152,23 @@ describe("Ranked season rollover", () => {
     return { season, automation, disciplineId, nameTemplate, label };
   }
 
+  /** A finished season of the given discipline, as if it had been run by hand. */
+  async function seedFinishedSeason(disciplineId: string) {
+    await testDb.insert(tournaments).values({
+      name: `Finished ${Date.now()}-${Math.random()}`,
+      mode: "ranked",
+      teamMode: "flex",
+      minTeamSize: 1,
+      maxTeamSize: 2,
+      createdBy: adminId,
+      disciplineId,
+      status: "finished",
+      startDate: shift(-90),
+      endDate: shift(-60),
+      validationMode: "strict",
+    });
+  }
+
   async function activeParticipantIds(seasonId: string): Promise<string[]> {
     const rows = await testDb
       .select({ userId: tournamentParticipants.userId })
@@ -202,13 +219,16 @@ describe("Ranked season rollover", () => {
 
     const [closed] = await testDb.select().from(tournaments).where(eq(tournaments.id, season.id));
     expect(closed.status).toBe("finished");
+    // Ended after its term, it keeps its last day played rather than the day the job ran on.
+    expect(closed.endDate).toBe(shift(-1));
 
     const [next] = await testDb.select().from(tournaments).where(eq(tournaments.id, nextId));
     expect(next.status).toBe("ongoing");
     expect(next.name).toBe(`Saison ${label} 2`);
-    // The term is the configured duration, counted from the day it opened.
+    // The term is the configured duration, counted from the day it opened: the opening day is
+    // the first of its 30, so the 29th after it is the last one played.
     expect(next.startDate).toBe(shift(0));
-    expect(next.endDate).toBe(shift(30));
+    expect(next.endDate).toBe(shift(29));
     // General settings are cloned from the season that just closed.
     expect(next.minTeamSize).toBe(1);
     expect(next.maxTeamSize).toBe(2);
@@ -397,6 +417,83 @@ describe("Ranked season rollover", () => {
     });
   });
 
+  describe("next season number preview", () => {
+    it("counts an existing season's scope, the season itself included", async () => {
+      const { season, disciplineId } = await seedOngoingSeason();
+      await seedFinishedSeason(disciplineId);
+
+      // Two started seasons: the finished one and the source, which is ongoing.
+      expect(await rankedSeasonService.previewNextSeasonNumber({ seasonId: season.id }, adminId)).toBe(3);
+    });
+
+    it("counts a season still to be created as a draft", async () => {
+      const disciplineId = await freshDiscipline();
+      await seedFinishedSeason(disciplineId);
+      await seedFinishedSeason(disciplineId);
+
+      // The new season will be the third once it starts, so its successor is the fourth.
+      expect(await rankedSeasonService.previewNextSeasonNumber({ disciplineId }, adminId)).toBe(4);
+    });
+
+    it("is refused to anyone but a super admin", async () => {
+      const disciplineId = await freshDiscipline();
+
+      await expect(rankedSeasonService.previewNextSeasonNumber({ disciplineId }, playerIds[0])).rejects.toThrow();
+    });
+  });
+
+  describe("chain enabled mid-season", () => {
+    async function enableChain(seasonId: string, durationDays: number) {
+      await rankedSeasonService.setAutomation(
+        seasonId,
+        {
+          enabled: true,
+          mode: "chain",
+          durationDays,
+          nameTemplate: "Saison {n}",
+          carryParticipants: true,
+          participantsMinMatches: 0,
+          carryTiers: true,
+          tierScalingMode: "keep",
+          carryMmr: true,
+          softResetFactor: 0.5,
+        },
+        adminId,
+      );
+      const [season] = await testDb.select().from(tournaments).where(eq(tournaments.id, seasonId));
+      const [automation] = await testDb
+        .select()
+        .from(rankedSeasonAutomations)
+        .where(eq(rankedSeasonAutomations.tournamentId, seasonId));
+      return { season, automation };
+    }
+
+    it("moves the end date onto the new duration, not only the rollover", async () => {
+      const { season } = await seedOngoingSeason();
+      await testDb
+        .update(tournaments)
+        .set({ startDate: shift(-10) })
+        .where(eq(tournaments.id, season.id));
+
+      const { season: updated, automation } = await enableChain(season.id, 30);
+
+      expect(updated.endDate).toBe(shift(19));
+      expect(automation.nextRolloverAt?.toISOString()).toBe(new Date(`${shift(20)}T00:00:00.000Z`).toISOString());
+    });
+
+    it("ends today a season whose term is already over", async () => {
+      const { season } = await seedOngoingSeason();
+
+      // Started 40 days ago: a 30-day term elapsed ten days back.
+      const before = Date.now();
+      const { season: updated, automation } = await enableChain(season.id, 30);
+
+      expect(updated.endDate).toBe(shift(0));
+      expect(automation.nextRolloverAt!.getTime()).toBeGreaterThanOrEqual(before - 1000);
+      expect(automation.nextRolloverAt!.getTime()).toBeLessThanOrEqual(Date.now());
+    });
+  });
+
   describe("close-only automation", () => {
     async function seasonsOfDiscipline(disciplineId: string) {
       return await testDb.select().from(tournaments).where(eq(tournaments.disciplineId, disciplineId));
@@ -420,6 +517,8 @@ describe("Ranked season rollover", () => {
       const seasons = await seasonsOfDiscipline(disciplineId);
       expect(seasons).toHaveLength(1);
       expect(seasons[0].status).toBe("finished");
+      // The end date the admin typed survives the close, which runs on the day after it.
+      expect(seasons[0].endDate).toBe(shift(-1));
 
       const automation = await automationOf(season.id);
       expect(automation.nextSeasonId).toBeNull();

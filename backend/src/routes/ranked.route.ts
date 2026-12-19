@@ -39,6 +39,8 @@ import {
   mmrSnapshotResponseSchema,
   rankedSeasonAutomationSchema,
   rankedSeasonAutomationInputSchema,
+  nextSeasonNumberSchema,
+  nextSeasonNumberQuerySchema,
 } from "@skol-arena/shared/types/index";
 import { requireAuth, resolveOptionalViewer } from "../middleware/auth";
 import { requireTournamentAccess } from "../middleware/tournament-access";
@@ -254,6 +256,32 @@ ranked.delete(
     const appUserId = c.get("appUserId");
     await rankedSeasonService.deleteAutomation(id, appUserId);
     return c.json({ success: true });
+  },
+);
+
+// GET /ranked/next-season-number - Preview what `{n}` renders to
+// Outside `/seasons/:id` on purpose: a season being created has no id yet.
+ranked.get(
+  "/next-season-number",
+  requireAuth,
+  seasonRoute({
+    summary: "Preview the next season number",
+    description:
+      "What the `{n}` of a name template would render to if the season rolled over now: the " +
+      "ranked seasons already started in the same organization and discipline, plus one. Given " +
+      "a `seasonId`, the scope and status are read from that season; otherwise the scope comes " +
+      "from `disciplineId` and `organizationId`, for a season that is still to be created.",
+    auth: true,
+    role: true,
+    notFound: true,
+    success: { description: "The number the next season would carry", schema: nextSeasonNumberSchema },
+  }),
+  validate("query", nextSeasonNumberQuerySchema),
+  async (c) => {
+    const query = c.req.valid("query");
+    const appUserId = c.get("appUserId");
+    const nextSeasonNumber = await rankedSeasonService.previewNextSeasonNumber(query, appUserId);
+    return c.json({ nextSeasonNumber });
   },
 );
 

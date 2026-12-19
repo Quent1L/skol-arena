@@ -115,6 +115,7 @@ const SERVICE_ENFORCED = new Map<string, string>([
   ["PUT /ranked/seasons/:id/automation", "rankedSeasonService.setAutomation"],
   ["DELETE /ranked/seasons/:id/automation", "rankedSeasonService.deleteAutomation"],
   ["POST /ranked/seasons/:id/rollover", "rankedSeasonRolloverService.rolloverNow"],
+  ["GET /ranked/next-season-number", "rankedSeasonService.previewNextSeasonNumber"],
 
   // gameRulesService.assertCanManage — super_admin only
   ["POST /game-rules", "gameRulesService.createGameRule"],

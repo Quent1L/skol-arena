@@ -41,10 +41,12 @@ import type {
   WeeklyMmrLeaders,
   TierScalingMode,
   RankedSeasonAutomationInput,
-  SeasonAutomationMode,
+  NextSeasonNumberQuery,
+  SeasonTerm,
   TeamInteractionMode,
   RulesetOutcomeType,
 } from "@skol-arena/shared/types/index";
+import { automationTerm, closeInstant, seasonTerm } from "@skol-arena/shared/types/index";
 import { ErrorCode, NotFoundError, ConflictError, ForbiddenError, BadRequestError } from "../types/errors";
 import { sanitizeOptionalRichText } from "../utils/sanitize-html";
 import { isOrganizationVisible, visibleOrganizationIdsFor } from "./visibility";
@@ -302,47 +304,30 @@ function todayIsoDate(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/**
- * Where a season that runs `durationDays` from `startDate` ends.
- *
- * `endDate` is the calendar day, `rolloverAt` the instant the scheduler compares against — the
- * end of that day, so a one-day season gets its full day rather than expiring at midnight.
- */
-export function seasonTerm(startDate: string, durationDays: number): { endDate: string; rolloverAt: Date } {
-  const start = new Date(`${startDate}T00:00:00.000Z`);
-  const rolloverAt = new Date(start.getTime() + durationDays * DAY_MS);
-  return { endDate: rolloverAt.toISOString().slice(0, 10), rolloverAt };
-}
-
-/**
- * When a `close` automation ends a season: once its last day is over, so the end date typed by
- * the admin is played in full rather than lost at its first midnight.
- */
-export function closeInstant(endDate: string): Date {
-  return new Date(new Date(`${endDate}T00:00:00.000Z`).getTime() + DAY_MS);
-}
-
-type SeasonTerm = { endDate: string; rolloverAt: Date };
-
-/**
- * The term an automation gives a season. A chain counts its duration from the start and moves
- * the end date onto it; a close keeps the end date the admin chose and acts once it is over.
- */
-export function automationTerm(
-  automation: { mode: SeasonAutomationMode; durationDays: number },
-  season: { startDate: string; endDate: string },
-): SeasonTerm {
-  if (automation.mode === "close") {
-    return { endDate: season.endDate, rolloverAt: closeInstant(season.endDate) };
-  }
-  return seasonTerm(season.startDate, automation.durationDays);
-}
+// The term logic is shared with the admin form, which previews it. Re-exported for the callers
+// that have always imported it from here.
+export { automationTerm, closeInstant, seasonTerm };
 
 /** Latest of two `YYYY-MM-DD` days — that format orders correctly as a string. */
 function laterIsoDate(a: string, b: string): string {
   return a >= b ? a : b;
+}
+
+/** Earliest of two `YYYY-MM-DD` days. */
+function earlierIsoDate(a: string, b: string): string {
+  return a <= b ? a : b;
+}
+
+/**
+ * The end date a season keeps once finished: its last day played, inclusive.
+ *
+ * A season stopped before its term ends today, so it stops advertising a date in the future. One
+ * ended after its term — the scheduler runs just past midnight, on the day after the last one —
+ * keeps the date it had, rather than gaining a day nobody played. Clamped to the start date so a
+ * season opened and closed the same day never ends before it began.
+ */
+export function finalEndDate(season: { startDate: string; endDate: string }, today = todayIsoDate()): string {
+  return laterIsoDate(earlierIsoDate(today, season.endDate), season.startDate);
 }
 
 /**
@@ -643,12 +628,9 @@ export class RankedSeasonService {
       throw new BadRequestError(ErrorCode.TOURNAMENT_INVALID_STATUS);
     }
 
-    // Same for the end: a season stopped before its planned term must not keep
-    // advertising an end date in the future. Clamped to the start date so a
-    // season opened and closed the same day never ends before it began.
     await tournamentRepository.update(id, {
       status: "finished",
-      endDate: laterIsoDate(todayIsoDate(), season.startDate),
+      endDate: finalEndDate(season),
     });
 
     // Warm the official leaderboard first: the rewind reads the final standings,
@@ -1266,14 +1248,28 @@ export class RankedSeasonService {
 
     const row = await rankedSeasonAutomationRepository.upsert(id, input);
 
-    // Turning the automation on mid-season: a chain's term is counted from when the season
-    // actually began, not from today, but never lands in the past — an already-elapsed term
-    // should act on the next tick rather than be silently missed.
     if (input.enabled && season.status === "ongoing") {
-      await this.scheduleTerm(id, automationTerm(input, season));
+      await this.applyRunningTerm(id, automationTerm(input, season), season.endDate);
     }
     if (input.enabled) await this.refreshNextSeasonNumber(id);
     return (await rankedSeasonAutomationRepository.getByTournamentId(id)) ?? row;
+  }
+
+  /**
+   * Turning the automation on, or changing it, mid-season. A chain's term is counted from when the
+   * season actually began, not from today, but never lands in the past — an already-elapsed term
+   * acts on the next tick rather than being silently missed.
+   *
+   * The end date follows the term, as `runStartSeason` writes it: without this, a duration changed
+   * mid-season moves the rollover but leaves the old date on every screen. A term already over
+   * closes the season on the next run, so today is its last day.
+   */
+  private async applyRunningTerm(id: string, term: SeasonTerm, currentEndDate: string): Promise<void> {
+    await this.scheduleTerm(id, term);
+    const endDate = term.rolloverAt <= new Date() ? todayIsoDate() : term.endDate;
+    if (endDate !== currentEndDate) {
+      await tournamentRepository.update(id, { endDate });
+    }
   }
 
   async deleteAutomation(id: string, userId: string) {
@@ -1316,6 +1312,22 @@ export class RankedSeasonService {
     const next = await this.nextSeasonNumber(season);
     await rankedSeasonAutomationRepository.setNextSeasonNumber(id, next);
     return next;
+  }
+
+  /**
+   * The `{n}` the admin form previews, before any automation is saved. An existing season is read
+   * for its scope and status; a season being created only has a scope, and counts as a draft.
+   */
+  async previewNextSeasonNumber(query: NextSeasonNumberQuery, userId: string): Promise<number> {
+    await this.assertCanManage(userId);
+    if (query.seasonId) {
+      return await this.nextSeasonNumber(await this.getSeasonOrThrow(query.seasonId));
+    }
+    return await this.nextSeasonNumber({
+      status: "draft",
+      organizationId: query.organizationId ?? null,
+      disciplineId: query.disciplineId ?? null,
+    });
   }
 
   /**

@@ -18,6 +18,8 @@ import type {
   MmrSnapshotResponse,
   RankedSeasonAutomation,
   RankedSeasonAutomationInput,
+  NextSeasonNumber,
+  NextSeasonNumberQuery,
   VoteConfig,
 } from '@skol-arena/shared/types/index'
 
@@ -247,6 +249,13 @@ export const rankedApi = {
       `${BASE_URL}/seasons/${seasonId}/automation`,
       data,
     )
+    return response.data
+  },
+
+  async getNextSeasonNumber(query: NextSeasonNumberQuery): Promise<NextSeasonNumber> {
+    const response = await http.get<NextSeasonNumber>(`${BASE_URL}/next-season-number`, {
+      params: query,
+    })
     return response.data
   },
 

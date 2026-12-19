@@ -32,6 +32,9 @@ mock.module("../../repository/ranked-season-automation.repository", () => ({
   rankedSeasonAutomationRepository: automationRepo,
 }));
 
+const tournamentRepo = { update: mock(async (..._a: any[]): Promise<any> => ({})) };
+mock.module("../../repository/tournament.repository", () => ({ tournamentRepository: tournamentRepo }));
+
 const userRepo = { getById: mock(async (..._a: any[]): Promise<any> => ({ id: "u1", role: "super_admin" })) };
 mock.module("../../repository/user.repository", () => ({ userRepository: userRepo }));
 
@@ -46,6 +49,7 @@ const { rankedSeasonService: service } = await import("../ranked-season.service"
 const allMocks = [
   ...Object.values(seasonRepo),
   ...Object.values(automationRepo),
+  tournamentRepo.update,
   userRepo.getById,
   visibleOrganizationIdsFor,
 ];
@@ -185,6 +189,40 @@ describe("automation", () => {
     expect(at.getTime()).toBeGreaterThanOrEqual(Date.UTC(2026, 2, 16) - 1);
     expect(automationRepo.setNextSeasonNumber).toHaveBeenCalled();
     expect(out).toMatchObject({ enabled: true });
+  });
+
+  it("moves a running chain's end date onto its new duration", async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    seasonRepo.getSeasonWithConfig.mockImplementation(async () => ({
+      id: "s1",
+      status: "ongoing",
+      startDate: today,
+      endDate: today,
+      organizationId: null,
+      disciplineId: null,
+    }));
+
+    await service.setAutomation("s1", { enabled: true, mode: "chain", durationDays: 10 } as any, "u1");
+
+    const lastDay = new Date(Date.now() + 9 * 86_400_000).toISOString().slice(0, 10);
+    expect(tournamentRepo.update).toHaveBeenCalledWith("s1", { endDate: lastDay });
+  });
+
+  it("ends today a running season whose term is already over", async () => {
+    // Started 2026-01-01: a 30-day chain was over long before now.
+    await service.setAutomation("s1", { enabled: true, mode: "chain", durationDays: 30 } as any, "u1");
+
+    expect(tournamentRepo.update).toHaveBeenCalledWith("s1", { endDate: new Date().toISOString().slice(0, 10) });
+  });
+
+  it("previews the next number of an existing season, or of one still to be created", async () => {
+    expect(await service.previewNextSeasonNumber({ seasonId: "s1" }, "u1")).toBe(3);
+    expect(await service.previewNextSeasonNumber({ disciplineId: "d1" }, "u1")).toBe(4);
+    expect(seasonRepo.countStartedSeasons).toHaveBeenLastCalledWith({
+      status: "draft",
+      organizationId: null,
+      disciplineId: "d1",
+    });
   });
 
   it("only stores a disabled automation, and never moves a draft's rollover", async () => {

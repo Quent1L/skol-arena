@@ -8,6 +8,7 @@ vi.mock('../ranked.api', () => ({
     deleteAutomation: vi.fn(),
     rolloverNow: vi.fn(),
     getSeasonById: vi.fn(),
+    getNextSeasonNumber: vi.fn(),
   },
 }))
 vi.mock('@/i18n', () => ({
@@ -104,5 +105,25 @@ describe('rolloverNow', () => {
 
     expect(await service.rolloverNow('season-1')).toBeNull()
     expect(service.error.value).toBe('TOURNAMENT_INVALID_STATUS')
+  })
+})
+
+describe('fetchNextSeasonNumber', () => {
+  it('drops the keys it was given without a value', async () => {
+    vi.mocked(rankedApi.getNextSeasonNumber).mockResolvedValue({ nextSeasonNumber: 3 })
+
+    const number = await useRankedService().fetchNextSeasonNumber({
+      disciplineId: 'd1',
+      organizationId: undefined,
+    })
+
+    expect(number).toBe(3)
+    expect(rankedApi.getNextSeasonNumber).toHaveBeenCalledWith({ disciplineId: 'd1' })
+  })
+
+  it('falls back to null rather than failing the form', async () => {
+    vi.mocked(rankedApi.getNextSeasonNumber).mockRejectedValue(new Error('boom'))
+
+    expect(await useRankedService().fetchNextSeasonNumber({ seasonId: 's1' })).toBeNull()
   })
 })

@@ -35,6 +35,7 @@ export * from "./player";
 export * from "./game-rules";
 export * from "./rules-engine";
 export * from "./ranked";
+export * from "./season-term";
 export * from "./challenge";
 export * from "./challenge-math";
 export * from "./rewind";

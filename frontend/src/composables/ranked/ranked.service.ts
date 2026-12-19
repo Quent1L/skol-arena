@@ -18,6 +18,7 @@ import type {
   MmrChartPoint,
   WeeklyMmrLeaders,
   RankedSeasonAutomationInput,
+  NextSeasonNumberQuery,
 } from '@skol-arena/shared/types/index'
 import { calculateExpectedScore, formDataToApiPayload } from '@skol-arena/shared/types/index'
 
@@ -243,6 +244,20 @@ export function useRankedService() {
       return false
     } finally {
       loading.value = false
+    }
+  }
+
+  /**
+   * The `{n}` the form previews. A preview only: on failure the form keeps its fallback rather
+   * than surfacing an error over the season being edited.
+   */
+  async function fetchNextSeasonNumber(query: NextSeasonNumberQuery): Promise<number | null> {
+    // An absent key must stay absent: serialised, `undefined` would reach the server as a string.
+    const defined = Object.fromEntries(Object.entries(query).filter(([, value]) => value))
+    try {
+      return (await rankedApi.getNextSeasonNumber(defined)).nextSeasonNumber
+    } catch {
+      return null
     }
   }
 
@@ -528,6 +543,7 @@ export function useRankedService() {
     startSeason,
     endSeason,
     setAutomation,
+    fetchNextSeasonNumber,
     deleteAutomation,
     rolloverNow,
     loadLeaderboard,

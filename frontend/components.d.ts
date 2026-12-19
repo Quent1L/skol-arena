@@ -20,6 +20,7 @@ declare module 'vue' {
     AnnouncementPopup: typeof import('./src/components/announcement/AnnouncementPopup.vue')['default']
     AppChart: typeof import('./src/components/charts/AppChart.vue')['default']
     AppHeader: typeof import('./src/components/AppHeader.vue')['default']
+    AutomationTermNotice: typeof import('./src/components/ranked/AutomationTermNotice.vue')['default']
     AvatarCropDialog: typeof import('./src/components/avatar/AvatarCropDialog.vue')['default']
     AvatarEditor: typeof import('./src/components/avatar/AvatarEditor.vue')['default']
     AvatarLightbox: typeof import('./src/components/avatar/AvatarLightbox.vue')['default']

@@ -291,6 +291,15 @@
       "passwordsMismatch": "Les mots de passe ne correspondent pas"
     }
   },
+  "automationTermNotice": {
+    "chain": "Dernier jour de la saison : {lastDay} (inclus). Elle basculera sur la suivante dans la nuit qui suit, dans l'heure après {time}.",
+    "chainDraft": "Si la saison est démarrée aujourd'hui, son dernier jour sera le {lastDay} (inclus). Elle basculera sur la suivante dans la nuit qui suit, dans l'heure après {time}.",
+    "close": "Dernier jour de la saison : {lastDay} (inclus). Elle sera clôturée dans la nuit qui suit, dans l'heure après {time}.",
+    "elapsedChain": "Avec cette durée, la saison aurait dû se terminer le {lastDay}. Une fois enregistrée, elle sera clôturée dans l'heure, aujourd'hui deviendra son dernier jour et la suivante sera ouverte aussitôt.",
+    "elapsedClose": "La date de fin, le {lastDay}, est déjà passée. Une fois enregistrée, la saison sera clôturée dans l'heure.",
+    "elapsedCloseDraft": "La date de fin, le {lastDay}, est déjà passée. Une fois démarrée, la saison sera clôturée dans l'heure.",
+    "elapsedTitle": "Cette saison va se terminer tout de suite"
+  },
   "availableBadgesCard": {
     "subtitle": "Récompenses gagnables sur ce tournoi",
     "title": "Badges à débloquer"
@@ -836,7 +845,8 @@
     },
     "title": "Informations générales",
     "help": {
-      "maxSidesPerMatch": "2 pour des duels ; au-delà, un match peut opposer plusieurs camps (1v1v1, 2v2v2…)"
+      "maxSidesPerMatch": "2 pour des duels ; au-delà, un match peut opposer plusieurs camps (1v1v1, 2v2v2…)",
+      "endDate": "Incluse : les matchs joués ce jour-là comptent encore."
     }
   },
   "generateBracketDialog": {
@@ -1618,6 +1628,9 @@
     "automationModeChain": "Enchaîner une nouvelle saison",
     "automationModeClose": "Clôturer seulement",
     "automationTitle": "Fin de saison automatique",
+    "confirmElapsedConfirm": "Enregistrer quand même",
+    "confirmElapsedMessage": "Le terme de cette saison est déjà dépassé : elle sera clôturée dans l'heure qui suit l'enregistrement.",
+    "confirmElapsedTitle": "Clôturer la saison maintenant ?",
     "createSeason": "Créer la saison",
     "defaultNameWord": "Saison",
     "descriptionPlaceholder": "Description optionnelle de la saison",
@@ -1635,7 +1648,7 @@
     "helpAutomationModeChain": "La saison est clôturée au bout de la durée choisie, et la suivante est ouverte aussitôt.",
     "helpAutomationModeClose": "La saison est clôturée une fois sa date de fin passée. Aucune nouvelle saison n'est ouverte.",
     "helpCarryParticipants": "Sans cela, la nouvelle saison démarre sans aucun inscrit et personne ne peut créer de match tant que chacun ne s'est pas réinscrit.",
-    "helpDurationDays": "La date de fin de la saison est recalculée à partir de cette durée au démarrage.",
+    "helpDurationDays": "Le jour de démarrage compte comme le premier. La date de fin est recalculée à partir de cette durée au démarrage, et à chaque changement en cours de saison.",
     "helpNameTemplate": "{placeholder} est remplacé par le numéro de saison. La prochaine s'appellera « {example} ».",
     "helpParticipantsMinMatches": "0 réinscrit tous les joueurs inscrits, quel que soit leur nombre de matchs.",
     "helpSoftResetFactor": "0 = tout le monde repart au MMR de base, 1 = aucune compression. Le MMR repris est calculé par rapport à la médiane de la saison source.",
@@ -2543,7 +2556,7 @@
       "title": "Badges"
     },
     "dates": {
-      "end": "Fin",
+      "end": "Fin (incluse)",
       "start": "Début"
     },
     "participants": {
