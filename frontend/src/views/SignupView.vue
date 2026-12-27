@@ -138,9 +138,11 @@ const isValidating = ref(false)
 const remainingUses = ref<number | null>(0)
 
 // ?native=true (the hidden login bypass) also unlocks the native sign-up, and travels on.
-const nativeQuery = computed(() => (route.query.native === 'true' ? { native: 'true' } : {}))
+// ?login=native is its form for a shared invitation link.
+const forceNative = computed(() => route.query.native === 'true' || route.query.login === 'native')
+const nativeQuery = computed(() => (forceNative.value ? { native: 'true' } : {}))
 const emailPasswordEnabled = computed(
-  () => (config.value?.auth?.emailPassword?.enabled ?? true) || route.query.native === 'true',
+  () => (config.value?.auth?.emailPassword?.enabled ?? true) || forceNative.value,
 )
 const ssoProviders = computed(() => config.value?.auth?.oidc ?? [])
 const invitationRequired = computed(() => config.value?.auth?.invitationRequired ?? true)

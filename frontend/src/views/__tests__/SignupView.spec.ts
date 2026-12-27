@@ -27,6 +27,7 @@ const emailButton = (wrapper: ReturnType<typeof mountWithUi>) =>
 describe('SignupView', () => {
   beforeEach(() => {
     delete query.native
+    delete query.login
     push.mockClear()
     // Open sign-up with no code typed: the method choice shows straight away.
     config.value = {
@@ -47,6 +48,14 @@ describe('SignupView', () => {
 
   it('offers the native sign-up under ?native=true and keeps the flag', async () => {
     query.native = 'true'
+    const wrapper = mountWithUi(SignupView)
+    await flushPromises()
+    await emailButton(wrapper)!.trigger('click')
+    expect(push).toHaveBeenCalledWith({ path: '/register', query: { native: 'true' } })
+  })
+
+  it('takes ?login=native from a shared invitation link', async () => {
+    query.login = 'native'
     const wrapper = mountWithUi(SignupView)
     await flushPromises()
     await emailButton(wrapper)!.trigger('click')
