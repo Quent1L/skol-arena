@@ -155,6 +155,7 @@ export class TournamentService {
     await this.validateCreatePermissions(input.createdBy);
     // Same rule as on update: a super admin decides who may see a competition.
     if (input.organizationId) await this.requireSuperAdmin(input.createdBy);
+    await this.checkRulesExist(input.rulesId);
     await this.validateDraftLimit(input.createdBy);
     this.validateCreateInput(input);
 
@@ -174,6 +175,12 @@ export class TournamentService {
     const canCreate = await this.canCreateTournament(userId);
     if (!canCreate) {
       throw new ForbiddenError(ErrorCode.INSUFFICIENT_PERMISSIONS);
+    }
+  }
+
+  private async checkRulesExist(rulesId: string | null | undefined) {
+    if (rulesId && !(await gameRulesRepository.getById(rulesId))) {
+      throw new NotFoundError(ErrorCode.GAME_RULE_NOT_FOUND);
     }
   }
 
@@ -230,9 +237,7 @@ export class TournamentService {
       throw new BadRequestError(ErrorCode.INVALID_TOURNAMENT_MODE);
     }
 
-    if (input.rulesId && !(await gameRulesRepository.getById(input.rulesId))) {
-      throw new NotFoundError(ErrorCode.GAME_RULE_NOT_FOUND);
-    }
+    await this.checkRulesExist(input.rulesId);
   }
 
   /**
@@ -291,6 +296,7 @@ export class TournamentService {
       validationMode: input.validationMode ?? "strict",
       validationTimerHours: input.validationTimerHours ?? null,
       organizationId: input.organizationId,
+      rulesId: input.rulesId,
       createdBy: input.createdBy,
       status: "draft",
     });

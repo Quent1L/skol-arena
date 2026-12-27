@@ -51,6 +51,7 @@ export interface CreateTournamentData {
   validationMode?: ValidationMode;
   validationTimerHours?: number | null;
   organizationId?: string | null;
+  rulesId?: string | null;
   createdBy: string;
   status: TournamentStatus;
 }
@@ -124,6 +125,7 @@ export class TournamentRepository {
         validationTimerHours: data.validationTimerHours,
       }),
       ...(data.organizationId !== undefined && { organizationId: data.organizationId }),
+      ...(data.rulesId !== undefined && { rulesId: data.rulesId }),
     };
 
     try {

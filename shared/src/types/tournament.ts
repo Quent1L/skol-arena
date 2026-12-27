@@ -100,6 +100,7 @@ export interface CreateTournamentInput {
   validationMode?: ValidationMode;
   validationTimerHours?: number | null;
   organizationId?: string | null;
+  rulesId?: string | null;
   createdBy: string; // uuid
 }
 
@@ -238,6 +239,7 @@ const baseTournamentDataSchema = z.object({
   minScore: z.number().int().min(0).nullable().optional(),
   maxScore: z.number().int().min(0).nullable().optional(),
   organizationId: z.uuid().optional().nullable(),
+  rulesId: z.uuid().nullable().optional(),
   validationMode: validationModeSchema.default("strict").optional(),
   validationTimerHours: z.number().int().min(1).max(168).nullable().optional(),
 });

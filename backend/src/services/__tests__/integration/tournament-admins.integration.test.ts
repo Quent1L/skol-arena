@@ -7,8 +7,16 @@ import * as schema from "../../../db/schema";
 // Initialize the test database BEFORE any imports that use `db`.
 const testDb: PgliteDatabase<typeof schema> = await createTestDatabase();
 
-import { tournaments, tournamentAdmins, appUsers, user as betterAuthUser, organizations } from "../../../db/schema";
+import {
+  tournaments,
+  tournamentAdmins,
+  appUsers,
+  gameRules,
+  user as betterAuthUser,
+  organizations,
+} from "../../../db/schema";
 import { tournamentService } from "../../tournament.service";
+import { createTournamentRequestSchema } from "../../../schemas/tournament.schema";
 import { ErrorCode } from "../../../types/errors";
 
 type Role = "player" | "tournament_admin" | "super_admin";
@@ -144,6 +152,31 @@ describe("Tournament admins (integration)", () => {
     await expect(tournamentService.createTournament({ ...input, createdBy: ownerId })).rejects.toMatchObject({
       code: ErrorCode.INSUFFICIENT_PERMISSIONS,
     });
+  });
+
+  it("creates a tournament with its game rules, and refuses unknown ones", async () => {
+    const [rule] = await testDb
+      .insert(gameRules)
+      .values({ title: `Rules-${suffix()}`, content: "<p>Play fair</p>", createdBy: superAdminId })
+      .returning();
+    // Through the request schema: it used to strip the field before the service saw it.
+    const parse = (rulesId: string) =>
+      createTournamentRequestSchema.parse({
+        name: `Ruled-${suffix()}`,
+        mode: "championship",
+        teamMode: "flex",
+        minTeamSize: 1,
+        maxTeamSize: 1,
+        startDate: "2026-01-01",
+        endDate: "2026-12-31",
+        rulesId,
+      });
+
+    const created = await tournamentService.createTournament({ ...parse(rule!.id), createdBy: superAdminId });
+    expect((await tournamentService.getTournamentById(created!.id)).rulesId).toBe(rule!.id);
+    await expect(
+      tournamentService.createTournament({ ...parse(crypto.randomUUID()), createdBy: superAdminId }),
+    ).rejects.toMatchObject({ code: ErrorCode.GAME_RULE_NOT_FOUND });
   });
 
   it("stops counting an admin whose account lost the role", async () => {
