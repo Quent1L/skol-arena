@@ -123,6 +123,29 @@ describe("Tournament admins (integration)", () => {
     });
   });
 
+  it("creates a tournament inside its organization, for a super admin only", async () => {
+    const [org] = await testDb
+      .insert(organizations)
+      .values({ name: `Org-${suffix()}`, createdBy: superAdminId })
+      .returning();
+    const input = {
+      name: `Private-${suffix()}`,
+      mode: "championship" as const,
+      teamMode: "flex" as const,
+      minTeamSize: 1,
+      maxTeamSize: 1,
+      startDate: "2026-01-01",
+      endDate: "2026-12-31",
+      organizationId: org!.id,
+    };
+
+    const created = await tournamentService.createTournament({ ...input, createdBy: superAdminId });
+    expect((await tournamentService.getTournamentById(created!.id)).organizationId).toBe(org!.id);
+    await expect(tournamentService.createTournament({ ...input, createdBy: ownerId })).rejects.toMatchObject({
+      code: ErrorCode.INSUFFICIENT_PERMISSIONS,
+    });
+  });
+
   it("stops counting an admin whose account lost the role", async () => {
     await tournamentService.addCoAdmin(draftId, ownerId, coAdminId);
     await testDb.update(appUsers).set({ role: "player" }).where(eq(appUsers.id, coAdminId));

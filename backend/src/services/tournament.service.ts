@@ -153,6 +153,8 @@ export class TournamentService {
    */
   async createTournament(input: CreateTournamentInput) {
     await this.validateCreatePermissions(input.createdBy);
+    // Same rule as on update: a super admin decides who may see a competition.
+    if (input.organizationId) await this.requireSuperAdmin(input.createdBy);
     await this.validateDraftLimit(input.createdBy);
     this.validateCreateInput(input);
 
@@ -171,6 +173,13 @@ export class TournamentService {
   private async validateCreatePermissions(userId: string) {
     const canCreate = await this.canCreateTournament(userId);
     if (!canCreate) {
+      throw new ForbiddenError(ErrorCode.INSUFFICIENT_PERMISSIONS);
+    }
+  }
+
+  private async requireSuperAdmin(userId: string) {
+    const user = await userRepository.getById(userId);
+    if (user?.role !== "super_admin") {
       throw new ForbiddenError(ErrorCode.INSUFFICIENT_PERMISSIONS);
     }
   }
@@ -214,12 +223,7 @@ export class TournamentService {
   ) {
     const changesOrganization =
       input.organizationId !== undefined && (input.organizationId ?? null) !== tournament.organizationId;
-    if (changesOrganization) {
-      const user = await userRepository.getById(userId);
-      if (user?.role !== "super_admin") {
-        throw new ForbiddenError(ErrorCode.INSUFFICIENT_PERMISSIONS);
-      }
-    }
+    if (changesOrganization) await this.requireSuperAdmin(userId);
 
     const changesMode = input.mode !== undefined && input.mode !== tournament.mode;
     if (changesMode && (input.mode === "ranked" || tournament.mode === "ranked")) {
@@ -286,6 +290,7 @@ export class TournamentService {
       maxScore: input.maxScore ?? null,
       validationMode: input.validationMode ?? "strict",
       validationTimerHours: input.validationTimerHours ?? null,
+      organizationId: input.organizationId,
       createdBy: input.createdBy,
       status: "draft",
     });

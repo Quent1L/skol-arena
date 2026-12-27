@@ -99,6 +99,7 @@ export interface CreateTournamentInput {
   maxScore?: number | null;
   validationMode?: ValidationMode;
   validationTimerHours?: number | null;
+  organizationId?: string | null;
   createdBy: string; // uuid
 }
 
