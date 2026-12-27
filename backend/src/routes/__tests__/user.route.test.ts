@@ -65,6 +65,16 @@ mock.module("../../middleware/auth", () => ({
   resolveOptionalViewer: async (c: any) => (c.req.header("x-user") ? "u1" : null),
 }));
 
+const organizationService = {
+  getUserOrganizations: mock(async (..._a: any[]): Promise<any[]> => [{ id: "o1", name: "Club" }]),
+};
+mock.module("../../services/organization.service", () => ({ organizationService }));
+
+const assertPlayerVisible = mock(async (..._a: any[]): Promise<void> => {});
+const visibility = await import("../../services/visibility");
+mock.module("../../services/visibility", () => ({ ...visibility, assertPlayerVisible }));
+
+const { NotFoundError, ErrorCode } = await import("../../types/errors");
 const { default: users } = await import("../user.route");
 const { errorHandler } = await import("../../middleware/error");
 
@@ -99,6 +109,7 @@ describe("GET /users/me", () => {
 
     expect(res.status).toBe(200);
     expect(body).toMatchObject({ id: "u1", displayName: "Ann", avatarVersion: null });
+    expect(body.organizations).toEqual([{ id: "o1", name: "Club" }]);
     expect(body.betterAuth).toMatchObject({ id: "ba1", email: "ann@x.io" });
     expect(userService.getAppUserById).toHaveBeenCalledWith("u1");
   });
@@ -194,7 +205,7 @@ describe("search and compare", () => {
     const res = await app.request("/users/search?q=an&limit=5", { headers: authed });
 
     expect(res.status).toBe(200);
-    expect(userService.searchUsers).toHaveBeenCalledWith("an", 5);
+    expect(userService.searchUsers).toHaveBeenCalledWith("an", "u1", 5);
     expect((await app.request("/users/search?q=an")).status).toBe(401);
   });
 
@@ -214,6 +225,17 @@ describe("search and compare", () => {
 });
 
 describe("player pages", () => {
+  it.each(["", "/tournaments", "/stats", "/badges"])("answers 404 on /:id%s for a hidden player", async (path) => {
+    assertPlayerVisible.mockImplementationOnce(async () => {
+      throw new NotFoundError(ErrorCode.USER_NOT_FOUND);
+    });
+
+    const res = await app.request(`/users/${ID}${path}`, { headers: authed });
+
+    expect(res.status).toBe(404);
+    expect(assertPlayerVisible).toHaveBeenLastCalledWith(ID, "u1");
+  });
+
   it("serves a profile", async () => {
     const res = await app.request(`/users/${ID}`, { headers: authed });
 

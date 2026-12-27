@@ -48,7 +48,7 @@ describe("userService admin operations (integration)", () => {
   });
 
   it("searches, lists, and aggregates for the admin screens", async () => {
-    expect((await userService.searchUsers("Renamed")).map((u) => u.id)).toContain(player);
+    expect((await userService.searchUsers("Renamed", root)).map((u) => u.id)).toContain(player);
     expect((await userService.getAllUsers()).length).toBeGreaterThanOrEqual(3);
     const list = await userService.listUsersAdmin({
       limit: 50,

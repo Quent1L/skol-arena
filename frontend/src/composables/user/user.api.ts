@@ -13,6 +13,8 @@ export interface UserResponse {
   avatarVersion: string | null
   /** Match entry starts with this user already picked. */
   autoSelectSelfInMatch: boolean
+  /** Groups the user belongs to; only on `/users/me`. */
+  organizations?: { id: string; name: string }[]
   createdAt: string
   updatedAt: string
   betterAuth: {

@@ -1,4 +1,4 @@
-import { and, count, eq, sql } from "drizzle-orm";
+import { and, asc, count, eq, sql } from "drizzle-orm";
 import { db } from "../config/database";
 import { organizations, organizationMembers } from "../db/schema";
 import type { OrganizationMemberWithUser } from "@skol-arena/shared";
@@ -69,6 +69,15 @@ export class OrganizationRepository {
       columns: { organizationId: true },
     });
     return memberships.map((m) => m.organizationId);
+  }
+
+  async getUserOrganizations(userId: string): Promise<Array<{ id: string; name: string }>> {
+    return await db
+      .select({ id: organizations.id, name: organizations.name })
+      .from(organizationMembers)
+      .innerJoin(organizations, eq(organizationMembers.organizationId, organizations.id))
+      .where(eq(organizationMembers.userId, userId))
+      .orderBy(asc(organizations.name));
   }
 
   async getMembers(organizationId: string): Promise<OrganizationMemberWithUser[]> {

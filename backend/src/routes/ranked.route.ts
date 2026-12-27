@@ -41,6 +41,7 @@ import {
   rankedSeasonAutomationInputSchema,
 } from "@skol-arena/shared/types/index";
 import { requireAuth, resolveOptionalViewer } from "../middleware/auth";
+import { requirePlayerAccess } from "../middleware/player-access";
 import { requireTournamentAccess } from "../middleware/tournament-access";
 import { createAppHono } from "../types/hono";
 import { NotFoundError, BadRequestError, ErrorCode } from "../types/errors";
@@ -553,6 +554,7 @@ ranked.get(
 // GET /ranked/players/:playerId/career - Peak and average MMR, season by season
 ranked.get(
   "/players/:playerId/career",
+  requirePlayerAccess("playerId"),
   seasonRoute({
     summary: "Get a player's ranked career",
     description:
@@ -560,6 +562,7 @@ ranked.get(
       "peak and average MMR of that run and the ladder in force at the time. The " +
       "running season is included: unlike the season leaderboard, the record in " +
       "progress counts. Seasons under the placement threshold are flagged, not hidden.",
+    notFound: true,
     success: { description: "The player's seasons, newest first", schema: playerCareerSchema },
   }),
   async (c) => {

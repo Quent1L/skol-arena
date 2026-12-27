@@ -35,8 +35,9 @@ vi.mock('@/composables/pwa/pwa.install', () => ({
     triggerInstall: vi.fn(),
   }),
 }))
+const invitation = vi.hoisted(() => ({ joinOrganization: vi.fn(), validateCode: vi.fn() }))
 vi.mock('@/composables/invitation/invitation.service', () => ({
-  useInvitationService: () => ({ joinOrganization: vi.fn(), validateCode: vi.fn() }),
+  useInvitationService: () => invitation,
 }))
 
 const viewport = vi.hoisted(() => ({ isMobile: { value: false } }))
@@ -133,5 +134,68 @@ describe('SettingsView appearance section', () => {
 
     await wrapper.find('[data-testid="transparency-switch"]').trigger('click')
     expect(wrapper.find('[data-testid="transparency-level"]').exists()).toBe(false)
+  })
+})
+
+describe('SettingsView groups section', () => {
+  const me = (names?: string[]) =>
+    ({ betterAuth: {}, organizations: names?.map((name) => ({ id: name, name })) }) as never
+
+  it('lists the groups of the user', async () => {
+    vi.mocked(userApi.me).mockResolvedValue(me(['Club A', 'Club B']))
+    const { wrapper } = mountWith(['credential'])
+    await flushPromises()
+
+    const groups = wrapper.find('[data-testid="my-groups"]')
+    expect(groups.findAll('li').map((li) => li.text())).toEqual(['Club A', 'Club B'])
+    expect(groups.text()).not.toContain('settings.groups.none')
+  })
+
+  it('says so when the user is in none', async () => {
+    vi.mocked(userApi.me).mockResolvedValue(me([]))
+    const { wrapper } = mountWith(['credential'])
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="my-groups"]').text()).toContain('settings.groups.none')
+  })
+
+  it('claims nothing when the load fails', async () => {
+    vi.mocked(userApi.me).mockRejectedValue(new Error('offline'))
+    const { wrapper } = mountWith(['credential'])
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="my-groups"]').exists()).toBe(false)
+  })
+
+  it('shows a group as soon as it is joined', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.mocked(userApi.me).mockResolvedValue(me([]))
+      invitation.validateCode.mockResolvedValue({
+        organizationId: 'o1',
+        organizationName: 'Club A',
+      })
+      invitation.joinOrganization.mockResolvedValue({ organizationName: 'Club A' })
+      const { wrapper } = mountWith(['credential'])
+      await flushPromises()
+
+      const button = (root: ParentNode) =>
+        [...root.querySelectorAll('button')].find((b) => b.textContent?.includes('common.join'))!
+      button(wrapper.element as Element).click()
+      await flushPromises()
+      const input = document.querySelector<HTMLInputElement>('#org-code')!
+      input.value = 'tigre-riviere-soleil-lune'
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      await vi.advanceTimersByTimeAsync(600)
+
+      vi.mocked(userApi.me).mockResolvedValue(me(['Club A']))
+      button(document.querySelector('[role="dialog"]')!).click()
+      await flushPromises()
+
+      expect(invitation.joinOrganization).toHaveBeenCalledWith('tigre-riviere-soleil-lune')
+      expect(wrapper.find('[data-testid="my-groups"]').text()).toContain('Club A')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

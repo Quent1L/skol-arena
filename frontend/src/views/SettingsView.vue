@@ -254,6 +254,21 @@
 
         <!-- Groupes -->
         <SettingsSection :title="t('settings.groups.title')" icon="fas fa-users">
+          <div v-if="organizations" class="mb-4" data-testid="my-groups">
+            <p class="font-medium">{{ t('settings.groups.mine') }}</p>
+            <ul v-if="organizations.length" class="mt-2 flex flex-wrap gap-2">
+              <li v-for="organization in organizations" :key="organization.id" class="max-w-full">
+                <UBadge
+                  :label="organization.name"
+                  color="neutral"
+                  variant="subtle"
+                  size="lg"
+                  class="max-w-full"
+                />
+              </li>
+            </ul>
+            <p v-else class="text-sm opacity-70">{{ t('settings.groups.none') }}</p>
+          </div>
           <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
             <div>
               <p class="font-medium">{{ t('settings.groups.join') }}</p>
@@ -499,7 +514,7 @@ import { useAuth } from '@/composables/useAuth'
 import { z } from 'zod'
 import { changePasswordSchema, type ChangePasswordFormData } from '@/schemas/auth.schema'
 import { displayNameRegex } from '@skol-arena/shared'
-import { userApi } from '@/composables/user/user.api'
+import { userApi, type UserResponse } from '@/composables/user/user.api'
 import { useInvitationService } from '@/composables/invitation/invitation.service'
 import { useDebounceFn } from '@vueuse/core'
 import AvatarEditor from '@/components/avatar/AvatarEditor.vue'
@@ -649,6 +664,9 @@ async function onChangePassword({ data: values }: FormSubmitEvent<ChangePassword
   }
 }
 
+// Undefined until loaded: a failed load must not read as "no group".
+const organizations = ref<UserResponse['organizations']>()
+
 // Join organization dialog
 const { joinOrganization, validateCode: validateInvitationCode } = useInvitationService()
 
@@ -713,6 +731,11 @@ async function submitJoinOrg() {
     const result = await joinOrganization(joinOrgCode.value)
     joinOrgSuccessName.value = result.organizationName
     joinOrgSuccess.value = true
+    // The join itself succeeded: a failed refresh only leaves the list as it was.
+    organizations.value = await userApi
+      .me()
+      .then((user) => user.organizations)
+      .catch(() => organizations.value)
   } catch (err: unknown) {
     joinOrgError.value = err instanceof Error ? err.message : t('settings.groups.joinError')
   } finally {
@@ -729,6 +752,7 @@ onMounted(async () => {
     const user = await userApi.me()
     Object.assign(profile, { displayName: user.displayName, shortName: user.shortName })
     userEmail.value = user.betterAuth.email
+    organizations.value = user.organizations
   } catch {
     profileError.value = t('settings.profile.loadError')
   }

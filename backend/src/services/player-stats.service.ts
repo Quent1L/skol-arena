@@ -25,7 +25,7 @@ import type {
   PlayerTeamupRecord,
   PlayerComparisonResponse,
 } from "@skol-arena/shared";
-import { visibleOrganizationIdsFor } from "./visibility";
+import { assertPlayerVisible, visibleOrganizationIdsFor } from "./visibility";
 import { winRatePercent } from "../utils/win-rate";
 
 type ExtendedFilters = PlayerStatsFilters & { allowedModes?: string[] };
@@ -317,8 +317,8 @@ export class PlayerStatsService {
 
   /**
    * Returns the cache key for these filters, or null when the result is not cacheable.
-   * The global view depends on which organizations the viewer may see, so it is keyed
-   * by that scope: a member's cached page must never be served to an outsider.
+   * The result depends on which organizations the viewer may see, so it is keyed by
+   * that scope: a member's cached page must never be served to an outsider.
    */
   private statsCacheKey(filters: ExtendedFilters, visibleOrganizationIds: string[] | null): string | null {
     const isNarrowed = !!(
@@ -328,13 +328,12 @@ export class PlayerStatsService {
       filters.allowedModes?.length
     );
     if (isNarrowed) return null;
-    if (filters.tournamentId) return `stats:tournament:${filters.tournamentId}`;
 
     const scope =
       visibleOrganizationIds === null
         ? "all"
         : Bun.hash([...visibleOrganizationIds].sort(compareCodeUnits).join(",")).toString(36);
-    return `stats:global:${scope}`;
+    return filters.tournamentId ? `stats:tournament:${filters.tournamentId}:${scope}` : `stats:global:${scope}`;
   }
 
   async getPlayerStats(
@@ -411,6 +410,7 @@ export class PlayerStatsService {
     userFilters: PlayerStatsFilters,
     viewerId: string | null,
   ): Promise<PlayerComparisonResponse> {
+    await Promise.all([assertPlayerVisible(playerAId, viewerId), assertPlayerVisible(playerBId, viewerId)]);
     const visibleOrganizationIds = await visibleOrganizationIdsFor(viewerId);
     const validModes = ["championship", "ranked"] as const;
     const mode = validModes.includes(userFilters.tournamentMode as (typeof validModes)[number])

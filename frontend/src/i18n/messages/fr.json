@@ -2152,6 +2152,8 @@
       "joinDesc": "Accéder aux tournois privés d'un groupe",
       "joinError": "Erreur lors de l'adhésion au groupe.",
       "joinedPrefix": "Vous avez rejoint",
+      "mine": "Vos groupes",
+      "none": "Vous ne faites partie d'aucun groupe.",
       "notGroupCode": "Ce code n'est pas un code de groupe.",
       "title": "Groupes",
       "validating": "Validation en cours..."

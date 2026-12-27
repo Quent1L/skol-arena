@@ -46,18 +46,18 @@ describe("user search", () => {
 
   it("searchByName ignores case and accents", async () => {
     for (const query of ["eloise", "ELOISE", "Éloïse", "lefevre"]) {
-      const results = await userRepository.searchByName(query);
+      const results = await userRepository.searchByName(query, null, null);
       expect(results.map((u) => u.displayName)).toEqual(["Éloïse Lefèvre"]);
     }
   });
 
   it("searchByName matches an unaccented name from an accented query", async () => {
-    const results = await userRepository.searchByName("jéróme");
+    const results = await userRepository.searchByName("jéróme", null, null);
     expect(results.map((u) => u.displayName)).toEqual(["Jérôme Martin"]);
   });
 
   it("treats LIKE wildcards in the query literally", async () => {
-    const results = await userRepository.searchByName("bob_");
+    const results = await userRepository.searchByName("bob_", null, null);
     expect(results.map((u) => u.displayName)).toEqual(["Bob_Smith"]);
   });
 
@@ -82,8 +82,8 @@ describe("user search", () => {
     });
 
     it("falls back to a case-insensitive, accent-sensitive search", async () => {
-      expect(await userRepository.searchByName("eloise")).toEqual([]);
-      const results = await userRepository.searchByName("ÉLOÏSE");
+      expect(await userRepository.searchByName("eloise", null, null)).toEqual([]);
+      const results = await userRepository.searchByName("ÉLOÏSE", null, null);
       expect(results.map((u) => u.displayName)).toEqual(["Éloïse Lefèvre"]);
     });
 

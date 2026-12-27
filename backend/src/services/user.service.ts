@@ -17,6 +17,7 @@ import { logger } from "../utils/logger";
 import { toSafeDisplayName } from "../utils/display-name";
 import { withStrictEmailDelivery } from "../utils/email-delivery-context";
 import { avatarService } from "./avatar.service";
+import { visibleOrganizationIdsFor } from "./visibility";
 import type {
   AdminArchiveUserInput,
   AdminRestoreUserInput,
@@ -204,10 +205,11 @@ export class UserService {
   }
 
   /**
-   * Search users by name (authenticated). Returns lightweight player profiles.
+   * Search by name among the players the viewer may see. Returns lightweight player profiles.
    */
-  async searchUsers(query: string, limit = 10): Promise<PlayerProfile[]> {
-    const users = await userRepository.searchByName(query, limit);
+  async searchUsers(query: string, viewerId: string, limit = 10): Promise<PlayerProfile[]> {
+    const visibleOrganizationIds = await visibleOrganizationIdsFor(viewerId);
+    const users = await userRepository.searchByName(query, viewerId, visibleOrganizationIds, limit);
     return users.map((u) => ({ id: u.id, displayName: u.displayName, shortName: u.shortName }));
   }
 
