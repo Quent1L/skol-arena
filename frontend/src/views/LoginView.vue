@@ -101,7 +101,11 @@
           <!-- Sign-up link -->
           <div class="text-center text-sm">
             <span class="text-muted">{{ t('loginView.noAccount') }}</span>
-            <ULink to="/signup" class="ml-1 text-primary">{{ t('loginView.register') }}</ULink>
+            <ULink
+              :to="{ path: '/signup', query: forceNative ? { native: 'true' } : {} }"
+              class="ml-1 text-primary"
+              >{{ t('loginView.register') }}</ULink
+            >
           </div>
 
           <!-- Back to home -->
