@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.9.1](https://github.com/Quent1L/skol-arena/compare/2.9.0...2.9.1) (2026-12-27)
+
+### 🐛 Bug Fixes
+
+* **ranked:** scope the running season check to the organization ([3e75ed3](https://github.com/Quent1L/skol-arena/commit/3e75ed34c145346387d5afcc2cf661cda6e55ead))
+
 ## [2.9.0](https://github.com/Quent1L/skol-arena/compare/2.8.1...2.9.0) (2026-12-27)
 
 ### ✨ New Features
