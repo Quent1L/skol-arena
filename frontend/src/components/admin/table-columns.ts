@@ -46,9 +46,10 @@ export function hiddenBelow(breakpoint: keyof typeof HIDDEN_BELOW) {
 }
 
 // Opaque, or the cells scrolling underneath show through. The line is a pseudo-element
-// because a collapsed table border does not follow a sticky cell.
+// because a collapsed table border does not follow a sticky cell. None on phones, where the
+// secondary columns fold away and nothing scrolls underneath.
 const FROZEN =
-  'sticky z-1 bg-background before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-outline-variant'
+  'sticky z-1 bg-background before:absolute before:inset-y-0 before:left-0 before:bg-outline-variant md:before:w-px'
 
 /**
  * Column `meta` for a narrow trailing actions column, frozen on the right so the actions
