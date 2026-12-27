@@ -45,5 +45,27 @@ export function hiddenBelow(breakpoint: keyof typeof HIDDEN_BELOW) {
   return { class: { th: cls, td: cls } }
 }
 
-/** Column `meta` for a narrow trailing actions column. */
-export const ACTIONS_COLUMN_META = { class: { th: 'w-0 text-right', td: 'text-right' } }
+// Opaque, or the cells scrolling underneath show through. The line is a pseudo-element
+// because a collapsed table border does not follow a sticky cell.
+const FROZEN =
+  'sticky z-1 bg-background before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-outline-variant'
+
+/**
+ * Column `meta` for a narrow trailing actions column, frozen on the right so the actions
+ * stay in reach when the table scrolls sideways. `right-11` leaves room for the row
+ * toggle AdminTable may append after it.
+ */
+export const ACTIONS_COLUMN_META = {
+  class: {
+    th: `w-0 text-right right-0 not-last:right-11 ${FROZEN}`,
+    td: `text-right right-0 not-last:right-11 ${FROZEN}`,
+  },
+}
+
+/** Column `meta` for the row toggle, frozen too: 44px wide, matching `right-11` above. */
+export const EXPAND_COLUMN_META = {
+  class: {
+    th: 'w-0 pl-0 sticky right-0 z-1 bg-background',
+    td: 'w-0 pl-0 sticky right-0 z-1 bg-background',
+  },
+}
