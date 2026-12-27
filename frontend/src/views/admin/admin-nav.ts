@@ -5,6 +5,8 @@ export interface AdminSection {
   /** Short label, under `adminNav.*`. */
   navKey: string
   icon: string
+  /** Open to tournament admins too, not only to super admins. */
+  tournamentAdmin?: boolean
 }
 
 export interface AdminSectionGroup {
@@ -19,7 +21,12 @@ export const ADMIN_SECTION_GROUPS: AdminSectionGroup[] = [
     key: 'competition',
     sections: [
       { to: '/admin/disciplines', navKey: 'disciplines', icon: 'i-fa7-solid:gamepad' },
-      { to: '/admin/tournaments', navKey: 'tournaments', icon: 'i-fa7-solid:trophy' },
+      {
+        to: '/admin/tournaments',
+        navKey: 'tournaments',
+        icon: 'i-fa7-solid:trophy',
+        tournamentAdmin: true,
+      },
       { to: '/admin/ranked', navKey: 'ranked', icon: 'i-fa7-solid:ranking-star' },
       { to: '/admin/rules', navKey: 'rules', icon: 'i-fa7-solid:scroll' },
       { to: '/admin/rules-engine', navKey: 'rulesEngine', icon: 'i-fa7-solid:wand-magic-sparkles' },
@@ -50,6 +57,7 @@ export const ADMIN_SECTION_GROUPS: AdminSectionGroup[] = [
 export function buildAdminNavItems(
   t: (key: string) => string,
   currentPath: string,
+  isSuperAdmin: boolean,
 ): NavigationMenuItem[][] {
   const dashboard: NavigationMenuItem = {
     label: t('adminNav.dashboard'),
@@ -57,7 +65,13 @@ export function buildAdminNavItems(
     to: '/admin',
     active: currentPath === '/admin',
   }
-  const groups = ADMIN_SECTION_GROUPS.map((group) => [
+  const visibleGroups = isSuperAdmin
+    ? ADMIN_SECTION_GROUPS
+    : ADMIN_SECTION_GROUPS.map((group) => ({
+        ...group,
+        sections: group.sections.filter((section) => section.tournamentAdmin),
+      })).filter((group) => group.sections.length > 0)
+  const groups = visibleGroups.map((group) => [
     { label: t(`adminNav.groups.${group.key}`), type: 'label' as const },
     ...group.sections.map((section) => ({
       label: t(`adminNav.${section.navKey}`),
@@ -66,5 +80,5 @@ export function buildAdminNavItems(
       active: currentPath === section.to || currentPath.startsWith(`${section.to}/`),
     })),
   ])
-  return [[dashboard], ...groups]
+  return isSuperAdmin ? [[dashboard], ...groups] : groups
 }

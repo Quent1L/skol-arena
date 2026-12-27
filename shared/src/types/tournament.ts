@@ -72,6 +72,8 @@ export const baseTournamentSchema = z
     createdBy: z.string(),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
+    /** Whether the caller may administer it; answered when a tournament is read or updated. */
+    canManage: z.boolean().optional(),
   })
   .meta({ id: "Tournament" });
 
@@ -123,6 +125,20 @@ export interface UpdateTournamentInput {
   validationMode?: ValidationMode;
   validationTimerHours?: number | null;
 }
+
+/** Someone who administers one tournament: its owner, or a co-admin the owner added. */
+export const tournamentAdminSchema = z
+  .object({
+    userId: z.string(),
+    displayName: z.string(),
+    shortName: z.string(),
+    role: z.enum(["owner", "co_admin"]),
+  })
+  .meta({ id: "TournamentAdmin" });
+
+export type TournamentAdmin = z.infer<typeof tournamentAdminSchema>;
+
+export const addTournamentAdminSchema = z.object({ userId: z.uuid() });
 
 export interface ChangeTournamentStatusInput {
   status: TournamentStatus;
@@ -442,6 +458,9 @@ export interface TournamentSummary {
   participantCount: number;
   /** Whether the requesting user takes part in this event (false when unauthenticated) */
   isParticipant: boolean;
+  createdBy?: string;
+  /** Whether the requesting user may administer it; absent on ranked seasons */
+  canManage?: boolean;
 }
 
 export interface ClientTournamentSummary extends Omit<TournamentSummary, "startDate" | "endDate"> {

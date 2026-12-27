@@ -87,7 +87,8 @@
     "removeAvatarConfirmHeader": "Retirer la photo de profil",
     "removeAvatarConfirmMessage": "La photo de profil de {name} sera supprimée définitivement.",
     "avatarRemoved": "Photo de profil retirée",
-    "avatarRemoveError": "La photo n'a pas pu être retirée"
+    "avatarRemoveError": "La photo n'a pas pu être retirée",
+    "roleHelp": "Admin tournoi : crée des tournois et gère les siens. Pour lui confier un tournoi existant, ajoutez-le aux administrateurs dans la page de ce tournoi."
   },
   "adminUsersList": {
     "active": "Actif",
@@ -3464,5 +3465,21 @@
     "drawsShort": "N",
     "lossesShort": "D",
     "matchCount": "{count} match | {count} matchs"
+  },
+  "tournamentAdmins": {
+    "add": "Ajouter",
+    "addHelp": "Seuls les utilisateurs ayant le rôle « Admin tournoi » sont proposés.",
+    "addLabel": "Ajouter un co-administrateur",
+    "description": "Ils gèrent ce tournoi : réglages, participants, matchs et résultats. Seul le propriétaire choisit les co-administrateurs.",
+    "noCandidate": "Aucun autre admin tournoi disponible",
+    "placeholder": "Choisir un utilisateur",
+    "remove": "Retirer {name}",
+    "removeConfirm": "{name} ne pourra plus gérer ce tournoi.",
+    "removeTitle": "Retirer ce co-administrateur ?",
+    "roles": {
+      "co_admin": "Co-administrateur",
+      "owner": "Propriétaire"
+    },
+    "title": "Administrateurs"
   }
 }

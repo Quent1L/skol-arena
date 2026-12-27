@@ -52,7 +52,7 @@ async function getEditability(id: string): Promise<TournamentEditability> {
 }
 
 export function useTournamentService() {
-  const { currentUser, isSuperAdmin } = useAuth()
+  const { currentUser, appUser, isAdmin, isSuperAdmin } = useAuth()
   const { t } = useI18n()
 
   const tournaments = ref<TournamentListResponse[]>([])
@@ -66,23 +66,19 @@ export function useTournamentService() {
   const canCreateTournament = computed(() => {
     if (!currentUser.value) return false
     // Match backend logic - only tournament_admin or super_admin can create
-    return isSuperAdmin.value
+    return isAdmin.value
   })
 
   /**
    * Check if current user can manage a specific tournament
    */
-  function canManageTournament(_tournament: TournamentResponse | TournamentListResponse): boolean {
+  function canManageTournament(tournament: TournamentResponse | TournamentListResponse): boolean {
     if (!currentUser.value) return false
 
     if (isSuperAdmin.value) return true
 
-    // Tournament admins are not exposed on BaseTournament yet, so only super admins pass.
-    // Check if user is in the tournament admins
-    // return tournament.admins?.some((admin) => admin.user.id === currentUser.value?.id) ?? false
-
-    // For now, only super admin can manage
-    return false
+    // Answered by the server, which knows the tournament's owner and co-admins.
+    return tournament.canManage ?? false
   }
 
   /**
@@ -93,9 +89,8 @@ export function useTournamentService() {
 
     if (isSuperAdmin.value) return true
 
-    // Tournament owners cannot delete drafts until tournament admins are exposed.
-    // For now, only super admin can delete drafts.
-    return tournament.status === 'draft'
+    // Same rule as the server: a co-admin cannot delete, only the creator.
+    return tournament.status === 'draft' && tournament.createdBy === appUser.value?.id
   }
 
   /**

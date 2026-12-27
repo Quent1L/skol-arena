@@ -57,11 +57,22 @@ export async function requireAuth(to: RouteLocationNormalized) {
   }
 }
 
-/**
- * Middleware to verify that the user is an administrator
- */
-export async function requireAdmin(to: RouteLocationNormalized) {
-  const { isAuthenticated, isSuperAdmin, isInitialized, initialize } = useAuth()
+/** The admin area: super admins, and tournament admins for their own tournaments. */
+export function requireAdmin(to: RouteLocationNormalized) {
+  return requireRole(to, ({ isAdmin }) => isAdmin.value)
+}
+
+/** The admin screens that act on the whole instance. */
+export function requireSuperAdmin(to: RouteLocationNormalized) {
+  return requireRole(to, ({ isSuperAdmin }) => isSuperAdmin.value)
+}
+
+async function requireRole(
+  to: RouteLocationNormalized,
+  isAllowed: (auth: ReturnType<typeof useAuth>) => boolean,
+) {
+  const auth = useAuth()
+  const { isAuthenticated, isAdmin, isInitialized, initialize } = auth
 
   try {
     // Initialize the session if not already done
@@ -72,13 +83,14 @@ export async function requireAdmin(to: RouteLocationNormalized) {
     if (!isAuthenticated.value) {
       console.warn('No logged-in user')
       return loginRedirect(to)
-    } else if (isSuperAdmin.value) {
+    } else if (isAllowed(auth)) {
       console.log('User is admin, access granted')
       return
     } else {
-      console.warn('User logged in but not admin')
+      console.warn('User logged in but not allowed here')
       return {
-        path: '/',
+        // The one admin section open to a tournament admin.
+        path: isAdmin.value ? '/admin/tournaments' : '/',
         replace: true,
       }
     }

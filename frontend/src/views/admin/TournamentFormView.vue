@@ -213,6 +213,13 @@
         </template>
       </UCard>
     </UForm>
+
+    <!-- Outside the form: a co-admin is added or removed on the spot. -->
+    <TournamentAdminsCard
+      v-if="isEditMode && currentTournament"
+      :tournament-id="currentTournament.id"
+      class="mt-6"
+    />
   </div>
 </template>
 
@@ -240,6 +247,7 @@ import { useTournamentService } from '@/composables/tournament/tournament.servic
 import { useFormReferences } from '@/composables/useFormReferences'
 import { useAuth } from '@/composables/useAuth'
 import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
+import TournamentAdminsCard from './components/TournamentAdminsCard.vue'
 import FieldEditabilityNote from '@/components/forms/FieldEditabilityNote.vue'
 import GeneralInfoSection from '@/components/forms/sections/GeneralInfoSection.vue'
 import ScoreConstraintsSection from '@/components/forms/sections/ScoreConstraintsSection.vue'

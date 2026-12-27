@@ -87,7 +87,8 @@
     "removeAvatarConfirmHeader": "Remove profile picture",
     "removeAvatarConfirmMessage": "{name}'s profile picture will be permanently deleted.",
     "avatarRemoved": "Profile picture removed",
-    "avatarRemoveError": "The picture could not be removed"
+    "avatarRemoveError": "The picture could not be removed",
+    "roleHelp": "Tournament admin: creates tournaments and manages their own. To hand them an existing one, add them to the admins on that tournament's page."
   },
   "adminUsersList": {
     "active": "Active",
@@ -3464,5 +3465,21 @@
     "drawsShort": "D",
     "lossesShort": "L",
     "matchCount": "{count} match | {count} matches"
+  },
+  "tournamentAdmins": {
+    "add": "Add",
+    "addHelp": "Only users with the “Tournament admin” role are listed.",
+    "addLabel": "Add a co-admin",
+    "description": "They run this tournament: settings, participants, matches and results. Only the owner chooses the co-admins.",
+    "noCandidate": "No other tournament admin available",
+    "placeholder": "Choose a user",
+    "remove": "Remove {name}",
+    "removeConfirm": "{name} will no longer be able to manage this tournament.",
+    "removeTitle": "Remove this co-admin?",
+    "roles": {
+      "co_admin": "Co-admin",
+      "owner": "Owner"
+    },
+    "title": "Admins"
   }
 }

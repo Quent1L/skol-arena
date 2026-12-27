@@ -36,7 +36,13 @@
             <UFormField name="shortName" :label="t('adminUserFormView.shortNameLabel')">
               <UInput v-model="state.shortName" class="w-full" />
             </UFormField>
-            <UFormField name="role" :label="t('adminUserFormView.roleLabel')">
+            <UFormField
+              name="role"
+              :label="t('adminUserFormView.roleLabel')"
+              :help="
+                state.role === 'tournament_admin' ? t('adminUserFormView.roleHelp') : undefined
+              "
+            >
               <USelect v-model="state.role" :items="roleOptions" class="w-full" />
             </UFormField>
             <UFormField

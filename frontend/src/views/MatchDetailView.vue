@@ -635,7 +635,7 @@ function revealDelay(index: number): Record<string, string> {
 }
 
 const canManageMatch = computed(() => {
-  return appUser.value?.role === 'super_admin' || appUser.value?.role === 'tournament_admin'
+  return appUser.value?.role === 'super_admin' || !!match.value?.canManage
 })
 
 const isParticipant = computed(() => {
@@ -929,7 +929,9 @@ async function handleRespond(data: { type: 'agree' | 'dispute'; reason?: string 
 
   try {
     responding.value = true
-    match.value = await respondToMatch(
+    // Only reading a match answers `canManage`: carry it over.
+    const { canManage } = match.value
+    const updated = await respondToMatch(
       match.value.id,
       {
         type: data.type,
@@ -940,6 +942,7 @@ async function handleRespond(data: { type: 'agree' | 'dispute'; reason?: string 
         postFinalization: match.value.status === 'finalized',
       },
     )
+    match.value = { ...updated, canManage }
     syncMatchSubscription()
   } catch (err) {
     console.error('Error responding to match:', err)

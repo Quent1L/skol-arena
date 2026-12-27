@@ -47,6 +47,7 @@ vi.mock('vue-router', async (importOriginal) => {
 vi.mock('../guards', () => ({
   requireAuth: vi.fn(),
   requireAdmin: vi.fn(),
+  requireSuperAdmin: vi.fn(),
   requireSettingsAccess: vi.fn(),
   redirectIfAuthenticated: vi.fn(),
 }))
@@ -101,6 +102,11 @@ describe('route table', () => {
     expect(adminRoute.meta?.requiresAuth).toBe(true)
     expect(adminRoute.children?.length).toBeGreaterThan(0)
     expect(router.hasRoute('admin-tournaments')).toBe(true)
+  })
+
+  it('opens only the tournament screens to tournament admins', () => {
+    const open = adminRoute.children!.filter((r) => !r.beforeEnter).map((r) => r.path)
+    expect(open).toEqual(['tournaments', 'tournaments/new', 'tournaments/:id/edit'])
   })
 
   it('declares only lazily imported views', () => {

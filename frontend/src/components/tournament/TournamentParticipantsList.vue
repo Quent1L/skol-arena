@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div v-if="canAddParticipants" class="mb-4 flex justify-end">
+    <div v-if="canManage" class="mb-4 flex justify-end">
       <UButton
         :label="t('tournamentParticipantsList.addParticipant')"
         icon="i-fa7-solid:user-plus"
@@ -52,7 +52,7 @@
           <i class="fa fa-chevron-right text-muted text-xs shrink-0"></i>
         </RouterLink>
         <UButton
-          v-if="canAddParticipants"
+          v-if="canManage"
           icon="i-fa7-solid:user-minus"
           color="error"
           variant="ghost"
@@ -116,7 +116,6 @@ import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDate } from '@/utils/DateUtils'
 import type { ParticipantListItem } from '@skol-arena/shared'
-import { useAuth } from '@/composables/useAuth'
 import { useUserService } from '@/composables/user/user.service'
 import { useParticipantService } from '@/composables/participant.service'
 
@@ -124,6 +123,7 @@ interface Props {
   participants: ParticipantListItem[]
   loading?: boolean
   tournamentId: string
+  canManage?: boolean
 }
 
 const props = defineProps<Props>()
@@ -133,15 +133,12 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const { isAdmin } = useAuth()
 const { users, loading: loadingUsers, listUsers } = useUserService()
 const participantService = useParticipantService()
 
 const showAddParticipantDialog = ref(false)
 const selectedUserIds = ref<string[]>([])
 const addingParticipant = ref(false)
-
-const canAddParticipants = computed(() => isAdmin.value)
 
 const participantUserIds = computed(() => props.participants.map((p) => p.userId))
 

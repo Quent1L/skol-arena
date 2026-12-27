@@ -137,6 +137,8 @@ export const matchModelSchema = matchSchema
     // New entry-based fields (optional for backward compatibility)
     sides: z.array(matchSideModelSchema).optional(),
     result: matchResultModelSchema.optional(),
+    /** Whether the caller administers the tournament; only answered for a single match. */
+    canManage: z.boolean().optional(),
   })
   .meta({ id: "MatchModel" });
 
@@ -766,6 +768,8 @@ export interface MatchDetailConfirmation {
 }
 
 export interface ClientMatchDetail {
+  /** Whether the viewer administers the tournament; only answered when the match is read. */
+  canManage?: boolean;
   id: string;
   tournamentId: string;
   /** The challenge series the match counts for. */

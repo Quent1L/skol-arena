@@ -92,8 +92,10 @@ matches.get(
   async (c) => {
     const id = c.req.param("id")!;
     const match = await matchService.getMatchById(id);
-    await tournamentService.assertCanAccess(match.tournamentId, await resolveOptionalViewer(c));
-    return c.json(match);
+    const viewerId = await resolveOptionalViewer(c);
+    await tournamentService.assertCanAccess(match.tournamentId, viewerId);
+    const canManage = !!viewerId && (await matchService.canManageMatches(match.tournamentId, viewerId));
+    return c.json({ ...match, canManage });
   },
 );
 
