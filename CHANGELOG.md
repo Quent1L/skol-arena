@@ -1,5 +1,30 @@
 # Changelog
 
+## [2.9.0](https://github.com/Quent1L/skol-arena/compare/2.8.1...2.9.0) (2026-12-27)
+
+### ✨ New Features
+
+* **admin:** fit the user list on screen and freeze table actions ([da2d4a7](https://github.com/Quent1L/skol-arena/commit/da2d4a7a1ed38931bfc8af16798983f1bc2a9604))
+* **auth:** accept login=native on the sign-up link ([7e965b4](https://github.com/Quent1L/skol-arena/commit/7e965b402740a584274e16064198cbe264463ff0))
+* **organizations:** select every user at once when adding members ([38065c1](https://github.com/Quent1L/skol-arena/commit/38065c1ecfabf335f04acb45d45b95440bfeb6bf))
+* **tournaments:** let owners choose co-admins and open the admin area to them ([d48534d](https://github.com/Quent1L/skol-arena/commit/d48534d38eaf8183d8143f02b134d4a3afe2dc85))
+
+### 🐛 Bug Fixes
+
+* **auth:** let the native bypass reach sign-up ([fd244ab](https://github.com/Quent1L/skol-arena/commit/fd244abcd72fdff3d621266c009bbaf0e2873a5b))
+* **players:** hide players of organizations the viewer cannot access ([bff3a78](https://github.com/Quent1L/skol-arena/commit/bff3a78709c9d224492d694da76eeb169d45d35f))
+* **ranked:** show the edit button on finished seasons ([a0a2eeb](https://github.com/Quent1L/skol-arena/commit/a0a2eeb0cda4269be63da0ba90dc4b40753414fe))
+* **tournaments:** apply the organization chosen at creation ([b1a8bc5](https://github.com/Quent1L/skol-arena/commit/b1a8bc55c58403c1c2cfe01d0da9c7d43b22cbc9))
+* **tournaments:** keep the game rules chosen at creation ([a13c5fe](https://github.com/Quent1L/skol-arena/commit/a13c5fe7ba019952eef8fb975c021d23e0481ac8))
+
+### 🎨 Style
+
+* **admin:** drop the frozen column line on phones ([aecc4e7](https://github.com/Quent1L/skol-arena/commit/aecc4e715f52ca50cb975ecb97d174b203cfa183))
+
+### 📝 Documentation
+
+* **release-notes:** condense the notes of the next release ([a3f08cf](https://github.com/Quent1L/skol-arena/commit/a3f08cfe19232e4f80235b061a3e959b111746f7))
+
 ## [2.8.1](https://github.com/Quent1L/skol-arena/compare/2.8.0...2.8.1) (2026-12-14)
 
 ### 🐛 Bug Fixes
