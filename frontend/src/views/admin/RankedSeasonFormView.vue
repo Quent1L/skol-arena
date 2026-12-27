@@ -554,6 +554,7 @@ onMounted(async () => {
         maxTeamSize: s.maxTeamSize,
         maxSidesPerMatch: s.maxSidesPerMatch ?? 2,
         rulesId: s.rulesId ?? null,
+        organizationId: s.organizationId ?? null,
         scoreEnabled: s.scoreEnabled ?? true,
         minScore: s.minScore ?? null,
         maxScore: s.maxScore ?? null,

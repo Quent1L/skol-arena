@@ -7,6 +7,7 @@ import * as schema from "../../../db/schema";
 const testDb: PgliteDatabase<typeof schema> = await createTestDatabase();
 
 import { rankedSeasonService } from "../../ranked-season.service";
+import { rankedSeasonRepository } from "../../../repository/ranked-season.repository";
 import {
   appUsers,
   disciplines,
@@ -253,5 +254,54 @@ describe("Ranked season updates", () => {
 
     const err = await updateFails(season.id, { minTeamSize: 3 });
     expect(err.code).toBe(ErrorCode.INVALID_TEAM_SIZE);
+  });
+
+  it("allows one running season per discipline in each organization", async () => {
+    const [discipline] = await testDb
+      .insert(disciplines)
+      .values({ name: `Shared discipline ${Date.now()}` })
+      .returning();
+    const [orgA, orgB] = await testDb
+      .insert(organizations)
+      .values(["A", "B"].map((name) => ({ name: `Org ${name} ${Date.now()}`, createdBy: adminId })))
+      .returning();
+    const create = (organizationId?: string) =>
+      rankedSeasonService.createSeason(
+        {
+          name: `Season ${Math.random()}`,
+          ...dates(),
+          minTeamSize: 1,
+          maxTeamSize: 2,
+          disciplineId: discipline.id,
+          organizationId,
+        } as never,
+        adminId,
+      );
+    const setStatus = (id: string, status: "ongoing" | "finished") =>
+      testDb.update(tournaments).set({ status }).where(eq(tournaments.id, id));
+
+    const first = await create(orgA.id);
+    await setStatus(first.tournament.id, "ongoing");
+
+    await expect(create(orgA.id)).rejects.toMatchObject({ code: ErrorCode.SEASON_ALREADY_ACTIVE });
+    const drafts = [await create(orgB.id), await create(orgB.id)];
+    await rankedSeasonService.startSeason(drafts[0].tournament.id, adminId);
+    await expect(rankedSeasonService.startSeason(drafts[1].tournament.id, adminId)).rejects.toMatchObject({
+      code: ErrorCode.SEASON_ALREADY_ACTIVE,
+    });
+    const moveTo = (organizationId: string) =>
+      rankedSeasonService.updateSeason(first.tournament.id, { organizationId } as never, adminId);
+    await expect(moveTo(orgB.id)).rejects.toMatchObject({ code: ErrorCode.SEASON_ALREADY_ACTIVE });
+    await moveTo(orgA.id);
+    const global = await create();
+    await setStatus(global.tournament.id, "ongoing");
+    await expect(create()).rejects.toMatchObject({ code: ErrorCode.SEASON_ALREADY_ACTIVE });
+
+    // The automatic MMR source follows the same scope.
+    await setStatus(first.tournament.id, "finished");
+    const lastFinished = (organizationId: string | null) =>
+      rankedSeasonRepository.getLastFinishedSeason(discipline.id, organizationId);
+    expect((await lastFinished(orgA.id))?.id).toBe(first.tournament.id);
+    expect(await lastFinished(orgB.id)).toBeUndefined();
   });
 });

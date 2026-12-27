@@ -33,9 +33,9 @@ export interface RolloverReport {
  * Chains one ranked season into the next without an admin in the loop.
  *
  * The order below is forced by two existing rules, not by preference:
- * `runCreateSeason` refuses while the discipline still has an open/ongoing season, and the MMR
- * seeds may only be drawn from a source that is already `finished`. So the old season must close
- * first, which leaves the discipline with no active season for the few seconds the rollover
+ * `runCreateSeason` refuses while the discipline still has an open/ongoing season in the same
+ * organization, and the MMR seeds may only be drawn from a source that is already `finished`.
+ * So the old season must close first, which leaves the discipline with no active season for the few seconds the rollover
  * takes — matches cannot be created in that window. Every step past the close is replayable, and
  * `nextSeasonId` records completion, so a crash mid-rollover is resumed on the next tick.
  */
@@ -78,7 +78,7 @@ export class RankedSeasonRolloverService {
       throw new NotFoundError(ErrorCode.SEASON_AUTOMATION_NOT_FOUND);
     }
     // Already chained, or never started: neither has a successor to produce. A draft in
-    // particular would slip past the "one active season per discipline" guard and leave the
+    // particular would slip past the "one active season per discipline and organization" guard and leave the
     // discipline with two. A close-only automation never has one either — the plain End
     // action is what ends it early.
     if (automation.mode !== "chain" || automation.nextSeasonId || season.status !== "ongoing") {
@@ -109,7 +109,7 @@ export class RankedSeasonRolloverService {
     }
 
     // Every ranked season is created with one, but the column is nullable and the whole
-    // carry-over (ladder source, MMR source, "one active season") is scoped by discipline.
+    // carry-over (ladder source, MMR source, "one active season") is scoped by discipline (and organization).
     if (!season.disciplineId) {
       throw new BadRequestError(ErrorCode.TOURNAMENT_INVALID_STATUS);
     }

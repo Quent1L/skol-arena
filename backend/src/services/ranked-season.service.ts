@@ -445,10 +445,7 @@ export class RankedSeasonService {
    * same code path instead of inventing a system account.
    */
   async runCreateSeason(input: CreateRankedSeasonInput, createdBy: string) {
-    const existing = await rankedSeasonRepository.getActiveSeasonByDiscipline(input.disciplineId);
-    if (existing) {
-      throw new ConflictError(ErrorCode.SEASON_ALREADY_ACTIVE);
-    }
+    await this.assertNoActiveSeason(input.disciplineId, input.organizationId ?? null);
 
     const result = await rankedSeasonRepository.create(
       {
@@ -508,6 +505,7 @@ export class RankedSeasonService {
     if (season.status !== "draft") {
       throw new BadRequestError(ErrorCode.TOURNAMENT_INVALID_STATUS);
     }
+    await this.assertNoActiveSeason(season.disciplineId, season.organizationId);
 
     const config = await rankedSeasonRepository.getConfigByTournamentId(id);
     const baseMmr = config?.baseMmr ?? 1000;
@@ -695,6 +693,10 @@ export class RankedSeasonService {
     const enteredMatchCount = season.status === "draft" ? 0 : await matchRepository.countEnteredMatches(id);
     this.assertSeasonFieldsEditable(season, enteredMatchCount, input);
     assertTeamSizeRange(season, input);
+    const organizationId = input.organizationId ?? null;
+    if (season.status === "ongoing" && input.organizationId !== undefined && organizationId !== season.organizationId) {
+      await this.assertNoActiveSeason(season.disciplineId, organizationId);
+    }
 
     await this.applyTournamentUpdate(id, input);
     if (input.voteConfig) await tournamentRepository.update(id, { voteConfig: input.voteConfig });
@@ -985,7 +987,7 @@ export class RankedSeasonService {
     if (configuredSourceId) return configuredSourceId;
     const season = await rankedSeasonRepository.getSeasonWithConfig(seasonId);
     if (!season?.disciplineId) return null;
-    const lastSeason = await rankedSeasonRepository.getLastFinishedSeason(season.disciplineId);
+    const lastSeason = await rankedSeasonRepository.getLastFinishedSeason(season.disciplineId, season.organizationId);
     return lastSeason?.id ?? null;
   }
 
@@ -1346,6 +1348,14 @@ export class RankedSeasonService {
     const automation = await rankedSeasonAutomationRepository.getByTournamentId(id);
     if (!automation?.enabled || automation.mode !== "close") return;
     await this.scheduleTerm(id, automationTerm(automation, season));
+  }
+
+  /** One running season per discipline within an organization (or among the global ones). */
+  private async assertNoActiveSeason(disciplineId: string | null, organizationId: string | null): Promise<void> {
+    if (!disciplineId) return;
+    if (await rankedSeasonRepository.getActiveSeasonByDiscipline(disciplineId, organizationId)) {
+      throw new ConflictError(ErrorCode.SEASON_ALREADY_ACTIVE);
+    }
   }
 
   private async getSeasonOrThrow(id: string) {
