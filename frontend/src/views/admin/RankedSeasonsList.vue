@@ -152,8 +152,8 @@ const columns: TableColumn<RankedSeasonListItem>[] = [
   { id: 'actions', meta: ACTIONS_COLUMN_META },
 ]
 
-// A running season is no longer frozen: its metadata is always editable and its MMR
-// settings replay the season when changed. Only a finished one is closed for good.
+// No season is frozen: its metadata is always editable and its MMR settings replay the
+// season when changed, a finished one included.
 function rowActions(season: RankedSeasonListItem): RowAction[] {
   const chains = season.automation?.enabled && season.automation.mode === 'chain'
   return [
@@ -172,7 +172,6 @@ function rowActions(season: RankedSeasonListItem): RowAction[] {
       label: t('common.edit'),
       icon: 'i-fa7-solid:pen',
       to: `/admin/ranked/${season.id}/edit`,
-      hidden: season.status === 'finished',
     },
     {
       label: t('rankedSeasonsList.tooltipStart'),
