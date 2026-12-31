@@ -40,6 +40,26 @@ describe('TournamentCard', () => {
     expect(wrapper.text()).not.toContain('tournamentCard.period.endingSoon')
   })
 
+  it('keeps an event live through its whole last day', () => {
+    const tournament = makeSummary({
+      mode: 'ranked',
+      endDate: new Date(2026, 11, 31),
+    })
+    vi.useFakeTimers({ now: new Date(2026, 11, 31, 14, 6) })
+    try {
+      const lastDay = mount(TournamentCard, { props: { tournament } })
+      expect(lastDay.text()).not.toContain('tournamentCard.status.overdue')
+      expect(lastDay.text()).toContain('tournamentCard.period.endingSoon')
+      expect(lastDay.find('.progress-bar').exists()).toBe(true)
+
+      vi.setSystemTime(new Date(2027, 0, 1, 0, 0))
+      const dayAfter = mount(TournamentCard, { props: { tournament } })
+      expect(dayAfter.text()).toContain('tournamentCard.status.overdue')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('visual accent depending on the mode', () => {
     const ranked = mount(TournamentCard, {
       props: { tournament: makeSummary({ mode: 'ranked' }) },

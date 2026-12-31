@@ -150,6 +150,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { endOfDay } from 'date-fns'
 import type {
   BracketStage,
   ClientTournamentSummary,
@@ -176,14 +177,15 @@ const props = withDefaults(defineProps<Props>(), { variant: 'default' })
 
 const isFinished = computed(() => props.tournament.status === 'finished')
 
+/** `endDate` is a calendar day, parsed to its midnight: the event runs until that day is over. */
+const endTime = computed(() => endOfDay(props.tournament.endDate).getTime())
+
 /**
  * Still open or ongoing after its last day: nobody has closed it yet. For a player it is
  * over all the same, so it reads as ended, with the pending close said in the chip.
  */
 const isOverdue = computed(
-  () =>
-    ['open', 'ongoing'].includes(props.tournament.status) &&
-    new Date(props.tournament.endDate).getTime() <= Date.now(),
+  () => ['open', 'ongoing'].includes(props.tournament.status) && endTime.value <= Date.now(),
 )
 const isEnded = computed(() => isFinished.value || isOverdue.value)
 
@@ -342,16 +344,16 @@ function rankStanding(h: TournamentHighlight, rank: number): Standing {
 }
 
 const timeProgress = computed(() => {
-  const { status, startDate, endDate } = props.tournament
+  const { status, startDate } = props.tournament
   if (status !== 'ongoing' && status !== 'open') return 0
   const start = new Date(startDate).getTime()
-  const end = new Date(endDate).getTime()
+  const end = endTime.value
   if (end <= start) return 100
   return Math.min(100, Math.max(0, ((Date.now() - start) / (end - start)) * 100))
 })
 
 const periodLabel = computed(() => {
-  const { status, startDate, endDate } = props.tournament
+  const { status, startDate } = props.tournament
   const now = Date.now()
   const daysUntil = Math.ceil((new Date(startDate).getTime() - now) / 86_400_000)
   if (status === 'draft') {
@@ -362,7 +364,7 @@ const periodLabel = computed(() => {
   if (status === 'open' && daysUntil > 0) {
     return t('tournamentCard.period.startsIn', { days: daysUntil })
   }
-  const msLeft = new Date(endDate).getTime() - now
+  const msLeft = endTime.value - now
   if (msLeft < 86_400_000) return t('tournamentCard.period.endingSoon')
   if (status === 'open') return t('tournamentCard.period.registrationsOpen')
   return t('tournamentCard.period.daysLeft', { days: Math.ceil(msLeft / 86_400_000) })
