@@ -48,6 +48,35 @@ describe('useChallengeSummary', () => {
     expect(ws.stop).toHaveBeenCalled()
   })
 
+  it('drops the challenges of a season once another tournament is opened', async () => {
+    api.summary.mockResolvedValue(summary)
+    const id = ref<string | null>('season')
+    const scope = effectScope()
+    const result = scope.run(() => useChallengeSummary(id))!
+    await flushPromises()
+    expect(result.summary.value).toEqual(summary)
+
+    id.value = null
+    await flushPromises()
+    expect(result.summary.value).toBeNull()
+    scope.stop()
+  })
+
+  it('ignores a summary that arrives after the season was left', async () => {
+    let reply!: (value: unknown) => void
+    api.summary.mockReturnValue(new Promise((resolve) => (reply = resolve)))
+    const id = ref<string | null>('season')
+    const scope = effectScope()
+    const result = scope.run(() => useChallengeSummary(id))!
+
+    id.value = null
+    await flushPromises()
+    reply(summary)
+    await flushPromises()
+    expect(result.summary.value).toBeNull()
+    scope.stop()
+  })
+
   it('falls back to no challenges when the summary is refused', async () => {
     api.summary.mockRejectedValue(new Error('forbidden'))
     const scope = effectScope()

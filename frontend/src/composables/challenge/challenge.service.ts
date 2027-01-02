@@ -1,4 +1,4 @@
-import { computed, onScopeDispose, ref, watch, type Ref } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type {
   ChallengeAvailability,
@@ -20,24 +20,47 @@ export function onChallengesUpdated(tournamentId: () => string, handler: () => v
 }
 
 /**
+ * Data belonging to one season, emptied as soon as the season changes: a bracket opened
+ * after a ranked season must not inherit its challenges, nor a reply that lands late.
+ */
+function useSeasonData<T>(
+  tournamentId: Ref<string | null | undefined>,
+  load: (id: string) => Promise<T>,
+) {
+  const data = shallowRef<T | null>(null)
+
+  async function refresh() {
+    const id = tournamentId.value
+    if (!id) return
+    let loaded: T | null = null
+    try {
+      loaded = await load(id)
+    } catch {
+      // A visitor without access simply sees no challenges.
+    }
+    if (tournamentId.value === id) data.value = loaded
+  }
+
+  watch(
+    tournamentId,
+    () => {
+      data.value = null
+      return refresh()
+    },
+    { immediate: true },
+  )
+  onChallengesUpdated(() => tournamentId.value ?? '', refresh)
+  return { data, refresh }
+}
+
+/**
  * The viewer's challenge state in a season: whether challenges are on, the invitations
  * waiting for an answer (the Matches tab badge) and what blocks a new challenge.
  */
 export function useChallengeSummary(tournamentId: Ref<string | null | undefined>) {
-  const summary = ref<ChallengeSummary | null>(null)
-
-  async function refresh() {
-    if (!tournamentId.value) return
-    try {
-      summary.value = await challengeApi.summary(tournamentId.value)
-    } catch {
-      // A visitor without access simply sees no challenges.
-      summary.value = null
-    }
-  }
-
-  watch(tournamentId, refresh, { immediate: true })
-  onChallengesUpdated(() => tournamentId.value ?? '', refresh)
+  const { data: summary, refresh } = useSeasonData<ChallengeSummary>(tournamentId, (id) =>
+    challengeApi.summary(id),
+  )
   return { summary, refresh }
 }
 
@@ -47,24 +70,15 @@ export function useChallengeSummary(tournamentId: Ref<string | null | undefined>
  * player id. Empty while unknown.
  */
 export function useChallengeAvailability(tournamentId: Ref<string | null | undefined>) {
-  const availability = ref<ChallengeAvailability | null>(null)
-
-  async function refresh() {
-    if (!tournamentId.value) return
-    try {
-      availability.value = await challengeApi.availability(tournamentId.value)
-    } catch {
-      availability.value = null
-    }
-  }
+  const { data: availability, refresh } = useSeasonData<ChallengeAvailability>(tournamentId, (id) =>
+    challengeApi.availability(id),
+  )
 
   const byId = (list: ChallengeAvailability['players'] = []): Record<string, ChallengeBlocker[]> =>
     Object.fromEntries(list.map((p) => [p.id, p.blockers]))
   const blockersById = computed(() => byId(availability.value?.players))
   const challengerBlockersById = computed(() => byId(availability.value?.challengers))
 
-  watch(tournamentId, refresh, { immediate: true })
-  onChallengesUpdated(() => tournamentId.value ?? '', refresh)
   return { blockersById, challengerBlockersById, refresh }
 }
 
