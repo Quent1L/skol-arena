@@ -140,4 +140,38 @@ describe('MatchCard', () => {
       expect(badges.map((b) => b.element.nextElementSibling?.textContent)).toEqual(['B'])
     })
   })
+
+  /**
+   * Regression guard: points are recorded for every competition format, so a ranked card
+   * showed a championship star pill next to its MMR pill.
+   */
+  describe('player deltas', () => {
+    const mountDeltas = (mode: string, currentPlayerId?: string, mmrDelta = 18) =>
+      mountWithUi(MatchCard, {
+        props: {
+          entry: card([side(1, 1, ['a'], 3), side(2, 2, ['b'], 1)], {
+            tournament: { id: 't1', name: 'Cup', mode, scoreEnabled: true },
+            playerId: 'a',
+            mmrDelta,
+            pointsDelta: 3,
+          }),
+          currentPlayerId,
+        },
+      })
+
+    it.each([
+      ['ranked', 'a', true, false],
+      ['championship', 'a', false, true],
+      ['bracket', 'a', false, false],
+      ['ranked', undefined, false, false],
+    ])('in %s for viewer %s: MMR %s, points %s', (mode, viewer, mmr, points) => {
+      const wrapper = mountDeltas(mode, viewer)
+      expect(wrapper.find('[data-testid="mmr-delta"]').exists()).toBe(mmr)
+      expect(wrapper.find('[data-testid="points-delta"]').exists()).toBe(points)
+    })
+
+    it('reads the ranked outcome from the MMR delta, not from points', () => {
+      expect(mountDeltas('ranked', 'a', -40).text()).toContain('matchCard.loss')
+    })
+  })
 })
