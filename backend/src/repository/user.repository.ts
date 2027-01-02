@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, ne, or, ilike, sql } from "drizzle-orm";
 import { db } from "../config/database";
 import { foldedILike } from "../utils/accent-folding";
+import { playerVisibilityCondition } from "./organization-visibility";
 import { appUsers, organizationMembers, organizations, session, user } from "../db/schema";
 import type {
   AdminUserDeletionBlocker,
@@ -131,16 +132,36 @@ export class UserRepository {
   }
 
   /**
-   * Search users by display name or short name (case- and accent-insensitive)
+   * Search the players a viewer may see by display name or short name (case- and
+   * accent-insensitive)
    */
-  async searchByName(query: string, limit = 10) {
+  async searchByName(query: string, viewerId: string | null, visibleOrganizationIds: string[] | null, limit = 10) {
     const pattern = containsPattern(query);
-    return await db.query.appUsers.findMany({
-      where: or(foldedILike(appUsers.displayName, pattern), foldedILike(appUsers.shortName, pattern)),
-      columns: { id: true, displayName: true, shortName: true },
-      orderBy: (users, { asc }) => [asc(users.displayName)],
-      limit,
-    });
+    return await db
+      .select({ id: appUsers.id, displayName: appUsers.displayName, shortName: appUsers.shortName })
+      .from(appUsers)
+      .where(
+        and(
+          or(foldedILike(appUsers.displayName, pattern), foldedILike(appUsers.shortName, pattern)),
+          playerVisibilityCondition(viewerId, visibleOrganizationIds),
+        ),
+      )
+      .orderBy(asc(appUsers.displayName))
+      .limit(limit);
+  }
+
+  /** Whether the player exists and the viewer may see them. */
+  async isPlayerVisible(
+    playerId: string,
+    viewerId: string | null,
+    visibleOrganizationIds: string[] | null,
+  ): Promise<boolean> {
+    const rows = await db
+      .select({ id: appUsers.id })
+      .from(appUsers)
+      .where(and(eq(appUsers.id, playerId), playerVisibilityCondition(viewerId, visibleOrganizationIds)))
+      .limit(1);
+    return rows.length > 0;
   }
 
   /**

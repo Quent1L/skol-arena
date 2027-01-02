@@ -28,6 +28,8 @@ import {
   availableBadgesQuerySchema,
   badgeProgressSchema,
   mutationResultSchema,
+  tournamentAdminSchema,
+  addTournamentAdminSchema,
   tournamentRulesetSchema,
   tournamentEditabilitySchema,
 } from "@skol-arena/shared";
@@ -135,8 +137,12 @@ tournaments.get(
   async (c) => {
     const id = c.req.param("id")!;
     await assertTournamentAccess(c.get("user")?.id, id);
-    const tournament = await tournamentService.getTournamentById(id);
-    return c.json(tournament);
+    const viewerId = await resolveOptionalViewer(c);
+    const [tournament, canManage] = await Promise.all([
+      tournamentService.getTournamentById(id),
+      viewerId ? tournamentService.canManageTournament(id, viewerId) : false,
+    ]);
+    return c.json({ ...tournament, canManage });
   },
 );
 
@@ -218,7 +224,7 @@ tournaments.patch(
 
     const tournament = await tournamentService.updateTournament(id, appUserId, data);
 
-    return c.json(tournament);
+    return c.json({ ...tournament, canManage: true });
   },
 );
 
@@ -244,7 +250,7 @@ tournaments.patch(
 
     const tournament = await tournamentService.changeTournamentStatus(id, appUserId, status);
 
-    return c.json(tournament);
+    return c.json({ ...tournament, canManage: true });
   },
 );
 
@@ -267,6 +273,71 @@ tournaments.delete(
 
     const result = await tournamentService.deleteTournament(id, appUserId);
     return c.json(result);
+  },
+);
+
+// GET /tournaments/:id/admins - Who administers the tournament
+tournaments.get(
+  "/:id/admins",
+  requireAuth,
+  describe({
+    tags: TAGS,
+    summary: "List a tournament's admins",
+    description: "The owner and the co-admins. Restricted to them and to super admins.",
+    auth: true,
+    role: true,
+    success: { description: "The tournament's admins", schema: z.array(tournamentAdminSchema) },
+  }),
+  tournamentIdParam,
+  async (c) => c.json(await tournamentService.listAdmins(c.req.param("id")!, c.get("appUserId"))),
+);
+
+// POST /tournaments/:id/admins - Add a co-admin
+tournaments.post(
+  "/:id/admins",
+  requireAuth,
+  describe({
+    tags: TAGS,
+    summary: "Add a co-admin to a tournament",
+    description:
+      "Restricted to the owner and super admins. The user must hold the tournament admin role, " +
+      "and belong to the tournament's organization if it has one.",
+    auth: true,
+    role: true,
+    notFound: true,
+    conflict: true,
+    success: {
+      status: 201,
+      description: "The tournament's admins",
+      schema: z.array(tournamentAdminSchema),
+    },
+  }),
+  tournamentIdParam,
+  validate("json", addTournamentAdminSchema),
+  async (c) => {
+    const { userId } = c.req.valid("json");
+    const admins = await tournamentService.addCoAdmin(c.req.param("id")!, c.get("appUserId"), userId);
+    return c.json(admins, 201);
+  },
+);
+
+// DELETE /tournaments/:id/admins/:userId - Remove a co-admin
+tournaments.delete(
+  "/:id/admins/:userId",
+  requireAuth,
+  describe({
+    tags: TAGS,
+    summary: "Remove a co-admin from a tournament",
+    description: "Restricted to the owner and super admins. The owner cannot be removed.",
+    auth: true,
+    role: true,
+    notFound: true,
+    success: { description: "The tournament's admins", schema: z.array(tournamentAdminSchema) },
+  }),
+  validate("param", z.object({ id: z.uuid(), userId: z.uuid() })),
+  async (c) => {
+    const { id, userId } = c.req.valid("param");
+    return c.json(await tournamentService.removeCoAdmin(id, c.get("appUserId"), userId));
   },
 );
 

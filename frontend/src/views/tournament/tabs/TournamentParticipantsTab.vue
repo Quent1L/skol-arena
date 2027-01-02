@@ -8,6 +8,7 @@
       :participants="store.participants"
       :loading="store.loadingParticipants"
       :tournament-id="store.tournamentId"
+      :can-manage="store.canManageTournament"
       @participant-added="store.reloadParticipants()"
     />
   </div>

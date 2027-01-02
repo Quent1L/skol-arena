@@ -101,9 +101,9 @@ describe("userRepository (integration)", () => {
 
   describe("search and listing", () => {
     it("searches case- and accent-insensitively and treats wildcards literally", async () => {
-      const hits = await userRepository.searchByName("anais");
+      const hits = await userRepository.searchByName("anais", null, null);
       expect(hits.map((h) => h.id)).toContain(ann.app.id);
-      expect(await userRepository.searchByName("%")).toEqual([]);
+      expect(await userRepository.searchByName("%", null, null)).toEqual([]);
     });
 
     it("returns every user with their identity", async () => {

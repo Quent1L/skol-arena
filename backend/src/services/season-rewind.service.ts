@@ -413,7 +413,11 @@ export class SeasonRewindService {
     currentSeasonId: string,
   ): Promise<RewindConclusion["nextSeason"]> {
     if (!disciplineId) return null;
-    const next = await rankedSeasonRepository.getActiveSeasonByDiscipline(disciplineId);
+    const current = await rankedSeasonRepository.getSeasonWithConfig(currentSeasonId);
+    const next = await rankedSeasonRepository.getActiveSeasonByDiscipline(
+      disciplineId,
+      current?.organizationId ?? null,
+    );
     if (!next || next.id === currentSeasonId) return null;
     return { id: next.id, name: next.name, startDate: new Date(next.startDate) };
   }

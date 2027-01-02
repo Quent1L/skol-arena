@@ -1,4 +1,4 @@
-import { eq, and, count, ne, inArray } from "drizzle-orm";
+import { eq, and, count, ne, inArray, or } from "drizzle-orm";
 import { db } from "../config/database";
 import {
   tournaments,
@@ -14,6 +14,7 @@ import {
   type TeamMode,
   type TournamentStatus,
   type ValidationMode,
+  type TournamentAdmin,
   type TournamentScoringConfig,
   type ChampionshipConfig,
   type VoteConfig,
@@ -49,6 +50,8 @@ export interface CreateTournamentData {
   maxScore?: number | null;
   validationMode?: ValidationMode;
   validationTimerHours?: number | null;
+  organizationId?: string | null;
+  rulesId?: string | null;
   createdBy: string;
   status: TournamentStatus;
 }
@@ -84,6 +87,8 @@ export interface TournamentFilters {
   mode?: TournamentMode;
   createdBy?: string;
   excludeDraft?: boolean;
+  /** Drafts listed despite `excludeDraft`: the ones the viewer administers. */
+  visibleDraftIds?: string[];
   excludeRanked?: boolean;
   /** Requesting user, used to resolve `isParticipant`. Omit for anonymous callers. */
   viewerId?: string;
@@ -119,6 +124,8 @@ export class TournamentRepository {
       ...(data.validationTimerHours !== undefined && {
         validationTimerHours: data.validationTimerHours,
       }),
+      ...(data.organizationId !== undefined && { organizationId: data.organizationId }),
+      ...(data.rulesId !== undefined && { rulesId: data.rulesId }),
     };
 
     try {
@@ -167,11 +174,6 @@ export class TournamentRepository {
             id: true,
           },
         },
-        admins: {
-          with: {
-            user: true,
-          },
-        },
         scoringConfig: { columns: SCORING_CONFIG_COLUMNS },
         championshipConfig: { columns: CHAMPIONSHIP_CONFIG_COLUMNS },
         voteConfig: { columns: VOTE_CONFIG_COLUMNS },
@@ -206,7 +208,7 @@ export class TournamentRepository {
       conditions.push(eq(tournaments.createdBy, filters.createdBy));
     }
     if (filters?.excludeDraft) {
-      conditions.push(ne(tournaments.status, "draft"));
+      conditions.push(or(ne(tournaments.status, "draft"), inArray(tournaments.id, filters.visibleDraftIds ?? [])));
     }
     if (filters?.excludeRanked) {
       conditions.push(ne(tournaments.mode, "ranked"));
@@ -224,6 +226,7 @@ export class TournamentRepository {
         endDate: true,
         disciplineId: true,
         organizationId: true,
+        createdBy: true,
       },
       with: {
         discipline: { columns: { id: true, name: true, icon: true } },
@@ -364,16 +367,9 @@ export class TournamentRepository {
    * Check if user is tournament admin
    */
   async isUserTournamentAdmin(tournamentId: string, userId: string) {
-    const adminRecord = await db.query.tournamentAdmins.findFirst({
-      where: and(eq(tournamentAdmins.tournamentId, tournamentId), eq(tournamentAdmins.userId, userId)),
-    });
-
-    return !!adminRecord;
+    return (await this.getAdminUserIds(tournamentId)).includes(userId);
   }
 
-  /**
-   * List the users who administrate a tournament (owner and co-admins).
-   */
   /** The raw vote settings row of a tournament, or null when it never set any. */
   async getVoteConfig(tournamentId: string): Promise<VoteConfig | null> {
     const row = await db.query.tournamentVoteConfigs.findFirst({
@@ -399,24 +395,62 @@ export class TournamentRepository {
     return !!row;
   }
 
+  /** Users who administer a tournament: its owner and co-admins. */
   async getAdminUserIds(tournamentId: string): Promise<string[]> {
-    const records = await db.query.tournamentAdmins.findMany({
-      where: eq(tournamentAdmins.tournamentId, tournamentId),
-      columns: { userId: true },
-    });
-
-    return records.map((record) => record.userId);
+    return (await this.listAdmins(tournamentId)).map((admin) => admin.userId);
   }
 
-  /**
-   * Add tournament admin
-   */
-  async addAdmin(tournamentId: string, userId: string, role: "owner" | "co_admin") {
-    await db.insert(tournamentAdmins).values({
-      tournamentId,
-      userId,
-      role,
-    });
+  /** A user whose account lost its admin role keeps the row but no longer counts. */
+  async listAdmins(tournamentId: string): Promise<TournamentAdmin[]> {
+    return await db
+      .select({
+        userId: tournamentAdmins.userId,
+        displayName: appUsers.displayName,
+        shortName: appUsers.shortName,
+        role: tournamentAdmins.role,
+      })
+      .from(tournamentAdmins)
+      .innerJoin(appUsers, eq(appUsers.id, tournamentAdmins.userId))
+      .where(
+        and(
+          eq(tournamentAdmins.tournamentId, tournamentId),
+          inArray(appUsers.role, ["tournament_admin", "super_admin"]),
+        ),
+      )
+      .orderBy(tournamentAdmins.addedAt);
+  }
+
+  async getAdministeredTournamentIds(userId: string): Promise<string[]> {
+    const rows = await db
+      .select({ tournamentId: tournamentAdmins.tournamentId })
+      .from(tournamentAdmins)
+      .where(eq(tournamentAdmins.userId, userId));
+    return rows.map((row) => row.tournamentId);
+  }
+
+  /** False when the user already administers the tournament. */
+  async addAdmin(tournamentId: string, userId: string, role: "owner" | "co_admin"): Promise<boolean> {
+    const added = await db
+      .insert(tournamentAdmins)
+      .values({ tournamentId, userId, role })
+      .onConflictDoNothing()
+      .returning({ id: tournamentAdmins.id });
+    return added.length > 0;
+  }
+
+  /** Never removes the owner. False when there was no such co-admin. */
+  async removeCoAdmin(tournamentId: string, userId: string): Promise<boolean> {
+    const removed = await db
+      .delete(tournamentAdmins)
+      .where(
+        and(
+          eq(tournamentAdmins.tournamentId, tournamentId),
+          eq(tournamentAdmins.userId, userId),
+          eq(tournamentAdmins.role, "co_admin"),
+        ),
+      )
+      .returning({ id: tournamentAdmins.id });
+    return removed.length > 0;
   }
 
   /**

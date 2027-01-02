@@ -14,6 +14,10 @@ export class OrganizationService {
     return await organizationRepository.getAll();
   }
 
+  async getUserOrganizations(userId: string) {
+    return await organizationRepository.getUserOrganizations(userId);
+  }
+
   async joinViaCode(code: string, appUserId: string, betterAuthUserId: string, email: string, ipAddress?: string) {
     const invitation = await invitationRepository.findByCode(code);
     if (!invitation) {

@@ -69,7 +69,14 @@
 
             <div class="text-center text-sm">
               <span class="text-muted">{{ t('registerView.alreadyHaveAccount') }}</span>
-              <ULink to="/login" class="ml-1 text-primary">{{ t('registerView.login') }}</ULink>
+              <ULink
+                :to="{
+                  path: '/login',
+                  query: route.query.native === 'true' ? { native: 'true' } : {},
+                }"
+                class="ml-1 text-primary"
+                >{{ t('registerView.login') }}</ULink
+              >
             </div>
 
             <div class="text-center">

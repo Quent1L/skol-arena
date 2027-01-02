@@ -87,7 +87,8 @@
     "removeAvatarConfirmHeader": "Remove profile picture",
     "removeAvatarConfirmMessage": "{name}'s profile picture will be permanently deleted.",
     "avatarRemoved": "Profile picture removed",
-    "avatarRemoveError": "The picture could not be removed"
+    "avatarRemoveError": "The picture could not be removed",
+    "roleHelp": "Tournament admin: creates tournaments and manages their own. To hand them an existing one, add them to the admins on that tournament's page."
   },
   "adminUsersList": {
     "active": "Active",
@@ -1368,6 +1369,9 @@
     "renamedSummary": "Renamed",
     "roleMember": "Member",
     "roleOwner": "Owner",
+    "selectAll": "Select all ({count})",
+    "deselectAll": "Deselect all",
+    "selectedCount": "{count} selected",
     "selectUsersLabel": "Select users",
     "selectUsersPlaceholder": "Choose one or more users",
     "subtitle": "Create and manage user groups to restrict tournament access",
@@ -1639,7 +1643,7 @@
     "helpNameTemplate": "{placeholder} is replaced by the season number. The next one will be called “{example}”.",
     "helpParticipantsMinMatches": "0 re-registers every registered player, whatever their match count.",
     "helpSoftResetFactor": "0 = everyone restarts at the base MMR, 1 = no compression. The carried MMR is computed relative to the source season's median.",
-    "helpSourceMmrSeasonId": "Defaults to the last finished season of the discipline.",
+    "helpSourceMmrSeasonId": "Defaults to the last finished season of the discipline in the same organization.",
     "helpSourceTierSeasonId": "Tier structure will be copied when the season starts. The next field decides its MMR thresholds.",
     "helpTierScalingKeep": "The source season's MMR thresholds are copied as they are. Nothing is recalculated automatically.",
     "helpTierScalingPercentile": "Thresholds are rebuilt from the peak MMR of the source season's ranked players, then mapped onto the new season's scale.",
@@ -2153,6 +2157,8 @@
       "joinDesc": "Access a group's private tournaments",
       "joinError": "Error while joining the group.",
       "joinedPrefix": "You have joined",
+      "mine": "Your groups",
+      "none": "You are not in any group.",
       "notGroupCode": "This code is not a group code.",
       "title": "Groups",
       "validating": "Validating..."
@@ -3504,5 +3510,21 @@
       "title": "Reset the rounds?",
       "message": "Every round and its matches will be deleted. No result has been entered yet."
     }
+  },
+  "tournamentAdmins": {
+    "add": "Add",
+    "addHelp": "Only users with the “Tournament admin” role are listed.",
+    "addLabel": "Add a co-admin",
+    "description": "They run this tournament: settings, participants, matches and results. Only the owner chooses the co-admins.",
+    "noCandidate": "No other tournament admin available",
+    "placeholder": "Choose a user",
+    "remove": "Remove {name}",
+    "removeConfirm": "{name} will no longer be able to manage this tournament.",
+    "removeTitle": "Remove this co-admin?",
+    "roles": {
+      "co_admin": "Co-admin",
+      "owner": "Owner"
+    },
+    "title": "Admins"
   }
 }

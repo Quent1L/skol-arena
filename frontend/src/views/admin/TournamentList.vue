@@ -42,7 +42,7 @@
       class="mb-4"
     />
 
-    <AdminTable :data="tournaments" :columns="columns" :loading="loading">
+    <AdminTable :data="manageableTournaments" :columns="columns" :loading="loading">
       <template #name-cell="{ row }">
         <RouterLink
           :to="`/admin/tournaments/${row.original.id}/edit`"
@@ -90,7 +90,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
@@ -117,6 +117,9 @@ const {
   listTournaments,
   deleteTournament,
 } = useTournamentService()
+
+// The API lists every tournament the viewer can see, not only the ones they administer.
+const manageableTournaments = computed(() => tournaments.value.filter(canManageTournament))
 
 const selectedStatus = ref<TournamentStatus | undefined>()
 const selectedMode = ref<'championship' | 'bracket' | undefined>()

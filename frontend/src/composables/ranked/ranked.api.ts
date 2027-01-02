@@ -47,6 +47,7 @@ export type RankedSeason = {
   minScore?: number | null
   maxScore?: number | null
   rulesId?: string | null
+  organizationId?: string | null
   validationMode?: string | null
   validationTimerHours?: number | null
   rankedConfig?:

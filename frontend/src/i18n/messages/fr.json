@@ -87,7 +87,8 @@
     "removeAvatarConfirmHeader": "Retirer la photo de profil",
     "removeAvatarConfirmMessage": "La photo de profil de {name} sera supprimée définitivement.",
     "avatarRemoved": "Photo de profil retirée",
-    "avatarRemoveError": "La photo n'a pas pu être retirée"
+    "avatarRemoveError": "La photo n'a pas pu être retirée",
+    "roleHelp": "Admin tournoi : crée des tournois et gère les siens. Pour lui confier un tournoi existant, ajoutez-le aux administrateurs dans la page de ce tournoi."
   },
   "adminUsersList": {
     "active": "Actif",
@@ -1368,6 +1369,9 @@
     "renamedSummary": "Renommée",
     "roleMember": "Membre",
     "roleOwner": "Propriétaire",
+    "selectAll": "Tout sélectionner ({count})",
+    "deselectAll": "Tout désélectionner",
+    "selectedCount": "{count} sélectionné(s)",
     "selectUsersLabel": "Sélectionner des utilisateurs",
     "selectUsersPlaceholder": "Choisir un ou plusieurs utilisateurs",
     "subtitle": "Créez et gérez les groupes d'utilisateurs pour restreindre l'accès aux tournois",
@@ -1639,7 +1643,7 @@
     "helpNameTemplate": "{placeholder} est remplacé par le numéro de saison. La prochaine s'appellera « {example} ».",
     "helpParticipantsMinMatches": "0 réinscrit tous les joueurs inscrits, quel que soit leur nombre de matchs.",
     "helpSoftResetFactor": "0 = tout le monde repart au MMR de base, 1 = aucune compression. Le MMR repris est calculé par rapport à la médiane de la saison source.",
-    "helpSourceMmrSeasonId": "Par défaut, la dernière saison terminée de la discipline.",
+    "helpSourceMmrSeasonId": "Par défaut, la dernière saison terminée de la discipline dans la même organisation.",
     "helpSourceTierSeasonId": "La structure des rangs sera copiée au démarrage de la saison. Le champ suivant décide de ses seuils MMR.",
     "helpTierScalingKeep": "Les seuils MMR de la saison source sont recopiés à l'identique. Rien n'est recalculé automatiquement.",
     "helpTierScalingPercentile": "Les seuils sont recalculés à partir du peak MMR des joueurs classés de la saison source, puis ramenés sur l'échelle de la nouvelle saison.",
@@ -2153,6 +2157,8 @@
       "joinDesc": "Accéder aux tournois privés d'un groupe",
       "joinError": "Erreur lors de l'adhésion au groupe.",
       "joinedPrefix": "Vous avez rejoint",
+      "mine": "Vos groupes",
+      "none": "Vous ne faites partie d'aucun groupe.",
       "notGroupCode": "Ce code n'est pas un code de groupe.",
       "title": "Groupes",
       "validating": "Validation en cours..."
@@ -3504,5 +3510,21 @@
       "title": "Réinitialiser les rondes ?",
       "message": "Toutes les rondes et leurs matchs seront supprimés. Aucun résultat n'a encore été saisi."
     }
+  },
+  "tournamentAdmins": {
+    "add": "Ajouter",
+    "addHelp": "Seuls les utilisateurs ayant le rôle « Admin tournoi » sont proposés.",
+    "addLabel": "Ajouter un co-administrateur",
+    "description": "Ils gèrent ce tournoi : réglages, participants, matchs et résultats. Seul le propriétaire choisit les co-administrateurs.",
+    "noCandidate": "Aucun autre admin tournoi disponible",
+    "placeholder": "Choisir un utilisateur",
+    "remove": "Retirer {name}",
+    "removeConfirm": "{name} ne pourra plus gérer ce tournoi.",
+    "removeTitle": "Retirer ce co-administrateur ?",
+    "roles": {
+      "co_admin": "Co-administrateur",
+      "owner": "Propriétaire"
+    },
+    "title": "Administrateurs"
   }
 }

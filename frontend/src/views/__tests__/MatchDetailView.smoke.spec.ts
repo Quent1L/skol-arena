@@ -400,7 +400,7 @@ describe('MatchDetailView (finalized result correction)', () => {
       viewer.role = 'tournament_admin'
       confirm.mockResolvedValue(true)
       restoreMatch.mockResolvedValue({ id: 'm-1' })
-      const wrapper = await mountView(finalizedThenCancelled())
+      const wrapper = await mountView({ ...finalizedThenCancelled(), canManage: true })
       await restoreItem(wrapper)!.command()
       expect(restoreMatch).toHaveBeenCalledWith('m-1')
     })
@@ -408,8 +408,15 @@ describe('MatchDetailView (finalized result correction)', () => {
     it('is not offered to a player, on a never-finalized match, or in a bracket', async () => {
       expect(restoreItem(await mountView(finalizedThenCancelled()))).toBeUndefined()
       viewer.role = 'tournament_admin'
-      expect(restoreItem(await mountView(makeMatch('cancelled')))).toBeUndefined()
-      expect(restoreItem(await mountView(finalizedThenCancelled('bracket')))).toBeUndefined()
+      const managed = { canManage: true }
+      expect(
+        restoreItem(await mountView({ ...makeMatch('cancelled'), ...managed })),
+      ).toBeUndefined()
+      expect(
+        restoreItem(await mountView({ ...finalizedThenCancelled('bracket'), ...managed })),
+      ).toBeUndefined()
+      // The account role alone is not enough: someone else runs this tournament.
+      expect(restoreItem(await mountView(finalizedThenCancelled()))).toBeUndefined()
     })
   })
 })

@@ -86,6 +86,53 @@ export class TournamentService {
     return await tournamentRepository.isUserTournamentAdmin(tournamentId, userId);
   }
 
+  async listAdmins(tournamentId: string, userId: string) {
+    await this.checkUpdatePermissions(tournamentId, userId);
+    return await tournamentRepository.listAdmins(tournamentId);
+  }
+
+  /**
+   * Hands a tournament to another user. The account role is what opens the admin area,
+   * and a super admin grants it: an owner only picks among those who hold it.
+   */
+  async addCoAdmin(tournamentId: string, actorId: string, targetUserId: string) {
+    const tournament = await this.getTournamentById(tournamentId);
+    await this.checkOwnership(tournamentId, actorId);
+
+    const target = await userRepository.getById(targetUserId);
+    if (!target) throw new NotFoundError(ErrorCode.USER_NOT_FOUND);
+    if (target.role !== "tournament_admin") {
+      throw new BadRequestError(ErrorCode.TOURNAMENT_ADMIN_ROLE_REQUIRED);
+    }
+    // They could not open a competition of an organization they are not in.
+    const { organizationId } = tournament;
+    if (organizationId && !(await organizationRepository.isMember(organizationId, targetUserId))) {
+      throw new BadRequestError(ErrorCode.TOURNAMENT_ADMIN_NOT_IN_ORGANIZATION);
+    }
+    if (!(await tournamentRepository.addAdmin(tournamentId, targetUserId, "co_admin"))) {
+      throw new ConflictError(ErrorCode.TOURNAMENT_ADMIN_ALREADY_ADDED);
+    }
+    return await tournamentRepository.listAdmins(tournamentId);
+  }
+
+  async removeCoAdmin(tournamentId: string, actorId: string, targetUserId: string) {
+    await this.checkOwnership(tournamentId, actorId);
+    if (!(await tournamentRepository.removeCoAdmin(tournamentId, targetUserId))) {
+      throw new NotFoundError(ErrorCode.TOURNAMENT_ADMIN_NOT_FOUND);
+    }
+    return await tournamentRepository.listAdmins(tournamentId);
+  }
+
+  /** Choosing the co-admins stays with the owner: a co-admin cannot add or remove others. */
+  private async checkOwnership(tournamentId: string, userId: string) {
+    const user = await userRepository.getById(userId);
+    if (user?.role === "super_admin") return;
+    const admins = await tournamentRepository.listAdmins(tournamentId);
+    if (!admins.some((admin) => admin.userId === userId && admin.role === "owner")) {
+      throw new ForbiddenError(ErrorCode.INSUFFICIENT_PERMISSIONS);
+    }
+  }
+
   /**
    * Check if user can create tournaments
    */
@@ -108,6 +155,9 @@ export class TournamentService {
    */
   async createTournament(input: CreateTournamentInput) {
     await this.validateCreatePermissions(input.createdBy);
+    // Same rule as on update: a super admin decides who may see a competition.
+    if (input.organizationId) await this.requireSuperAdmin(input.createdBy);
+    await this.checkRulesExist(input.rulesId);
     await this.validateDraftLimit(input.createdBy);
     this.validateCreateInput(input);
 
@@ -126,6 +176,19 @@ export class TournamentService {
   private async validateCreatePermissions(userId: string) {
     const canCreate = await this.canCreateTournament(userId);
     if (!canCreate) {
+      throw new ForbiddenError(ErrorCode.INSUFFICIENT_PERMISSIONS);
+    }
+  }
+
+  private async checkRulesExist(rulesId: string | null | undefined) {
+    if (rulesId && !(await gameRulesRepository.getById(rulesId))) {
+      throw new NotFoundError(ErrorCode.GAME_RULE_NOT_FOUND);
+    }
+  }
+
+  private async requireSuperAdmin(userId: string) {
+    const user = await userRepository.getById(userId);
+    if (user?.role !== "super_admin") {
       throw new ForbiddenError(ErrorCode.INSUFFICIENT_PERMISSIONS);
     }
   }
@@ -169,21 +232,14 @@ export class TournamentService {
   ) {
     const changesOrganization =
       input.organizationId !== undefined && (input.organizationId ?? null) !== tournament.organizationId;
-    if (changesOrganization) {
-      const user = await userRepository.getById(userId);
-      if (user?.role !== "super_admin") {
-        throw new ForbiddenError(ErrorCode.INSUFFICIENT_PERMISSIONS);
-      }
-    }
+    if (changesOrganization) await this.requireSuperAdmin(userId);
 
     const changesMode = input.mode !== undefined && input.mode !== tournament.mode;
     if (changesMode && (input.mode === "ranked" || tournament.mode === "ranked")) {
       throw new BadRequestError(ErrorCode.INVALID_TOURNAMENT_MODE);
     }
 
-    if (input.rulesId && !(await gameRulesRepository.getById(input.rulesId))) {
-      throw new NotFoundError(ErrorCode.GAME_RULE_NOT_FOUND);
-    }
+    await this.checkRulesExist(input.rulesId);
   }
 
   /**
@@ -241,6 +297,8 @@ export class TournamentService {
       maxScore: input.maxScore ?? null,
       validationMode: input.validationMode ?? "strict",
       validationTimerHours: input.validationTimerHours ?? null,
+      organizationId: input.organizationId,
+      rulesId: input.rulesId,
       createdBy: input.createdBy,
       status: "draft",
     });
@@ -278,14 +336,19 @@ export class TournamentService {
     appUser?: { id: string; role: string } | null,
   ) {
     const isAdmin = appUser?.role === "super_admin";
+    const administered =
+      appUser?.role === "tournament_admin" ? await tournamentRepository.getAdministeredTournamentIds(appUser.id) : [];
     const repoFilters = {
       ...filters,
-      ...(!isAdmin && { excludeDraft: true }),
+      ...(!isAdmin && { excludeDraft: true, visibleDraftIds: administered }),
       // Exclude ranked seasons from the main tournament list (they have their own section)
       ...(!filters?.mode && { excludeRanked: true }),
       ...(appUser && { viewerId: appUser.id }),
     };
-    const allTournaments = await tournamentRepository.list(repoFilters);
+    const allTournaments = (await tournamentRepository.list(repoFilters)).map((t) => ({
+      ...t,
+      canManage: isAdmin || administered.includes(t.id),
+    }));
 
     if (isAdmin) return allTournaments;
 

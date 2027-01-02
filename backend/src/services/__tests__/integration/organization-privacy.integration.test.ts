@@ -16,8 +16,12 @@ import {
   organizationMembers,
   matches,
   matchSides,
+  tournamentParticipants,
 } from "../../../db/schema";
 import { playerStatsService } from "../../player-stats.service";
+import { userService } from "../../user.service";
+import { assertPlayerVisible } from "../../visibility";
+import { NotFoundError } from "../../../types/errors";
 import { rankedSeasonService } from "../../ranked-season.service";
 
 /**
@@ -138,5 +142,71 @@ describe("Organization privacy of public reads (integration)", () => {
 
     expect(forMember.stats.tournamentsParticipated).toBe(2);
     expect(forOutsider.stats.tournamentsParticipated).toBe(1);
+  });
+
+  it("does not serve a member's cached tournament stats to an outsider", async () => {
+    const filters = { tournamentId: privateTournamentId };
+    const forMember = await playerStatsService.getPlayerStats(playerId, filters, memberId);
+    const forOutsider = await playerStatsService.getPlayerStats(playerId, filters, outsiderId);
+
+    expect(forMember.stats.totalMatches).toBe(1);
+    expect(forOutsider.stats.totalMatches).toBe(0);
+  });
+
+  describe("who can see a player", () => {
+    let superAdminId: string;
+    let idleMemberId: string;
+    let registeredId: string;
+    let strangerId: string;
+
+    const search = async (query: string, viewerId: string) =>
+      (await userService.searchUsers(query, viewerId)).map((player) => player.id);
+
+    beforeAll(async () => {
+      superAdminId = await createUser("Root", "super_admin");
+      idleMemberId = await createUser("Idle");
+      registeredId = await createUser("Registered");
+      strangerId = await createUser("Stranger");
+      const [membership] = await testDb.select().from(organizationMembers).limit(1);
+      await testDb
+        .insert(organizationMembers)
+        .values({ organizationId: membership!.organizationId, userId: idleMemberId });
+      await testDb.insert(tournamentParticipants).values({ tournamentId: privateTournamentId, userId: registeredId });
+    });
+
+    it("hides the players of a private organization from outsiders", async () => {
+      for (const [name, id] of [
+        ["Member", memberId],
+        ["Idle", idleMemberId],
+        ["Registered", registeredId],
+      ] as const) {
+        expect(await search(name, outsiderId)).toEqual([]);
+        await expect(assertPlayerVisible(id, outsiderId)).rejects.toBeInstanceOf(NotFoundError);
+        expect(await search(name, memberId)).toEqual([id]);
+        expect(await search(name, superAdminId)).toEqual([id]);
+      }
+    });
+
+    it("shows the players of an open tournament to everyone", async () => {
+      expect(await search("Player", strangerId)).toEqual([playerId]);
+      expect(await search("Outsider", strangerId)).toEqual([outsiderId]);
+    });
+
+    it("always shows the viewer to themselves", async () => {
+      expect(await search("Stranger", strangerId)).toEqual([strangerId]);
+      expect(await search("Stranger", memberId)).toEqual([]);
+    });
+
+    it("refuses to compare with a hidden player, on either side", async () => {
+      await expect(playerStatsService.getComparison(playerId, memberId, {}, outsiderId)).rejects.toBeInstanceOf(
+        NotFoundError,
+      );
+      await expect(playerStatsService.getComparison(memberId, playerId, {}, outsiderId)).rejects.toBeInstanceOf(
+        NotFoundError,
+      );
+      expect((await playerStatsService.getComparison(playerId, memberId, {}, memberId)).playerB.player.id).toBe(
+        memberId,
+      );
+    });
   });
 });

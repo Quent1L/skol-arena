@@ -62,7 +62,7 @@ beforeEach(() => {
   tourRepo.list = async () => [];
   tourRepo.countByUserAndStatus = async () => 0;
   tourRepo.isUserTournamentAdmin = async () => false;
-  tourRepo.addAdmin = async () => undefined;
+  tourRepo.addAdmin = async () => true;
   tourRepo.getUser = async (_id: string) => undefined;
 
   partRepo = participantRepository as unknown as Partial<ParticipantRepository>;
@@ -312,6 +312,7 @@ describe("TournamentService - basic flows", () => {
     tourRepo.addAdmin = async (tournamentId: string, userId: string) => {
       addedAdminTournamentId = tournamentId;
       addedAdminUserId = userId;
+      return true;
     };
 
     const input: CreateTournamentInput = {
@@ -341,6 +342,7 @@ describe("TournamentService - basic flows", () => {
     let addedAdminTournamentId: string | null = null;
     tourRepo.addAdmin = async (tournamentId: string) => {
       addedAdminTournamentId = tournamentId;
+      return true;
     };
 
     const input: CreateTournamentInput = {

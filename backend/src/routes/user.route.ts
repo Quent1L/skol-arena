@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { requireAuth, resolveOptionalViewer } from "../middleware/auth";
+import { requirePlayerAccess } from "../middleware/player-access";
 import { userService } from "../services/user.service";
+import { organizationService } from "../services/organization.service";
 import { createAppHono } from "../types/hono";
 import { userRepository } from "../repository/user.repository";
 import { ForbiddenError, ErrorCode } from "../types/errors";
@@ -47,7 +49,10 @@ users.get(
     const betterAuthUser = c.get("user");
 
     // Get app user details
-    const appUser = await userService.getAppUserById(appUserId);
+    const [appUser, organizations] = await Promise.all([
+      userService.getAppUserById(appUserId),
+      organizationService.getUserOrganizations(appUserId),
+    ]);
 
     return c.json({
       id: appUser.id,
@@ -57,6 +62,7 @@ users.get(
       role: appUser.role,
       avatarVersion: appUser.avatarVersion ?? null,
       autoSelectSelfInMatch: appUser.autoSelectSelfInMatch,
+      organizations,
       createdAt: appUser.createdAt,
       updatedAt: appUser.updatedAt,
       // Include Better Auth user info as well
@@ -198,13 +204,14 @@ users.get(
   describe({
     tags: TAGS,
     summary: "Search players by name",
+    description: "Only players sharing an accessible competition or an organization with the caller.",
     auth: true,
     success: { description: "Matching players", schema: z.array(playerProfileSchema) },
   }),
   validate("query", userSearchSchema),
   async (c) => {
     const { q, limit } = c.req.valid("query");
-    const players = await userService.searchUsers(q, limit);
+    const players = await userService.searchUsers(q, c.get("appUserId"), limit);
     return c.json(players);
   },
 );
@@ -235,6 +242,7 @@ users.get(
 // GET /users/:id - Public player profile
 users.get(
   "/:id",
+  requirePlayerAccess(),
   describe({
     tags: TAGS,
     summary: "Get a player's public profile",
@@ -251,6 +259,7 @@ users.get(
 // GET /users/:id/tournaments - Tournaments list for filter dropdown
 users.get(
   "/:id/tournaments",
+  requirePlayerAccess(),
   describe({
     tags: TAGS,
     summary: "List the tournaments a player took part in",
@@ -271,6 +280,7 @@ users.get(
 // GET /users/:id/stats - Player stats (filterable)
 users.get(
   "/:id/stats",
+  requirePlayerAccess(),
   describe({
     tags: TAGS,
     summary: "Get a player's statistics",
@@ -292,9 +302,11 @@ users.get(
 // GET /users/:id/badges - Player badges (public)
 users.get(
   "/:id/badges",
+  requirePlayerAccess(),
   describe({
     tags: TAGS,
     summary: "List a player's badges",
+    notFound: true,
     success: {
       description: "Badges the player has earned",
       schema: z.object({ badges: z.array(playerBadgeSchema) }),

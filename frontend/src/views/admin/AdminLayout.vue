@@ -1,5 +1,5 @@
 <template>
-  <div class="mx-auto flex w-full max-w-screen-2xl gap-6 px-4 py-4 lg:px-6">
+  <div class="flex w-full gap-6 px-4 py-4 lg:px-6">
     <aside class="hidden w-60 shrink-0 lg:block" :aria-label="t('adminNav.menu')">
       <div class="sticky top-[calc(var(--app-header-h)+1rem)]">
         <UNavigationMenu orientation="vertical" :items="navItems" />
@@ -51,11 +51,13 @@ import { computed, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { BreadcrumbItem } from '@nuxt/ui'
+import { useAuth } from '@/composables/useAuth'
 import { buildAdminNavItems } from './admin-nav'
 
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
+const { isSuperAdmin } = useAuth()
 
 const menuOpen = ref(false)
 // The drawer only serves to pick a destination: close it once there.
@@ -64,7 +66,7 @@ watch(
   () => (menuOpen.value = false),
 )
 
-const navItems = computed(() => buildAdminNavItems(t, route.path))
+const navItems = computed(() => buildAdminNavItems(t, route.path, isSuperAdmin.value))
 
 /** Ancestors from `meta.parent`, root first, then the current page. */
 const breadcrumb = computed<BreadcrumbItem[]>(() => {

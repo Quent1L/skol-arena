@@ -95,6 +95,7 @@ describe("Fair-play & MVP votes (integration)", () => {
 
   beforeAll(async () => {
     admin = await createUser("Admin");
+    await testDb.update(appUsers).set({ role: "tournament_admin" }).where(eq(appUsers.id, admin));
     [alice, bob, carol, dave, member, outsider] = await Promise.all(
       ["Alice", "Bob", "Carol", "Dave", "Member", "Outsider"].map(createUser),
     );

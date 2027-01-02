@@ -45,6 +45,8 @@ export const appUserWithAuthSchema = appUserSchema
   .extend({
     /** The signed-in user's own setting, only on `/users/me`. */
     autoSelectSelfInMatch: z.boolean(),
+    /** Organizations the signed-in user belongs to, only on `/users/me`. */
+    organizations: z.array(z.object({ id: z.string(), name: z.string() })).optional(),
     betterAuth: z.object({
       id: z.string().optional(),
       email: z.string().optional(),

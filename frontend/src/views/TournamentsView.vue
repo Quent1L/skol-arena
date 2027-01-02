@@ -239,14 +239,14 @@ const GREETING_KEYS = ['salut', 'hey', 're'] as const
 const { t } = useI18n()
 const { tournaments, loading, error, listTournaments } = useTournamentService()
 const { seasons, loading: seasonsLoading, error: seasonsError, loadSeasons } = useRankedService()
-const { appUser, isSuperAdmin, isAuthenticated } = useAuth()
+const { appUser, isAdmin, isSuperAdmin, isAuthenticated } = useAuth()
 const { highlights, loadHighlights } = useTournamentHighlights()
 
 const selectedModes = ref<string[]>([])
 const selectedDisciplines = ref<string[]>([])
 const archivesOpen = ref(false)
 
-const canManageTournaments = computed(() => isAuthenticated.value && isSuperAdmin.value)
+const canManageTournaments = computed(() => isAuthenticated.value && isAdmin.value)
 // Kept alive (AppWrapper): only the first load shows the skeleton, a refresh on return
 // keeps the cards on screen.
 const loadedOnce = ref(false)

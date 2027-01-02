@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useTournamentService } from '../tournament/tournament.service'
 import {
   tournamentApi,
@@ -38,8 +38,12 @@ describe('useTournamentService', () => {
     vi.clearAllMocks()
     vi.mocked(useAuth).mockReturnValue({
       currentUser: mockCurrentUser,
+      appUser: mockCurrentUser,
       isSuperAdmin: mockIsSuperAdmin,
-    } as ReturnType<typeof useAuth>)
+      isAdmin: computed(
+        () => mockIsSuperAdmin.value || mockCurrentUser.value?.role === 'tournament_admin',
+      ),
+    } as unknown as ReturnType<typeof useAuth>)
   })
 
   describe('canCreateTournament', () => {
@@ -72,6 +76,14 @@ describe('useTournamentService', () => {
       expect(canManageTournament(tournament)).toBe(true)
     })
 
+    it('follows the server for a tournament admin', () => {
+      mockIsSuperAdmin.value = false
+      mockCurrentUser.value = { id: 'user-1', role: 'tournament_admin' }
+      const { canManageTournament } = useTournamentService()
+      expect(canManageTournament({ id: 't-1', canManage: true } as TournamentResponse)).toBe(true)
+      expect(canManageTournament({ id: 't-2' } as TournamentResponse)).toBe(false)
+    })
+
     it('should return false for regular user', () => {
       mockIsSuperAdmin.value = false
       mockCurrentUser.value = null
@@ -82,6 +94,9 @@ describe('useTournamentService', () => {
   })
 
   describe('canDeleteTournament', () => {
+    const mine = (status: string) =>
+      ({ id: 't-1', status, createdBy: 'user-1' }) as TournamentResponse
+
     it('super admin can delete anything', () => {
       mockIsSuperAdmin.value = true
       mockCurrentUser.value = { id: 'user-1', role: 'super_admin' }
@@ -89,12 +104,13 @@ describe('useTournamentService', () => {
       expect(canDeleteTournament({ id: 't-1', status: 'ongoing' } as TournamentResponse)).toBe(true)
     })
 
-    it('non-admin user: drafts only', () => {
+    it('creator: drafts only', () => {
       mockIsSuperAdmin.value = false
       mockCurrentUser.value = { id: 'user-1', role: 'player' }
       const { canDeleteTournament } = useTournamentService()
-      expect(canDeleteTournament({ id: 't-1', status: 'draft' } as TournamentResponse)).toBe(true)
-      expect(canDeleteTournament({ id: 't-1', status: 'open' } as TournamentResponse)).toBe(false)
+      expect(canDeleteTournament(mine('draft'))).toBe(true)
+      expect(canDeleteTournament(mine('open'))).toBe(false)
+      expect(canDeleteTournament({ ...mine('draft'), createdBy: 'user-2' })).toBe(false)
     })
 
     it('anonymous user cannot delete anything', () => {

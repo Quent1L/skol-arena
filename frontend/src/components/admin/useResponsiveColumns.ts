@@ -1,7 +1,7 @@
 import { computed, type Ref } from 'vue'
 import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
 import type { TableColumn } from '@nuxt/ui'
-import type { LabelledHeader } from './table-columns'
+import { EXPAND_COLUMN_META, type LabelledHeader } from './table-columns'
 
 type Breakpoint = keyof typeof breakpointsTailwind
 
@@ -58,10 +58,7 @@ export function useResponsiveColumns<T>(columns: Ref<TableColumn<T>[]>) {
   const tableColumns = computed<TableColumn<T>[]>(() =>
     detailColumns.value.length === 0
       ? columns.value
-      : [
-          ...columns.value,
-          { id: EXPAND_COLUMN_ID, header: '', meta: { class: { th: 'w-0', td: 'w-0 pl-0' } } },
-        ],
+      : [...columns.value, { id: EXPAND_COLUMN_ID, header: '', meta: EXPAND_COLUMN_META }],
   )
 
   const isNarrow = computed(() => !breakpoints.greaterOrEqual('md').value)

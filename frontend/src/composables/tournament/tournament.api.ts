@@ -8,6 +8,7 @@ import type {
   TournamentMode,
   TournamentRulesetResponse,
   TournamentEditability,
+  TournamentAdmin,
 } from '@skol-arena/shared/types/index'
 
 const BASE_URL = '/api/tournaments'
@@ -105,6 +106,21 @@ export const tournamentApi = {
     const response = await http.post<{ updatedMatches: number }>(
       `${BASE_URL}/${id}/recalculate-points`,
     )
+    return response.data
+  },
+
+  async listAdmins(id: string): Promise<TournamentAdmin[]> {
+    const response = await http.get<TournamentAdmin[]>(`${BASE_URL}/${id}/admins`)
+    return response.data
+  },
+
+  async addAdmin(id: string, userId: string): Promise<TournamentAdmin[]> {
+    const response = await http.post<TournamentAdmin[]>(`${BASE_URL}/${id}/admins`, { userId })
+    return response.data
+  },
+
+  async removeAdmin(id: string, userId: string): Promise<TournamentAdmin[]> {
+    const response = await http.delete<TournamentAdmin[]>(`${BASE_URL}/${id}/admins/${userId}`)
     return response.data
   },
 

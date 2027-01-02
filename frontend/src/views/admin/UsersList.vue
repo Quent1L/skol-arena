@@ -54,6 +54,7 @@
       :sorting-options="{ manualSorting: true, enableSortingRemoval: false }"
       :empty="t('adminUsersList.emptyState')"
       :page-size="0"
+      class="[&_td]:px-2 [&_th]:px-2"
     >
       <template #displayName-cell="{ row }">
         <div class="flex items-center gap-2">
@@ -65,7 +66,7 @@
             shape="square"
           />
           <div class="flex min-w-0 flex-col">
-            <span class="font-semibold whitespace-nowrap text-highlighted">
+            <span class="font-semibold text-highlighted">
               {{ row.original.displayName }}
             </span>
             <span class="text-xs text-muted">{{ row.original.shortName }}</span>
@@ -77,8 +78,8 @@
         </div>
       </template>
       <template #email-cell="{ row }">
-        <span class="inline-flex items-center gap-2">
-          {{ row.original.email ?? '—' }}
+        <span class="inline-flex min-w-36 items-center gap-2">
+          <span class="wrap-anywhere">{{ row.original.email ?? '—' }}</span>
           <UTooltip
             v-if="row.original.email && !row.original.emailVerified"
             :text="t('adminUsersList.emailNotVerified')"
@@ -307,7 +308,7 @@ const targetUser = ref<AdminUserListItem | null>(null)
 
 const columns: TableColumn<AdminUserListItem>[] = [
   { accessorKey: 'displayName', header: sortableHeader(t('adminUsersList.columnName')) },
-  { accessorKey: 'email', header: t('adminUsersList.columnEmail'), meta: hiddenBelow('md') },
+  { accessorKey: 'email', header: t('adminUsersList.columnEmail'), meta: hiddenBelow('xl') },
   // Aggregated from the `account` rows, so not a sortable SQL column.
   {
     accessorKey: 'authProviders',
@@ -322,12 +323,12 @@ const columns: TableColumn<AdminUserListItem>[] = [
   {
     accessorKey: 'createdAt',
     header: sortableHeader(t('adminUsersList.columnCreatedAt')),
-    meta: hiddenBelow('xl'),
+    meta: hiddenBelow('2xl'),
   },
   {
     accessorKey: 'lastLoginAt',
     header: sortableHeader(t('adminUsersList.columnLastLogin')),
-    meta: hiddenBelow('md'),
+    meta: hiddenBelow('xl'),
   },
   {
     accessorKey: 'matchCount',

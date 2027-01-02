@@ -104,7 +104,7 @@
             <UBadge color="info" variant="subtle" :label="String(members.length)" />
           </h3>
 
-          <div class="mb-4 flex flex-col gap-2 sm:flex-row">
+          <div class="flex flex-col gap-2 sm:flex-row">
             <USelectMenu
               v-model="selectedUserIds"
               :items="availableUsers"
@@ -114,7 +114,7 @@
               :loading="isLoadingUsers"
               :placeholder="t('organizationsView.selectUsersPlaceholder')"
               :aria-label="t('organizationsView.selectUsersLabel')"
-              class="flex-1"
+              class="min-w-0 flex-1"
               @update:open="(open) => open && ensureUsersLoaded()"
             />
             <UButton
@@ -125,6 +125,25 @@
               :loading="isAddingMembers"
               @click="handleAddMembers"
             />
+          </div>
+          <div class="mt-1 mb-4 flex flex-wrap items-center justify-between gap-2">
+            <UButton
+              v-if="availableUsers.length > 0"
+              :label="
+                allSelected
+                  ? t('organizationsView.deselectAll')
+                  : t('organizationsView.selectAll', { count: availableUsers.length })
+              "
+              color="neutral"
+              variant="ghost"
+              size="sm"
+              data-testid="toggle-all-users"
+              :disabled="isAddingMembers"
+              @click="toggleAllUsers"
+            />
+            <span v-if="selectedUserIds.length > 0" class="text-sm text-muted">
+              {{ t('organizationsView.selectedCount', { count: selectedUserIds.length }) }}
+            </span>
           </div>
 
           <div v-if="isLoadingMembers" class="flex justify-center py-4">
@@ -218,9 +237,15 @@ const selectedUserIds = ref<string[]>([])
 const isAddingMembers = ref(false)
 
 const memberUserIds = computed(() => members.value.map((m) => m.userId))
+// Archiving an account drops its sign-in identity: nobody is left to add.
 const availableUsers = computed(() =>
-  users.value.filter((u) => !memberUserIds.value.includes(u.id)),
+  users.value.filter((u) => u.externalId && !memberUserIds.value.includes(u.id)),
 )
+const allSelected = computed(() => selectedUserIds.value.length === availableUsers.value.length)
+
+function toggleAllUsers() {
+  selectedUserIds.value = allSelected.value ? [] : availableUsers.value.map((u) => u.id)
+}
 
 const columns: TableColumn<OrganizationWithMemberCount>[] = [
   { accessorKey: 'name', header: sortableHeader(t('common.name')) },
@@ -306,6 +331,8 @@ async function openManageDialog(org: OrganizationWithMemberCount) {
   editingName.value = org.name
   showManageDialog.value = true
   isLoadingMembers.value = true
+  // Opening the menu retries a failed load.
+  void ensureUsersLoaded()
   try {
     members.value = await getMembers(org.id)
   } finally {
@@ -391,11 +418,17 @@ async function handleAddMembers() {
   if (!selectedOrg.value || selectedUserIds.value.length === 0) return
   isAddingMembers.value = true
   try {
-    await Promise.all(selectedUserIds.value.map((uid) => addMember(selectedOrg.value!.id, uid)))
-    members.value = await getMembers(selectedOrg.value.id)
+    const orgId = selectedOrg.value.id
+    const results = await Promise.allSettled(
+      selectedUserIds.value.map((uid) => addMember(orgId, uid)),
+    )
+    // Refreshed even after a partial failure: a retry must not send the ones already added.
+    members.value = await getMembers(orgId)
     const idx = organizations.value.findIndex((o) => o.id === selectedOrg.value!.id)
     if (idx !== -1) organizations.value[idx].memberCount = members.value.length
-    selectedUserIds.value = []
+    selectedUserIds.value = selectedUserIds.value.filter((id) => !memberUserIds.value.includes(id))
+    const failure = results.find((result) => result.status === 'rejected')
+    if (failure) throw failure.reason
     toast.add({
       severity: 'success',
       summary: t('organizationsView.membersAddedSummary'),

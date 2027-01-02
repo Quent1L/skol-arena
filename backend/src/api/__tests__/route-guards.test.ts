@@ -33,6 +33,10 @@ const SERVICE_ENFORCED = new Map<string, string>([
   ["PATCH /tournaments/:id", "tournamentService.checkUpdatePermissions"],
   ["PATCH /tournaments/:id/status", "tournamentService.checkUpdatePermissions"],
   ["DELETE /tournaments/:id", "tournamentService.deleteTournament"],
+  ["GET /tournaments/:id/admins", "tournamentService.checkUpdatePermissions"],
+  // Owner or super_admin only
+  ["POST /tournaments/:id/admins", "tournamentService.checkOwnership"],
+  ["DELETE /tournaments/:id/admins/:userId", "tournamentService.checkOwnership"],
   ["POST /tournaments/:id/participants/add", "tournamentService.adminAddParticipant"],
   ["DELETE /tournaments/:id/participants/:userId", "tournamentService.adminRemoveParticipant"],
   ["DELETE /tournaments/:id/cache", "standingsService.clearCache"],

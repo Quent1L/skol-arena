@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { type TournamentAdminRole } from "./enums";
 
 // ============================================
 // Types and interfaces for static teams
@@ -46,15 +45,6 @@ export type CreateTeamInput = z.infer<typeof createTeamSchema>;
 // ============================================
 // Types kept for backward compatibility
 // ============================================
-
-export interface TournamentAdmin {
-  id: string;
-  tournamentId: string;
-  userId: string;
-  role: TournamentAdminRole;
-  assignedAt: string;
-  assignedBy: string;
-}
 
 // ============================================
 // Types for statistics

@@ -156,11 +156,13 @@ export class RankedSeasonRepository {
     });
   }
 
-  async getActiveSeasonByDiscipline(disciplineId: string) {
+  /** Each organization runs its own seasons; `null` is the scope of the global ones. */
+  async getActiveSeasonByDiscipline(disciplineId: string, organizationId: string | null) {
     return await db.query.tournaments.findFirst({
       where: and(
         eq(tournaments.mode, "ranked"),
         eq(tournaments.disciplineId, disciplineId),
+        organizationId ? eq(tournaments.organizationId, organizationId) : isNull(tournaments.organizationId),
         inArray(tournaments.status, ["open", "ongoing"] as TournamentStatus[]),
       ),
     });
@@ -504,11 +506,13 @@ export class RankedSeasonRepository {
     });
   }
 
-  async getLastFinishedSeason(disciplineId: string) {
+  /** Same scope as `getActiveSeasonByDiscipline`. */
+  async getLastFinishedSeason(disciplineId: string, organizationId: string | null) {
     return await db.query.tournaments.findFirst({
       where: and(
         eq(tournaments.mode, "ranked"),
         eq(tournaments.disciplineId, disciplineId),
+        organizationId ? eq(tournaments.organizationId, organizationId) : isNull(tournaments.organizationId),
         eq(tournaments.status, "finished"),
       ),
       orderBy: (t, { desc }) => [desc(t.endDate)],

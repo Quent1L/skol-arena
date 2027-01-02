@@ -95,11 +95,11 @@ import { useAuth } from '@/composables/useAuth'
 
 const { t } = useI18n()
 const router = useRouter()
-const { isAuthenticated, isSuperAdmin } = useAuth()
+const { isAuthenticated, isAdmin } = useAuth()
 
 // Permissions
 const canManageTournaments = computed(() => {
-  return isAuthenticated.value && isSuperAdmin.value
+  return isAuthenticated.value && isAdmin.value
 })
 
 // Actions

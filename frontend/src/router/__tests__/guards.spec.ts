@@ -7,6 +7,7 @@ import { NETWORK_ERROR } from '@/utils/HttpErrors'
 import {
   requireAuth,
   requireAdmin,
+  requireSuperAdmin,
   requireSettingsAccess,
   redirectIfAuthenticated,
 } from '../guards'
@@ -93,6 +94,12 @@ describe('requireAdmin', () => {
   it('lets a super admin through', async () => {
     setAuth({ user: { id: 'u1', email: 'a@b.c' }, role: 'super_admin' })
     expect(await requireAdmin(to)).toBeUndefined()
+  })
+
+  it('lets a tournament admin in, but not on the super admin screens', async () => {
+    setAuth({ user: { id: 'u1', email: 'a@b.c' }, role: 'tournament_admin' })
+    expect(await requireAdmin(to)).toBeUndefined()
+    expect(await requireSuperAdmin(to)).toEqual({ path: '/admin/tournaments', replace: true })
   })
 
   it('sends a logged-in player back to home', async () => {

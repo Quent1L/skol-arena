@@ -102,7 +102,7 @@
           />
 
           <div class="text-center">
-            <ULink to="/login" class="text-sm text-primary">{{
+            <ULink :to="{ path: '/login', query: nativeQuery }" class="text-sm text-primary">{{
               t('signupView.backToLogin')
             }}</ULink>
           </div>
@@ -137,7 +137,13 @@ const codeError = ref('')
 const isValidating = ref(false)
 const remainingUses = ref<number | null>(0)
 
-const emailPasswordEnabled = computed(() => config.value?.auth?.emailPassword?.enabled ?? true)
+// ?native=true (the hidden login bypass) also unlocks the native sign-up, and travels on.
+// ?login=native is its form for a shared invitation link.
+const forceNative = computed(() => route.query.native === 'true' || route.query.login === 'native')
+const nativeQuery = computed(() => (forceNative.value ? { native: 'true' } : {}))
+const emailPasswordEnabled = computed(
+  () => (config.value?.auth?.emailPassword?.enabled ?? true) || forceNative.value,
+)
 const ssoProviders = computed(() => config.value?.auth?.oidc ?? [])
 const invitationRequired = computed(() => config.value?.auth?.invitationRequired ?? true)
 // Open sign-up: a code is optional, but a typed code that does not work must not be ignored.
@@ -219,6 +225,6 @@ function storeInvitationCode() {
 
 function proceedToEmailPasswordRegistration() {
   storeInvitationCode()
-  router.push('/register')
+  router.push({ path: '/register', query: nativeQuery.value })
 }
 </script>

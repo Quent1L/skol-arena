@@ -1,12 +1,13 @@
 import type { RouteRecordRaw } from 'vue-router'
-import { requireAdmin } from './guards'
+import { requireAdmin, requireSuperAdmin } from './guards'
 import { i18n } from '@/i18n'
 
 const t = (key: string) => i18n.global.t(key)
 
 /**
- * Every admin screen renders inside AdminLayout (sidebar + page header). The guard
- * and the auth requirement live on the layout route, so they cover every child.
+ * Every admin screen renders inside AdminLayout (sidebar + page header). The auth
+ * requirement and the admin guard live on the layout route, so they cover every child;
+ * all but the tournament screens then require a super admin (see `adminRoute`).
  * Route names, paths and `meta.parent` (breadcrumb chain) are unchanged.
  */
 const children: RouteRecordRaw[] = [
@@ -258,5 +259,7 @@ export const adminRoute: RouteRecordRaw = {
   beforeEnter: requireAdmin,
   // The layout draws its own breadcrumb and page title.
   meta: { requiresAuth: true, hideBreadcrumb: true },
-  children,
+  children: children.map((route) =>
+    route.path.startsWith('tournaments') ? route : { ...route, beforeEnter: requireSuperAdmin },
+  ),
 }
