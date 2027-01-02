@@ -1,5 +1,5 @@
 import { describe, it, expect } from "bun:test";
-import { automationTerm, closeInstant, seasonTerm } from "../ranked-season.service";
+import { automationTerm, closeInstant, finalEndDate, seasonTerm } from "../ranked-season.service";
 import {
   renderSeasonName,
   SEASON_NUMBER_PLACEHOLDER,
@@ -7,22 +7,30 @@ import {
 } from "@skol-arena/shared/types/index";
 
 describe("seasonTerm", () => {
-  it("lands the end date `durationDays` after the start", () => {
-    expect(seasonTerm("2026-01-01", 30).endDate).toBe("2026-01-31");
+  it("counts the start day as the first of `durationDays`, so the end date is the last one played", () => {
+    const { endDate, rolloverAt } = seasonTerm("2026-01-01", 30);
+    expect(endDate).toBe("2026-01-30");
+    expect(rolloverAt.toISOString()).toBe("2026-01-31T00:00:00.000Z");
   });
 
   it("gives a one-day season its whole day rather than expiring at midnight", () => {
     const { endDate, rolloverAt } = seasonTerm("2026-03-10", 1);
-    expect(endDate).toBe("2026-03-11");
+    expect(endDate).toBe("2026-03-10");
     expect(rolloverAt.toISOString()).toBe("2026-03-11T00:00:00.000Z");
   });
 
+  it("rolls over just after the end date, like a close-only season", () => {
+    const { endDate, rolloverAt } = seasonTerm("2026-09-06", 117);
+    expect(endDate).toBe("2026-12-31");
+    expect(rolloverAt.toISOString()).toBe(closeInstant(endDate).toISOString());
+  });
+
   it("crosses a month and a leap day without drifting", () => {
-    expect(seasonTerm("2028-02-20", 10).endDate).toBe("2028-03-01");
+    expect(seasonTerm("2028-02-20", 10).endDate).toBe("2028-02-29");
   });
 
   it("crosses a year boundary", () => {
-    expect(seasonTerm("2026-12-20", 20).endDate).toBe("2027-01-09");
+    expect(seasonTerm("2026-12-20", 20).endDate).toBe("2027-01-08");
   });
 });
 
@@ -40,13 +48,29 @@ describe("automationTerm", () => {
   const season = { startDate: "2026-01-01", endDate: "2026-03-15" };
 
   it("counts a chain's term from the start and ignores the typed end date", () => {
-    expect(automationTerm({ mode: "chain", durationDays: 30 }, season).endDate).toBe("2026-01-31");
+    expect(automationTerm({ mode: "chain", durationDays: 30 }, season).endDate).toBe("2026-01-30");
   });
 
   it("keeps a close-only season on the end date the admin chose", () => {
     const term = automationTerm({ mode: "close", durationDays: 30 }, season);
     expect(term.endDate).toBe("2026-03-15");
     expect(term.rolloverAt.toISOString()).toBe("2026-03-16T00:00:00.000Z");
+  });
+});
+
+describe("finalEndDate", () => {
+  const season = { startDate: "2026-09-06", endDate: "2026-12-31" };
+
+  it("ends today a season stopped before its term", () => {
+    expect(finalEndDate(season, "2026-11-15")).toBe("2026-11-15");
+  });
+
+  it("keeps the last day played when the scheduler closes it the day after", () => {
+    expect(finalEndDate(season, "2027-01-01")).toBe("2026-12-31");
+  });
+
+  it("never ends a season before it began", () => {
+    expect(finalEndDate({ startDate: "2026-09-06", endDate: "2026-09-01" }, "2026-09-06")).toBe("2026-09-06");
   });
 });
 

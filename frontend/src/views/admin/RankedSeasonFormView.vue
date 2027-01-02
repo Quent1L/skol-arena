@@ -150,6 +150,13 @@
               />
             </UFormField>
 
+            <AutomationTermNotice
+              v-if="automationTerm"
+              :term="automationTerm"
+              :mode="automation.mode"
+              :is-draft="isDraft"
+            />
+
             <template v-if="automation.mode === 'chain'">
               <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <UFormField
@@ -270,7 +277,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import type { FormErrorEvent, FormSubmitEvent } from '@nuxt/ui'
 import { useI18n } from 'vue-i18n'
@@ -297,6 +304,9 @@ import ScoreConstraintsSection from '@/components/forms/sections/ScoreConstraint
 import ValidationModeSection from '@/components/forms/sections/ValidationModeSection.vue'
 import VoteConfigSection from '@/components/forms/sections/VoteConfigSection.vue'
 import ChallengeConfigSection from '@/components/forms/sections/ChallengeConfigSection.vue'
+import AutomationTermNotice from '@/components/ranked/AutomationTermNotice.vue'
+import { previewAutomationTerm } from '@/composables/ranked/automation-term'
+import { useConfirmDialog } from '@/composables/useConfirmDialog'
 
 const router = useRouter()
 const route = useRoute()
@@ -312,8 +322,10 @@ const {
   updateSeason,
   setAutomation,
   deleteAutomation,
+  fetchNextSeasonNumber,
   loadFinishedSeasons,
 } = useRankedService()
+const confirm = useConfirmDialog()
 
 const {
   organizations,
@@ -364,15 +376,61 @@ const automation = ref<RankedSeasonAutomationInput>(defaultAutomation())
 
 /**
  * What the next season will be called, so the template is not read blind. The number is the
- * server's: it counts the seasons already run for this organization and discipline, which a
- * form that has never been saved cannot know — hence the 1 until it has.
+ * server's: it counts the seasons already run for this organization and discipline. It is asked
+ * for directly rather than read off a saved automation, which a season never chained has not got.
  */
+const nextSeasonNumber = ref<number | null>(null)
+
 const nameTemplatePreview = computed(() =>
   renderSeasonName(
     automation.value.nameTemplate,
-    currentSeason.value?.automation?.nextSeasonNumber ?? 1,
+    nextSeasonNumber.value ?? currentSeason.value?.automation?.nextSeasonNumber ?? 1,
   ),
 )
+
+/** An existing season is counted from what it is; a new one from the scope picked in the form. */
+async function refreshNextSeasonNumber(): Promise<void> {
+  if (!automationEnabled.value) return
+  const query = currentSeasonId.value
+    ? { seasonId: currentSeasonId.value }
+    : {
+        disciplineId: state.value.disciplineId,
+        organizationId: state.value.organizationId ?? undefined,
+      }
+  if (!query.seasonId && !query.disciplineId) return
+  nextSeasonNumber.value = await fetchNextSeasonNumber(query)
+}
+
+watch(
+  () => [automationEnabled.value, state.value.disciplineId, state.value.organizationId],
+  refreshNextSeasonNumber,
+)
+
+/** When the automation will act, previewed with the server's own computation. */
+const automationTerm = computed(() =>
+  automationEnabled.value
+    ? previewAutomationTerm({
+        mode: automation.value.mode,
+        durationDays: automation.value.durationDays,
+        status: currentSeason.value?.status,
+        startDate: currentSeason.value?.startDate
+          ? new Date(currentSeason.value.startDate)
+          : undefined,
+        endDate: state.value.endDate,
+      })
+    : null,
+)
+
+/** Saving an already elapsed term on a running season closes it within the hour: ask first. */
+async function confirmElapsedTerm(): Promise<boolean> {
+  if (!automationTerm.value?.elapsed || currentSeason.value?.status !== 'ongoing') return true
+  return await confirm({
+    title: t('rankedSeasonFormView.confirmElapsedTitle'),
+    message: t('rankedSeasonFormView.confirmElapsedMessage'),
+    confirmLabel: t('rankedSeasonFormView.confirmElapsedConfirm'),
+    color: 'warning',
+  })
+}
 
 /** Returns false and fills `automationErrors` when the chain settings do not validate. */
 function validateAutomation(): boolean {
@@ -505,6 +563,7 @@ async function onSubmit({ data: values }: FormSubmitEvent<RankedSeasonFormState>
     })
     return
   }
+  if (!(await confirmElapsedTerm())) return
 
   if (isEditMode.value) {
     const id = route.params.id as string

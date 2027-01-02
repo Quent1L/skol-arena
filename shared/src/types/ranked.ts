@@ -394,6 +394,27 @@ export const rankedSeasonAutomationFormSchema = z.object(rankedSeasonAutomationF
 
 export type RankedSeasonAutomationFormData = z.infer<typeof rankedSeasonAutomationFormSchema>;
 
+/**
+ * Query of `GET /ranked/next-season-number`: an existing season (its scope and status are read
+ * from it), or the scope of a season being created, which counts as a draft.
+ */
+export const nextSeasonNumberQuerySchema = z.object({
+  seasonId: z.string().optional(),
+  disciplineId: z.string().optional(),
+  organizationId: z.string().optional(),
+});
+
+export type NextSeasonNumberQuery = z.infer<typeof nextSeasonNumberQuerySchema>;
+
+export const nextSeasonNumberSchema = z
+  .object({
+    /** What `{n}` would render to if the season rolled over now. */
+    nextSeasonNumber: z.number().int(),
+  })
+  .meta({ id: "NextSeasonNumber" });
+
+export type NextSeasonNumber = z.infer<typeof nextSeasonNumberSchema>;
+
 export const AUTOMATION_DEFAULTS: RankedSeasonAutomationInput = {
   enabled: true,
   mode: "chain",

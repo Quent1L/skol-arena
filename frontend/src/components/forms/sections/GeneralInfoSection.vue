@@ -117,7 +117,12 @@
         <UInputDate v-model="startDate" :disabled="!canEdit('startDate')" class="w-full" />
       </UFormField>
 
-      <UFormField name="endDate" :label="t('generalInfoSection.fields.endDate')" required>
+      <UFormField
+        name="endDate"
+        :label="t('generalInfoSection.fields.endDate')"
+        :help="t('generalInfoSection.help.endDate')"
+        required
+      >
         <UInputDate v-model="endDate" :disabled="!canEdit('endDate')" class="w-full" />
       </UFormField>
     </div>

@@ -134,6 +134,13 @@ describe('rankedApi', () => {
     )
   })
 
+  it('asks for the next season number with its query as params', async () => {
+    expect(await rankedApi.getNextSeasonNumber({ seasonId: 's1' })).toBe('body')
+    expect(mocked.get).toHaveBeenCalledWith('/api/ranked/next-season-number', {
+      params: { seasonId: 's1' },
+    })
+  })
+
   it('deletes an automation without reading a body', async () => {
     expect(await rankedApi.deleteAutomation('s1')).toBeUndefined()
     expect(mocked.delete).toHaveBeenCalledWith('/api/ranked/seasons/s1/automation')

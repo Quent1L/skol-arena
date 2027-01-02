@@ -37,6 +37,7 @@ export * from "./rules-engine";
 export * from "./rule-proposal";
 export * from "./mcp";
 export * from "./ranked";
+export * from "./season-term";
 export * from "./challenge";
 export * from "./challenge-math";
 export * from "./rewind";
