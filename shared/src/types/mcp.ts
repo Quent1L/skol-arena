@@ -83,11 +83,7 @@ export const DEFAULT_TOKEN_DAYS = 90;
 export const MAX_TOKEN_DAYS = 365;
 
 export const createMcpTokenSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, vmsg("validation.nameRequired"))
-    .max(100, vmsg("validation.nameMax100")),
+  name: z.string().trim().min(1, vmsg("validation.nameRequired")).max(100, vmsg("validation.nameMax100")),
   scopes: z.array(mcpPermissionSchema).min(1),
   expiresInDays: z.number().int().min(1).max(MAX_TOKEN_DAYS).default(DEFAULT_TOKEN_DAYS),
 });
