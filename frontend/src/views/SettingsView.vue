@@ -252,6 +252,11 @@
           </div>
         </SettingsSection>
 
+        <McpConnectionSettings
+          v-if="userRole && userRole !== 'kiosk'"
+          :is-super-admin="userRole === 'super_admin'"
+        />
+
         <!-- Groupes -->
         <SettingsSection :title="t('settings.groups.title')" icon="fas fa-users">
           <div v-if="organizations" class="mb-4" data-testid="my-groups">
@@ -520,6 +525,7 @@ import { useDebounceFn } from '@vueuse/core'
 import AvatarEditor from '@/components/avatar/AvatarEditor.vue'
 import PasswordInput from '@/components/forms/PasswordInput.vue'
 import GlassEffectSettings from '@/components/settings/GlassEffectSettings.vue'
+import McpConnectionSettings from '@/components/mcp/McpConnectionSettings.vue'
 import SettingsSection from '@/components/settings/SettingsSection.vue'
 import { useAppToast } from '@/composables/useAppToast'
 import { useViewport } from '@/composables/useViewport'

@@ -92,6 +92,46 @@ const children: RouteRecordRaw[] = [
     },
   },
   {
+    path: 'rules-engine/proposals',
+    name: 'admin-rule-proposals',
+    component: () => import('@/views/admin/RuleProposalsView.vue'),
+    meta: {
+      breadcrumb: t('routes.adminRuleProposals'),
+      title: t('routes.adminRuleProposals'),
+      parent: 'admin-rules-engine',
+    },
+  },
+  {
+    path: 'rules-engine/message-changes',
+    name: 'admin-message-changes',
+    component: () => import('@/views/admin/MessageChangesView.vue'),
+    meta: {
+      breadcrumb: t('routes.adminMessageChanges'),
+      title: t('routes.adminMessageChanges'),
+      parent: 'admin-rules-engine',
+    },
+  },
+  {
+    path: 'ai-access',
+    name: 'admin-ai-access',
+    component: () => import('@/views/admin/McpPermissionsView.vue'),
+    meta: {
+      breadcrumb: t('routes.adminAiAccess'),
+      title: t('routes.adminAiAccess'),
+      parent: 'admin',
+    },
+  },
+  {
+    path: 'rules-engine/proposals/:proposalId/edit',
+    name: 'admin-rule-proposal-edit',
+    component: () => import('@/views/admin/RulesEngineFormView.vue'),
+    meta: {
+      breadcrumb: t('routes.adminRuleProposalEdit'),
+      title: t('routes.adminRuleProposalEdit'),
+      parent: 'admin-rule-proposals',
+    },
+  },
+  {
     path: 'rules-engine/new',
     name: 'admin-rules-engine-new',
     component: () => import('@/views/admin/RulesEngineFormView.vue'),

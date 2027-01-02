@@ -3,54 +3,26 @@ import { rulesRepository } from "../repository/rules.repository";
 import { rulesContextService } from "./rules-context.service";
 import { playerMmrRepository } from "../repository/player-mmr.repository";
 import { rankedSeasonRepository } from "../repository/ranked-season.repository";
-import { createRulesEngine } from "./rules-operators";
 import { notificationService } from "./notification.service";
 import { webSocketService } from "./websocket.service";
 import { logger } from "../utils/logger";
-import { DISCIPLINE_HISTORY_FACT, MATCH_HISTORY_FACT, registerMatchCountFact } from "./rules-match-count";
+import { DISCIPLINE_HISTORY_FACT, MATCH_HISTORY_FACT } from "./rules-match-count";
 import {
-  usesDisciplineWindow,
-  type BadgeAction,
-  type BadgeRecurrence,
-  type MatchSubmittedContext,
-  type RuleConditions,
-} from "@skol-arena/shared";
-
-type Facts = Record<string, unknown>;
+  appendTo,
+  awardKey,
+  buildReplayEngine,
+  desiredAwards,
+  matchedRuleIds,
+  type EarningMatch,
+  type Facts,
+} from "./rule-replay";
+import { usesDisciplineWindow, type BadgeAction, type BadgeRecurrence, type RuleConditions } from "@skol-arena/shared";
 
 interface BadgeRule {
   id: string;
   conditions: RuleConditions;
   label: string;
   recurrence: BadgeRecurrence;
-}
-
-/** The match that earned an award: the badge is dated from when it was played. */
-interface EarningMatch {
-  matchId: string;
-  playedAt?: Date;
-}
-
-/** The award a replay says should exist, and the match that earned it. */
-interface DesiredAward extends EarningMatch {
-  playerId: string;
-  seasonId: string;
-}
-
-/**
- * What "the same award" means, which is the whole difference between the two
- * recurrences: a seasonal badge is one award per player per season, a lifetime one
- * is a single award per player whatever the season.
- */
-function awardKey(recurrence: BadgeRecurrence, playerId: string, seasonId: string | null): string {
-  return recurrence === "per_season" ? `${seasonId}:${playerId}` : playerId;
-}
-
-function appendTo(histories: Map<string, Facts[]>, key: string, facts: Facts): Facts[] {
-  const history = histories.get(key) ?? [];
-  history.push(facts);
-  histories.set(key, history);
-  return history;
 }
 
 function toBadgeRule(rule: { id: string; conditions: unknown; action: unknown }): BadgeRule {
@@ -77,42 +49,6 @@ function toBadgeRule(rule: { id: string; conditions: unknown; action: unknown })
  * (each badge rule evaluated independently) make this deterministic.
  */
 export class BadgeReconciliationService {
-  private buildEngine(rules: BadgeRule[]): Engine {
-    const engine = createRulesEngine();
-    registerMatchCountFact(engine);
-    for (const rule of rules) {
-      engine.addRule({
-        conditions: rule.conditions as never,
-        event: { type: "rule_matched", params: { ruleId: rule.id } },
-      });
-    }
-    return engine;
-  }
-
-  /**
-   * `history` is the player's replayed season up to this match, included: the
-   * `matchCount` condition counts over it, as the live evaluation does over the
-   * stored snapshots. `disciplineHistory` is the same across seasons.
-   */
-  private async matchedRuleIds(
-    engine: Engine,
-    context: MatchSubmittedContext,
-    history: Facts[],
-    disciplineHistory: Facts[] = [],
-  ): Promise<Set<string>> {
-    const { events } = await engine.run({
-      ...(context as unknown as Facts),
-      [MATCH_HISTORY_FACT]: history,
-      [DISCIPLINE_HISTORY_FACT]: disciplineHistory,
-    });
-    const ids = new Set<string>();
-    for (const event of events) {
-      const ruleId = event.params?.ruleId as string | undefined;
-      if (ruleId) ids.add(ruleId);
-    }
-    return ids;
-  }
-
   /** Reconcile all badges for the given players within a single season. */
   async reconcilePlayers(seasonId: string, playerIds: string[]): Promise<void> {
     if (playerIds.length === 0) return;
@@ -125,7 +61,7 @@ export class BadgeReconciliationService {
     if (badgeRules.length === 0) return;
 
     const seasonRules = badgeRules.filter((r) => !usesDisciplineWindow(r.conditions));
-    const engine = this.buildEngine(seasonRules);
+    const engine = buildReplayEngine(seasonRules);
 
     for (const playerId of seasonRules.length > 0 ? playerIds : []) {
       await this.reconcileOnePlayer(seasonId, playerId, engine, seasonRules).catch((err) =>
@@ -142,7 +78,7 @@ export class BadgeReconciliationService {
   /** A discipline-wide count spans seasons: one season's replay cannot decide it. */
   private async reconcileDisciplineRules(disciplineId: string, playerIds: string[], rules: BadgeRule[]): Promise<void> {
     const seasons = await rankedSeasonRepository.listSeasons({ disciplineId });
-    const engine = this.buildEngine(rules);
+    const engine = buildReplayEngine(rules);
     for (const playerId of playerIds) {
       await this.reconcileDisciplinePlayer(
         seasons.map((s) => s.id),
@@ -190,7 +126,11 @@ export class BadgeReconciliationService {
       const facts = ctx.context as unknown as Facts;
       all.push(facts);
       const seasonHistory = appendTo(bySeason, seasonId, facts);
-      for (const ruleId of await this.matchedRuleIds(engine, ctx.context, seasonHistory, all)) {
+      for (const ruleId of await matchedRuleIds(engine, {
+        ...facts,
+        [MATCH_HISTORY_FACT]: seasonHistory,
+        [DISCIPLINE_HISTORY_FACT]: all,
+      })) {
         if (!desired.has(ruleId)) desired.set(ruleId, { matchId, playedAt, seasonId });
       }
     }
@@ -210,8 +150,13 @@ export class BadgeReconciliationService {
       const { contexts, playedAt } = await rulesContextService.buildMatchSubmittedContexts(row.matchId, true);
       const ctx = contexts.find((c) => c.playerId === playerId);
       if (!ctx) continue;
-      history.push(ctx.context as unknown as Facts);
-      for (const ruleId of await this.matchedRuleIds(engine, ctx.context, history)) {
+      const facts = ctx.context as unknown as Facts;
+      history.push(facts);
+      for (const ruleId of await matchedRuleIds(engine, {
+        ...facts,
+        [MATCH_HISTORY_FACT]: history,
+        [DISCIPLINE_HISTORY_FACT]: [],
+      })) {
         if (!desired.has(ruleId)) desired.set(ruleId, { matchId: row.matchId, playedAt });
       }
     }
@@ -257,16 +202,15 @@ export class BadgeReconciliationService {
     if (rule?.type !== "badge" || !rule.isActive) return;
 
     const badgeRule = toBadgeRule(rule);
-    const engine = this.buildEngine([badgeRule]);
 
     const seasons = await rankedSeasonRepository.listSeasons(
       rule.scope === "discipline" && rule.disciplineId ? { disciplineId: rule.disciplineId } : undefined,
     );
 
-    const desired = await this.desiredAwards(
+    const desired = await desiredAwards(
       badgeRule,
-      engine,
       seasons.map((s) => s.id),
+      (matchId) => rulesContextService.buildMatchSubmittedContexts(matchId, true),
     );
 
     const existing = new Map(
@@ -292,46 +236,6 @@ export class BadgeReconciliationService {
         silent,
       );
     }
-  }
-
-  /**
-   * The awards a replay says should exist, keyed the way this recurrence defines
-   * sameness: a seasonal badge is earned once per season, a lifetime one once ever.
-   * In both cases the earliest matching match under that key is the one that earned it.
-   */
-  private async desiredAwards(
-    rule: BadgeRule,
-    engine: Engine,
-    seasonIds: string[],
-  ): Promise<Map<string, DesiredAward>> {
-    const desired = new Map<string, DesiredAward>();
-    const seasonHistories = new Map<string, Facts[]>();
-    const disciplineHistories = new Map<string, Facts[]>();
-    for (const { matchId, seasonId } of await this.replayOrder(rule, seasonIds)) {
-      const { contexts, playedAt } = await rulesContextService.buildMatchSubmittedContexts(matchId, true);
-      for (const ctx of contexts) {
-        const facts = ctx.context as unknown as Facts;
-        const seasonHistory = appendTo(seasonHistories, `${seasonId}:${ctx.playerId}`, facts);
-        const disciplineHistory = appendTo(disciplineHistories, ctx.playerId, facts);
-        const key = awardKey(rule.recurrence, ctx.playerId, seasonId);
-        if (desired.has(key)) continue;
-        if ((await this.matchedRuleIds(engine, ctx.context, seasonHistory, disciplineHistory)).has(rule.id)) {
-          desired.set(key, { playerId: ctx.playerId, seasonId, matchId, playedAt });
-        }
-      }
-    }
-    return desired;
-  }
-
-  /** A discipline-wide count needs true chronology across seasons, which may overlap. */
-  private async replayOrder(rule: BadgeRule, seasonIds: string[]): Promise<{ matchId: string; seasonId: string }[]> {
-    if (usesDisciplineWindow(rule.conditions)) return playerMmrRepository.getSeasonsMatchesOrdered(seasonIds);
-    const order: { matchId: string; seasonId: string }[] = [];
-    for (const seasonId of seasonIds) {
-      const matchIds = await playerMmrRepository.getSeasonMatchIdsOrdered(seasonId);
-      order.push(...matchIds.map((matchId) => ({ matchId, seasonId })));
-    }
-    return order;
   }
 
   /** Reconcile every active badge rule (full nightly pass). */

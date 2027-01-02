@@ -119,7 +119,9 @@
       "teams": "Teams created",
       "tournamentAdmin": "Tournament admin roles",
       "tournamentParticipations": "Tournament registrations",
-      "tournaments": "Tournaments created"
+      "tournaments": "Tournaments created",
+      "ruleProposals": "Rule proposals submitted",
+      "ruleChanges": "Messages published through an AI"
     },
     "columnAuth": "Sign-in",
     "columnCreatedAt": "Signed up",
@@ -207,7 +209,9 @@
     "maintenanceDescription": "Versions, database, avatar storage and environment variables",
     "maintenanceAvatarWarning": "Some avatars are stored outside the configured storage: a migration is available.",
     "announcementsTitle": "Announcements",
-    "announcementsDescription": "Send a message to every player of a tournament or of the app"
+    "announcementsDescription": "Send a message to every player of a tournament or of the app",
+    "aiAccessTitle": "AI permissions",
+    "aiAccessDescription": "Choose what connected AIs may read and write"
   },
   "app": {
     "errorSummary": "Error",
@@ -554,7 +558,8 @@
     "status": "Status",
     "success": "Success",
     "update": "Update",
-    "yes": "Yes"
+    "yes": "Yes",
+    "copy": "Copy"
   },
   "compositionStep": {
     "balanced": "Optimal",
@@ -1913,7 +1918,12 @@
     "adminAnnouncementsBreadcrumb": "Announcements",
     "fairPlayAdmin": "Fair-play",
     "challengeDetail": "Challenge",
-    "createChallenge": "New challenge"
+    "createChallenge": "New challenge",
+    "adminRuleProposals": "Rule proposals",
+    "adminRuleProposalEdit": "Edit the proposal",
+    "adminMessageChanges": "Message journal",
+    "adminAiAccess": "AI permissions",
+    "consent": "Connect an AI"
   },
   "rulesContent": {
     "noRules": "No rules available."
@@ -1974,7 +1984,11 @@
     "validationMessageRequired": "At least one message variant is required",
     "validationNameRequired": "Name is required",
     "validationSummary": "Validation",
-    "variablesLabel": "Variables (click to insert)"
+    "variablesLabel": "Variables (click to insert)",
+    "simulateButton": "Simulate",
+    "simulateDialogTitle": "Simulate over past seasons",
+    "simulateHelp": "Matches already played are replayed with this rule. Nothing is saved, awarded or sent.",
+    "variantCount": "{count} variant(s) out of {max}"
   },
   "rulesEngineList": {
     "badgeHolderWarning": "{count} player(s) currently hold this badge. If you continue, it will be permanently removed.",
@@ -2102,7 +2116,8 @@
       "statsFailed": "Error loading statistics",
       "testFailed": "Error testing rule",
       "triggerReconciliationFailed": "Error triggering reconciliation",
-      "updateFailed": "Error updating rule"
+      "updateFailed": "Error updating rule",
+      "simulateFailed": "Could not simulate the rule"
     }
   },
   "rulesView": {
@@ -3110,7 +3125,8 @@
     "organizations": "Organizations",
     "invitations": "Invitations",
     "maintenance": "Maintenance",
-    "announcements": "Announcements"
+    "announcements": "Announcements",
+    "aiAccess": "AI permissions"
   },
   "validation": {
     "atLeastOneField": "At least one field must be provided",
@@ -3150,6 +3166,7 @@
     "titleRequired": "Title is required",
     "variantNotEmpty": "Variant cannot be empty",
     "variantRequired": "At least one variant is required",
+    "variantTooMany": "{max} variants at most",
     "announcementBodyMax": "The message cannot exceed 2000 characters",
     "announcementTournamentRequired": "Choose the tournament to address",
     "announcementChannelRequired": "Choose at least one way to deliver it",
@@ -3526,5 +3543,216 @@
       "owner": "Owner"
     },
     "title": "Admins"
+  },
+  "ruleImpact": {
+    "noSeason": "No ranked season to replay.",
+    "winners": "{count} winner(s)",
+    "reached": "{count} player(s)",
+    "before": "Before: {count}",
+    "active": "out of {count} active player(s)",
+    "matches": "{count} match(es) out of {total}",
+    "smallSample": "Small sample",
+    "averaged": "This rule draws at random: the figures are an average.",
+    "mayBeHidden": "{count} rule(s) of higher priority may hide this message."
+  },
+  "ruleDetails": {
+    "unknown": "unknown",
+    "all": "All of these conditions:",
+    "any": "At least one of these conditions:",
+    "conditions": "Conditions",
+    "countSeason": "Number of matches this season",
+    "countDiscipline": "Number of matches, every season",
+    "variants": "{count} text(s)",
+    "everywhere": "Every discipline",
+    "priority": "Priority {value}",
+    "once": "Once in a lifetime",
+    "perSeason": "Once per season",
+    "weekdays": {
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday",
+      "7": "Sunday"
+    }
+  },
+  "ruleProposals": {
+    "title": "Rule proposals",
+    "description": "Changes suggested by an AI. Nothing applies until you agree.",
+    "button": "Proposals ({count})",
+    "status": {
+      "pending": "Pending",
+      "accepted": "Accepted",
+      "rejected": "Ignored"
+    },
+    "empty": {
+      "pending": "No pending proposal",
+      "accepted": "No accepted proposal",
+      "rejected": "No ignored proposal"
+    },
+    "kind": {
+      "create": "New rule",
+      "adjust": "Adjustment",
+      "rewrite": "Rewrite",
+      "disable": "Deactivation"
+    },
+    "by": "Proposed by {name} on {date}",
+    "reviewedBy": "Reviewed by {name} on {date}",
+    "today": "Today",
+    "proposed": "Proposal",
+    "impact": "Effect on past seasons",
+    "impactToday": "What the rule does today",
+    "stale": "The rule changed since this proposal. Refresh to compare it with today's version.",
+    "deleted": "The targeted rule no longer exists: this proposal can only be ignored.",
+    "deletedRule": "Deleted rule",
+    "refresh": "Refresh",
+    "accept": "Accept",
+    "ignore": "Ignore",
+    "acceptTitle": "Accept the proposal",
+    "acceptMessage": "The rule will change right away.",
+    "acceptDisable": "The rule will stop triggering. Badges already won are kept.",
+    "ignoreTitle": "Ignore the proposal",
+    "ignoreMessage": "No rule changes. The proposal stays visible among the ignored ones.",
+    "accepted": "Proposal accepted",
+    "ignored": "Proposal ignored",
+    "saved": "Proposal saved",
+    "editTitle": "Edit the proposal",
+    "editHelp": "Saving changes the proposal and works out its effect again. The rule only changes once the proposal is accepted.",
+    "errorFallback": "Could not process the proposals",
+    "acceptBadge": {
+      "title": "Accept this badge",
+      "replaces": "The old rule stops and a new one takes its place. Badges already won are kept. Mid-season, a player can win both: better wait for the next season to start.",
+      "effectiveDate": "Count matches from",
+      "effectiveDateHelp": "Matches played before this date do not award the badge.",
+      "includePast": "Award it to past seasons too",
+      "includePastHelp": "Players who already met the conditions receive the badge."
+    },
+    "refreshed": "Proposal refreshed"
+  },
+  "messageChanges": {
+    "title": "Message journal",
+    "button": "Message journal",
+    "description": "Messages an AI published without review. Every change can be undone.",
+    "empty": "No message published by an AI",
+    "kind": {
+      "create": "Created",
+      "update": "Changed",
+      "restore": "Restored"
+    },
+    "by": "by {name}, {date}",
+    "before": "Before",
+    "after": "After",
+    "inactive": "disabled",
+    "deleted": "Rule deleted since",
+    "restore": "Restore",
+    "restoreHint": "The message goes back to its version before this change.",
+    "disableHint": "This change created the message: it will be disabled.",
+    "restored": "Message restored"
+  },
+  "mcp": {
+    "never": "Never",
+    "allowed": "Allowed",
+    "refused": "Refused",
+    "revoke": "Revoke",
+    "roles": {
+      "player": "Player",
+      "tournament_admin": "Tournament admin",
+      "super_admin": "Super admin",
+      "kiosk": "Kiosk"
+    },
+    "choices": {
+      "inherit": "Same as their role",
+      "allow": "Allow",
+      "refuse": "Refuse"
+    },
+    "reasons": {
+      "role_ceiling": "not possible for their role",
+      "connection": "limited by the connection",
+      "user": "exception for this person",
+      "role": "set for their role",
+      "default": "default setting"
+    },
+    "permissions": {
+      "me:read": {
+        "label": "Their own stats",
+        "hint": "Record, streaks, MMR and badges of the connected person."
+      },
+      "stats:read": {
+        "label": "Season stats",
+        "hint": "Overall figures, without any name."
+      },
+      "players:read": {
+        "label": "Other players' stats",
+        "hint": "Leaderboards and head-to-heads, with short names.",
+        "warning": "Players' short names and results will be sent to the AI provider. Allow?"
+      },
+      "rules:read": {
+        "label": "Read and simulate rules",
+        "hint": "The badges and messages in place, with their texts."
+      },
+      "rules:propose": {
+        "label": "Propose rules",
+        "hint": "Nothing changes until a super admin accepts."
+      },
+      "messages:write": {
+        "label": "Publish messages",
+        "hint": "Without review. Badges always need one.",
+        "warning": "The AI will be able to publish messages players see, without review. Each change can be undone from the message journal. Allow?"
+      }
+    },
+    "admin": {
+      "title": "AI permissions",
+      "description": "What a person's AI may do in the app. A change applies from the next request.",
+      "disabled": "AI connection is off on this instance",
+      "disabledHint": "These settings take effect once MCP_ENABLED is turned on for the server.",
+      "roles": "By role",
+      "namesInRules": "Rule texts may hold first names typed by hand: reading rules sends them to the AI.",
+      "exceptions": "By person",
+      "exceptionsHint": "An exception comes before the role's setting, and never goes above what the role allows.",
+      "findUser": "Find a person",
+      "findUserPlaceholder": "Player name"
+    },
+    "connection": {
+      "title": "AI connection",
+      "description": "Connect Claude, or another AI that supports MCP, to your account. What it reads is sent to its provider.",
+      "url": "Address to paste into the AI",
+      "may": "Your AI can",
+      "howTo": "In Claude: Settings, Connectors, Add custom connector, then paste this address. You choose what the AI may do when you sign in.",
+      "tokensOnly": "This instance is not served over HTTPS: only personal tokens work."
+    },
+    "token": {
+      "title": "Personal tokens",
+      "create": "Create a token",
+      "none": "No active token",
+      "name": "Name",
+      "nameHint": "To recognise it, for example “Claude Code, laptop”",
+      "scopes": "Permissions",
+      "days": "Lifetime in days",
+      "value": "Token",
+      "claudeCode": "Command for Claude Code",
+      "once": "Copy this token now: it will never be shown again. It gives access to your account, do not share it.",
+      "expires": "Expires: {date}",
+      "used": "used: {date}",
+      "unused": "never used",
+      "revokeTitle": "Revoke this token?",
+      "revokeMessage": "“{name}” will no longer be able to connect."
+    },
+    "apps": {
+      "title": "Connected AIs",
+      "since": "since {date}",
+      "disconnect": "Disconnect",
+      "disconnectTitle": "Disconnect this AI?",
+      "disconnectMessage": "“{name}” loses access right away."
+    },
+    "consent": {
+      "title": "{name} asks to access your account",
+      "from": "Application declared by {host}. Only continue if you just connected it yourself.",
+      "may": "Allow the AI to:",
+      "shared": "What it reads is sent to its provider. You can disconnect it at any time from your settings.",
+      "nothing": "Your account gives no access to an AI. Ask a super admin if needed.",
+      "refuse": "Refuse",
+      "allow": "Allow"
+    }
   }
 }

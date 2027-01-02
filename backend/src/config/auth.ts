@@ -1,7 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { genericOAuth } from "better-auth/plugins";
+import { genericOAuth, jwt } from "better-auth/plugins";
+import { cimd } from "@better-auth/cimd";
+import { fetchClientMetadataResource } from "@better-auth/cimd/node";
+import { mcp } from "@better-auth/mcp";
+import { MCP_PERMISSIONS } from "@skol-arena/shared";
+import { consentPageUrl, isMcpOAuthAvailable, mcpUrl } from "./mcp";
 import { db } from "./database";
 import * as schema from "../db/schema";
 import { emailService } from "../services/email.service";
@@ -197,6 +202,26 @@ if (oidcProviders.length > 0) {
   );
 }
 
+// AI clients sign in to /mcp with OAuth. Clients identify themselves by the URL of their
+// metadata document (CIMD): nobody registers a client, and no anonymous registration is
+// open. The page that signs in and the one that approves are the same: /consent sends
+// a signed-out visitor through /login and back.
+if (isMcpOAuthAvailable()) {
+  plugins.push(
+    jwt({ disableSettingJwtHeader: true }),
+    mcp({
+      loginPage: consentPageUrl(),
+      consentPage: consentPageUrl(),
+      resource: mcpUrl(),
+      scopes: ["openid", "offline_access", ...MCP_PERMISSIONS],
+      // Clients come from their metadata documents only: no account manages one.
+      clientPrivileges: () => false,
+      resourcePrivileges: () => false,
+    }),
+    cimd({ fetchClientMetadataResource, metadataProfile: "mcp-2026-07-28" }),
+  );
+}
+
 // Without BETTER_AUTH_URL the localhost fallback emits cookies with no `Secure` flag and
 // narrows trustedOrigins to localhost: random logouts that are very hard to diagnose.
 if (process.env.NODE_ENV === "production" && !process.env.BETTER_AUTH_URL) {
@@ -267,6 +292,8 @@ const authConfig: any = {
   ],
   baseURL,
   secret: process.env.BETTER_AUTH_SECRET,
+  // The jwt plugin would hand any signed-in browser a token for its session.
+  disabledPaths: ["/token"],
   // Declared rather than left to the default: reading this file was previously no
   // way of telling what, if anything, protected the login. Stored in the database so
   // the counters survive a restart and hold across instances — an in-memory window

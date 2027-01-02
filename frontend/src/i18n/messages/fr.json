@@ -119,7 +119,9 @@
       "teams": "Équipes créées",
       "tournamentAdmin": "Rôles d'administrateur de tournoi",
       "tournamentParticipations": "Inscriptions à des tournois",
-      "tournaments": "Tournois créés"
+      "tournaments": "Tournois créés",
+      "ruleProposals": "Propositions de règles déposées",
+      "ruleChanges": "Messages publiés par IA"
     },
     "columnAuth": "Connexion",
     "columnCreatedAt": "Inscription",
@@ -207,7 +209,9 @@
     "maintenanceDescription": "Versions, base de données, stockage des avatars et variables d'environnement",
     "maintenanceAvatarWarning": "Des avatars sont stockés ailleurs que dans le stockage configuré : une migration est proposée.",
     "announcementsTitle": "Annonces",
-    "announcementsDescription": "Envoyer un message à tous les joueurs d'un tournoi ou de l'appli"
+    "announcementsDescription": "Envoyer un message à tous les joueurs d'un tournoi ou de l'appli",
+    "aiAccessTitle": "Droits IA",
+    "aiAccessDescription": "Choisir ce que les IA connectées peuvent lire et écrire"
   },
   "app": {
     "errorSummary": "Erreur",
@@ -554,7 +558,8 @@
     "status": "Statut",
     "success": "Succès",
     "update": "Mettre à jour",
-    "yes": "Oui"
+    "yes": "Oui",
+    "copy": "Copier"
   },
   "compositionStep": {
     "balanced": "Optimal",
@@ -1913,7 +1918,12 @@
     "adminAnnouncementsBreadcrumb": "Annonces",
     "fairPlayAdmin": "Fair-play",
     "challengeDetail": "Défi",
-    "createChallenge": "Nouveau défi"
+    "createChallenge": "Nouveau défi",
+    "adminRuleProposals": "Propositions de règles",
+    "adminRuleProposalEdit": "Modifier la proposition",
+    "adminMessageChanges": "Journal des messages",
+    "adminAiAccess": "Droits IA",
+    "consent": "Connexion d'une IA"
   },
   "rulesContent": {
     "noRules": "Aucun règlement disponible."
@@ -1974,7 +1984,11 @@
     "validationMessageRequired": "Au moins une variante de message est requise",
     "validationNameRequired": "Le nom est requis",
     "validationSummary": "Validation",
-    "variablesLabel": "Variables (cliquer pour insérer)"
+    "variablesLabel": "Variables (cliquer pour insérer)",
+    "simulateButton": "Simuler",
+    "simulateDialogTitle": "Simuler sur les saisons passées",
+    "simulateHelp": "Les matchs déjà joués sont rejoués avec cette règle. Rien n'est enregistré, attribué ni envoyé.",
+    "variantCount": "{count} variante(s) sur {max}"
   },
   "rulesEngineList": {
     "badgeHolderWarning": "{count} joueur(s) possèdent actuellement ce badge. Si vous continuez, il leur sera définitivement retiré.",
@@ -2102,7 +2116,8 @@
       "statsFailed": "Erreur lors du chargement des statistiques",
       "testFailed": "Erreur lors du test de la règle",
       "triggerReconciliationFailed": "Erreur lors du déclenchement de la réconciliation",
-      "updateFailed": "Erreur lors de la mise à jour de la règle"
+      "updateFailed": "Erreur lors de la mise à jour de la règle",
+      "simulateFailed": "Erreur lors de la simulation de la règle"
     }
   },
   "rulesView": {
@@ -3110,7 +3125,8 @@
     "organizations": "Organisations",
     "invitations": "Invitations",
     "maintenance": "Maintenance",
-    "announcements": "Annonces"
+    "announcements": "Annonces",
+    "aiAccess": "Droits IA"
   },
   "validation": {
     "atLeastOneField": "Au moins un champ doit être renseigné",
@@ -3150,6 +3166,7 @@
     "titleRequired": "Le titre est requis",
     "variantNotEmpty": "La variante ne peut pas être vide",
     "variantRequired": "Au moins une variante est requise",
+    "variantTooMany": "{max} variantes maximum",
     "announcementBodyMax": "Le message ne peut pas dépasser 2000 caractères",
     "announcementTournamentRequired": "Choisis le tournoi concerné",
     "announcementChannelRequired": "Choisis au moins un mode de diffusion",
@@ -3526,5 +3543,216 @@
       "owner": "Propriétaire"
     },
     "title": "Administrateurs"
+  },
+  "ruleImpact": {
+    "noSeason": "Aucune saison classée à rejouer.",
+    "winners": "{count} gagnant(s)",
+    "reached": "{count} joueur(s)",
+    "before": "Avant : {count}",
+    "active": "sur {count} joueur(s) actif(s)",
+    "matches": "{count} match(s) sur {total}",
+    "smallSample": "Échantillon faible",
+    "averaged": "Cette règle contient un tirage aléatoire : les chiffres sont une moyenne.",
+    "mayBeHidden": "{count} règle(s) plus prioritaire(s) peuvent masquer ce message."
+  },
+  "ruleDetails": {
+    "unknown": "inconnu",
+    "all": "Toutes ces conditions :",
+    "any": "Au moins une de ces conditions :",
+    "conditions": "Conditions",
+    "countSeason": "Nombre de matchs de la saison",
+    "countDiscipline": "Nombre de matchs, toutes saisons",
+    "variants": "{count} texte(s)",
+    "everywhere": "Toutes les disciplines",
+    "priority": "Priorité {value}",
+    "once": "Une fois à vie",
+    "perSeason": "Une fois par saison",
+    "weekdays": {
+      "1": "Lundi",
+      "2": "Mardi",
+      "3": "Mercredi",
+      "4": "Jeudi",
+      "5": "Vendredi",
+      "6": "Samedi",
+      "7": "Dimanche"
+    }
+  },
+  "ruleProposals": {
+    "title": "Propositions de règles",
+    "description": "Des changements proposés par une IA. Rien ne s'applique avant votre accord.",
+    "button": "Propositions ({count})",
+    "status": {
+      "pending": "En attente",
+      "accepted": "Acceptées",
+      "rejected": "Ignorées"
+    },
+    "empty": {
+      "pending": "Aucune proposition en attente",
+      "accepted": "Aucune proposition acceptée",
+      "rejected": "Aucune proposition ignorée"
+    },
+    "kind": {
+      "create": "Création",
+      "adjust": "Ajustement",
+      "rewrite": "Réécriture",
+      "disable": "Désactivation"
+    },
+    "by": "Proposée par {name} le {date}",
+    "reviewedBy": "Traitée par {name} le {date}",
+    "today": "Aujourd'hui",
+    "proposed": "Proposition",
+    "impact": "Effet sur les saisons passées",
+    "impactToday": "Ce que la règle fait aujourd'hui",
+    "stale": "La règle a changé depuis cette proposition. Actualise pour la comparer à la version du jour.",
+    "deleted": "La règle visée n'existe plus : cette proposition ne peut qu'être ignorée.",
+    "deletedRule": "Règle supprimée",
+    "refresh": "Actualiser",
+    "accept": "Accepter",
+    "ignore": "Ignorer",
+    "acceptTitle": "Accepter la proposition",
+    "acceptMessage": "La règle sera modifiée dès maintenant.",
+    "acceptDisable": "La règle ne se déclenchera plus. Les badges déjà gagnés sont conservés.",
+    "ignoreTitle": "Ignorer la proposition",
+    "ignoreMessage": "Aucune règle ne change. La proposition reste visible dans les propositions ignorées.",
+    "accepted": "Proposition acceptée",
+    "ignored": "Proposition ignorée",
+    "saved": "Proposition enregistrée",
+    "editTitle": "Modifier la proposition",
+    "editHelp": "Enregistrer modifie la proposition et recalcule son effet. La règle ne change qu'une fois la proposition acceptée.",
+    "errorFallback": "Impossible de traiter les propositions",
+    "acceptBadge": {
+      "title": "Accepter ce badge",
+      "replaces": "L'ancienne règle s'arrête et une nouvelle prend sa place. Les badges déjà gagnés sont conservés. En cours de saison, un joueur peut gagner les deux : mieux vaut attendre le début de la prochaine saison.",
+      "effectiveDate": "Compter les matchs à partir du",
+      "effectiveDateHelp": "Les matchs joués avant cette date ne donnent pas le badge.",
+      "includePast": "Attribuer aussi aux saisons passées",
+      "includePastHelp": "Les joueurs qui remplissaient déjà les conditions reçoivent le badge."
+    },
+    "refreshed": "Proposition actualisée"
+  },
+  "messageChanges": {
+    "title": "Journal des messages",
+    "button": "Journal des messages",
+    "description": "Les messages publiés par une IA sans validation. Chaque changement peut être annulé.",
+    "empty": "Aucun message publié par une IA",
+    "kind": {
+      "create": "Création",
+      "update": "Modification",
+      "restore": "Restauration"
+    },
+    "by": "par {name}, {date}",
+    "before": "Avant",
+    "after": "Après",
+    "inactive": "désactivé",
+    "deleted": "Règle supprimée depuis",
+    "restore": "Restaurer",
+    "restoreHint": "Le message reprend sa version d'avant ce changement.",
+    "disableHint": "Ce changement a créé le message : il sera désactivé.",
+    "restored": "Message restauré"
+  },
+  "mcp": {
+    "never": "Jamais",
+    "allowed": "Autorisé",
+    "refused": "Refusé",
+    "revoke": "Révoquer",
+    "roles": {
+      "player": "Joueur",
+      "tournament_admin": "Admin de tournoi",
+      "super_admin": "Super admin",
+      "kiosk": "Kiosque"
+    },
+    "choices": {
+      "inherit": "Comme son rôle",
+      "allow": "Autoriser",
+      "refuse": "Refuser"
+    },
+    "reasons": {
+      "role_ceiling": "impossible pour son rôle",
+      "connection": "limité par la connexion",
+      "user": "exception pour cette personne",
+      "role": "réglage de son rôle",
+      "default": "réglage par défaut"
+    },
+    "permissions": {
+      "me:read": {
+        "label": "Ses propres stats",
+        "hint": "Bilan, séries, MMR et badges de la personne connectée."
+      },
+      "stats:read": {
+        "label": "Stats des saisons",
+        "hint": "Chiffres globaux, sans aucun nom."
+      },
+      "players:read": {
+        "label": "Stats des autres joueurs",
+        "hint": "Classements et face-à-face, avec les noms courts.",
+        "warning": "Les noms courts et les résultats des joueurs seront envoyés au fournisseur de l'IA. Autoriser ?"
+      },
+      "rules:read": {
+        "label": "Lire et simuler les règles",
+        "hint": "Badges et messages en place, avec leurs textes."
+      },
+      "rules:propose": {
+        "label": "Proposer des règles",
+        "hint": "Rien ne change avant la validation d'un super admin."
+      },
+      "messages:write": {
+        "label": "Publier des messages",
+        "hint": "Sans validation. Les badges restent soumis à validation.",
+        "warning": "L'IA pourra publier des messages visibles par les joueurs sans validation. Chaque changement reste annulable dans le journal des messages. Autoriser ?"
+      }
+    },
+    "admin": {
+      "title": "Droits IA",
+      "description": "Ce que l'IA d'une personne peut faire dans l'application. Un changement s'applique dès la demande suivante.",
+      "disabled": "Connexion IA désactivée sur cette instance",
+      "disabledHint": "Ces réglages n'auront d'effet qu'une fois MCP_ENABLED activé sur le serveur.",
+      "roles": "Par rôle",
+      "namesInRules": "Les textes des règles peuvent contenir des prénoms écrits à la main : lire les règles les transmet à l'IA.",
+      "exceptions": "Par personne",
+      "exceptionsHint": "Une exception passe avant le réglage du rôle, sans jamais dépasser ce que le rôle permet.",
+      "findUser": "Chercher une personne",
+      "findUserPlaceholder": "Nom du joueur"
+    },
+    "connection": {
+      "title": "Connexion IA",
+      "description": "Connectez Claude, ou une autre IA compatible MCP, à votre compte. Les données qu'elle lit partent chez son fournisseur.",
+      "url": "Adresse à coller dans l'IA",
+      "may": "Votre IA peut",
+      "howTo": "Dans Claude : Paramètres, Connecteurs, Ajouter un connecteur personnalisé, puis collez cette adresse. Vous choisirez ce que l'IA peut faire au moment de vous connecter.",
+      "tokensOnly": "Cette instance n'est pas servie en HTTPS : seuls les tokens personnels fonctionnent."
+    },
+    "token": {
+      "title": "Tokens personnels",
+      "create": "Créer un token",
+      "none": "Aucun token actif",
+      "name": "Nom",
+      "nameHint": "Pour le reconnaître, par exemple « Claude Code, portable »",
+      "scopes": "Droits",
+      "days": "Durée en jours",
+      "value": "Token",
+      "claudeCode": "Commande pour Claude Code",
+      "once": "Copiez ce token maintenant : il ne sera plus jamais affiché. Il donne accès à votre compte, ne le partagez pas.",
+      "expires": "Expire : {date}",
+      "used": "utilisé : {date}",
+      "unused": "jamais utilisé",
+      "revokeTitle": "Révoquer ce token ?",
+      "revokeMessage": "« {name} » ne pourra plus se connecter."
+    },
+    "apps": {
+      "title": "IA connectées",
+      "since": "depuis le {date}",
+      "disconnect": "Déconnecter",
+      "disconnectTitle": "Déconnecter cette IA ?",
+      "disconnectMessage": "« {name} » perdra l'accès tout de suite."
+    },
+    "consent": {
+      "title": "{name} demande l'accès à votre compte",
+      "from": "Application déclarée par {host}. Ne continuez que si c'est vous qui venez de la connecter.",
+      "may": "Autoriser l'IA à :",
+      "shared": "Ce qu'elle lit part chez son fournisseur. Vous pourrez la déconnecter à tout moment dans vos paramètres.",
+      "nothing": "Votre compte ne permet aucun accès à une IA. Demandez à un super admin si besoin.",
+      "refuse": "Refuser",
+      "allow": "Autoriser"
+    }
   }
 }

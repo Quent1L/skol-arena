@@ -44,6 +44,7 @@ export const ADMIN_SECTION_GROUPS: AdminSectionGroup[] = [
     key: 'system',
     sections: [
       { to: '/admin/announcements', navKey: 'announcements', icon: 'i-fa7-solid:bullhorn' },
+      { to: '/admin/ai-access', navKey: 'aiAccess', icon: 'i-fa7-solid:robot' },
       { to: '/admin/maintenance', navKey: 'maintenance', icon: 'i-fa7-solid:screwdriver-wrench' },
     ],
   },
@@ -58,6 +59,8 @@ export function buildAdminNavItems(
   t: (key: string) => string,
   currentPath: string,
   isSuperAdmin: boolean,
+  /** What waits for the admin, by section path. */
+  pending: Record<string, number> = {},
 ): NavigationMenuItem[][] {
   const dashboard: NavigationMenuItem = {
     label: t('adminNav.dashboard'),
@@ -77,6 +80,7 @@ export function buildAdminNavItems(
       label: t(`adminNav.${section.navKey}`),
       icon: section.icon,
       to: section.to,
+      badge: pending[section.to] || undefined,
       active: currentPath === section.to || currentPath.startsWith(`${section.to}/`),
     })),
   ])

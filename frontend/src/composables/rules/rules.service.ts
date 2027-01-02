@@ -13,6 +13,8 @@ import type {
   CreateRuleData,
   RuleAction,
   RuleConditions,
+  RuleSimulation,
+  SimulateRuleData,
   TestRuleResult,
   UpdateRuleData,
 } from '@skol-arena/shared/types/index'
@@ -195,6 +197,16 @@ export function useRulesService() {
     }
   }
 
+  async function simulateRule(payload: SimulateRuleData): Promise<RuleSimulation | null> {
+    error.value = null
+    try {
+      return await rulesApi.simulate(payload)
+    } catch (err) {
+      error.value = err instanceof Error ? err.message : t('rulesService.errors.simulateFailed')
+      return null
+    }
+  }
+
   return {
     rules,
     currentRule,
@@ -216,5 +228,6 @@ export function useRulesService() {
     loadReconciliationStatus,
     triggerReconciliation,
     testRule,
+    simulateRule,
   }
 }

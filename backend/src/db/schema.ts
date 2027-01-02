@@ -8,6 +8,7 @@ import {
   bigint,
   pgEnum,
   date,
+  check,
   unique,
   primaryKey,
   jsonb,
@@ -29,6 +30,10 @@ import type {
   PairingFormat,
   TierScalingMode,
   TournamentRulesetPayload,
+  CreateRuleData,
+  McpPermission,
+  RuleChangeSource,
+  RuleSimulation,
 } from "@skol-arena/shared/types/index";
 import { newId } from "../utils/uuid";
 
@@ -93,6 +98,192 @@ export const verification = pgTable("verification", {
     .defaultNow()
     .$onUpdate(() => new Date())
     .notNull(),
+});
+
+// ***************************************************************
+// OAuth provider tables (@better-auth/mcp + @better-auth/cimd): AI clients signing
+// in to /mcp. Shaped by Better Auth, which reads and writes them; generated from its
+// table definitions. Everything tied to a person cascades with their login.
+// ***************************************************************
+
+export const jwks = pgTable("jwks", {
+  id: text("id").primaryKey(),
+  publicKey: text("public_key").notNull(),
+  privateKey: text("private_key").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  alg: text("alg"),
+  crv: text("crv"),
+});
+
+export const oauthClient = pgTable(
+  "oauth_client",
+  {
+    id: text("id").primaryKey(),
+    clientId: text("client_id").notNull().unique(),
+    clientSecret: text("client_secret"),
+    clientDiscoveryId: text("client_discovery_id"),
+    disabled: boolean("disabled").default(false),
+    skipConsent: boolean("skip_consent"),
+    enableEndSession: boolean("enable_end_session"),
+    subjectType: text("subject_type"),
+    scopes: text("scopes").array(),
+    clientCredentialsScopes: text("client_credentials_scopes").array().default([]),
+    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }),
+    name: text("name"),
+    uri: text("uri"),
+    icon: text("icon"),
+    contacts: text("contacts").array(),
+    tos: text("tos"),
+    policy: text("policy"),
+    softwareId: text("software_id"),
+    softwareVersion: text("software_version"),
+    softwareStatement: text("software_statement"),
+    redirectUris: text("redirect_uris").array().notNull(),
+    postLogoutRedirectUris: text("post_logout_redirect_uris").array(),
+    backchannelLogoutUri: text("backchannel_logout_uri"),
+    backchannelLogoutSessionRequired: boolean("backchannel_logout_session_required"),
+    tokenEndpointAuthMethod: text("token_endpoint_auth_method"),
+    applicationType: text("application_type"),
+    jwks: text("jwks"),
+    jwksUri: text("jwks_uri"),
+    grantTypes: text("grant_types").array(),
+    responseTypes: text("response_types").array(),
+    requirePKCE: boolean("require_p_k_c_e"),
+    dpopBoundAccessTokens: boolean("dpop_bound_access_tokens").default(false),
+    referenceId: text("reference_id"),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>(),
+  },
+  (table) => [index("oauth_client_user_id_idx").on(table.userId)],
+);
+
+export const oauthResource = pgTable("oauth_resource", {
+  id: text("id").primaryKey(),
+  identifier: text("identifier").notNull().unique(),
+  name: text("name").notNull(),
+  accessTokenTtl: integer("access_token_ttl"),
+  refreshTokenTtl: integer("refresh_token_ttl"),
+  signingAlgorithm: text("signing_algorithm"),
+  signingKeyId: text("signing_key_id"),
+  allowedScopes: text("allowed_scopes").array(),
+  customClaims: jsonb("custom_claims").$type<Record<string, unknown>>(),
+  dpopBoundAccessTokensRequired: boolean("dpop_bound_access_tokens_required").default(false),
+  disabled: boolean("disabled").default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }),
+  policyVersion: integer("policy_version").default(1),
+  metadata: jsonb("metadata").$type<Record<string, unknown>>(),
+});
+
+export const oauthClientResource = pgTable(
+  "oauth_client_resource",
+  {
+    id: text("id").primaryKey(),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => oauthClient.clientId, { onDelete: "cascade" }),
+    resourceId: text("resource_id")
+      .notNull()
+      .references(() => oauthResource.identifier, { onDelete: "cascade" }),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>(),
+    createdAt: timestamp("created_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("oauth_client_resource_client_id_idx").on(table.clientId),
+    index("oauth_client_resource_resource_id_idx").on(table.resourceId),
+  ],
+);
+
+export const oauthRefreshToken = pgTable(
+  "oauth_refresh_token",
+  {
+    id: text("id").primaryKey(),
+    token: text("token").notNull().unique(),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => oauthClient.clientId, { onDelete: "cascade" }),
+    sessionId: text("session_id").references(() => session.id, { onDelete: "set null" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    referenceId: text("reference_id"),
+    authorizationCodeId: text("authorization_code_id"),
+    resources: text("resources").array(),
+    requestedUserInfoClaims: text("requested_user_info_claims").array(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    revoked: timestamp("revoked", { withTimezone: true }),
+    rotatedAt: timestamp("rotated_at", { withTimezone: true }),
+    rotationReplayResponse: text("rotation_replay_response"),
+    rotationReplayExpiresAt: timestamp("rotation_replay_expires_at", { withTimezone: true }),
+    authTime: timestamp("auth_time", { withTimezone: true }),
+    confirmation: jsonb("confirmation").$type<Record<string, unknown>>(),
+    scopes: text("scopes").array().notNull(),
+  },
+  (table) => [
+    index("oauth_refresh_token_client_id_idx").on(table.clientId),
+    index("oauth_refresh_token_session_id_idx").on(table.sessionId),
+    index("oauth_refresh_token_user_id_idx").on(table.userId),
+    index("oauth_refresh_token_authorization_code_id_idx").on(table.authorizationCodeId),
+  ],
+);
+
+export const oauthAccessToken = pgTable(
+  "oauth_access_token",
+  {
+    id: text("id").primaryKey(),
+    token: text("token").notNull().unique(),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => oauthClient.clientId, { onDelete: "cascade" }),
+    sessionId: text("session_id").references(() => session.id, { onDelete: "set null" }),
+    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+    referenceId: text("reference_id"),
+    authorizationCodeId: text("authorization_code_id"),
+    resources: text("resources").array(),
+    requestedUserInfoClaims: text("requested_user_info_claims").array(),
+    refreshId: text("refresh_id").references(() => oauthRefreshToken.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    revoked: timestamp("revoked", { withTimezone: true }),
+    confirmation: jsonb("confirmation").$type<Record<string, unknown>>(),
+    scopes: text("scopes").array().notNull(),
+  },
+  (table) => [
+    index("oauth_access_token_client_id_idx").on(table.clientId),
+    index("oauth_access_token_session_id_idx").on(table.sessionId),
+    index("oauth_access_token_user_id_idx").on(table.userId),
+    index("oauth_access_token_authorization_code_id_idx").on(table.authorizationCodeId),
+    index("oauth_access_token_refresh_id_idx").on(table.refreshId),
+  ],
+);
+
+export const oauthConsent = pgTable(
+  "oauth_consent",
+  {
+    id: text("id").primaryKey(),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => oauthClient.clientId, { onDelete: "cascade" }),
+    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+    referenceId: text("reference_id"),
+    resources: text("resources").array(),
+    requestedUserInfoClaims: text("requested_user_info_claims").array(),
+    scopes: text("scopes").array().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("oauth_consent_client_id_idx").on(table.clientId),
+    index("oauth_consent_user_id_idx").on(table.userId),
+  ],
+);
+
+export const oauthClientAssertion = pgTable("oauth_client_assertion", {
+  id: text("id").primaryKey(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 });
 
 /**
@@ -213,6 +404,10 @@ export const ruleScopeEnum = pgEnum("rule_scope", ["global", "discipline"]);
  * `superseded` is the message rule that matched but lost the single-winner draw,
  * `already_held` the badge rule that matched for a player who already carries it.
  */
+export const ruleProposalKindEnum = pgEnum("rule_proposal_kind", ["create", "adjust", "rewrite", "disable"]);
+
+export const ruleProposalStatusEnum = pgEnum("rule_proposal_status", ["pending", "accepted", "rejected"]);
+
 export const ruleFiringResultEnum = pgEnum("rule_firing_result", ["selected", "superseded", "awarded", "already_held"]);
 
 /**
@@ -1388,6 +1583,112 @@ export const matchPlayerFacts = pgTable(
     primaryKey({ columns: [table.matchId, table.playerId] }),
     index("match_player_facts_season_player_idx").on(table.seasonId, table.playerId),
   ],
+);
+
+/**
+ * Rule changes waiting for a super admin. Kept apart from `rules` on purpose: until
+ * it is accepted, a proposal exists nowhere the engine reads.
+ */
+export const ruleProposals = pgTable(
+  "rule_proposals",
+  {
+    id: uuid("id").primaryKey().defaultRandom().$defaultFn(newId),
+    kind: ruleProposalKindEnum("kind").notNull(),
+    status: ruleProposalStatusEnum("status").notNull().default("pending"),
+    ruleId: uuid("rule_id").references(() => rules.id, { onDelete: "set null" }),
+    // The rule's updatedAt when the proposal was written: accepting over a rule that
+    // moved since is refused.
+    ruleUpdatedAt: timestamp("rule_updated_at", { withTimezone: true }),
+    // The complete proposed rule. Null for `disable`.
+    payload: jsonb("payload").$type<CreateRuleData>(),
+    reason: text("reason").notNull(),
+    simulation: jsonb("simulation").$type<RuleSimulation>().notNull(),
+    source: text("source").notNull(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => appUsers.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    reviewedBy: uuid("reviewed_by").references(() => appUsers.id, { onDelete: "set null" }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  },
+  (table) => [index("rule_proposals_status_created_idx").on(table.status, table.createdAt.desc())],
+);
+
+export const ruleProposalsRelations = relations(ruleProposals, ({ one }) => ({
+  rule: one(rules, { fields: [ruleProposals.ruleId], references: [rules.id] }),
+  author: one(appUsers, {
+    fields: [ruleProposals.createdBy],
+    references: [appUsers.id],
+    relationName: "ruleProposalAuthor",
+  }),
+  reviewer: one(appUsers, {
+    fields: [ruleProposals.reviewedBy],
+    references: [appUsers.id],
+    relationName: "ruleProposalReviewer",
+  }),
+}));
+
+/** Messages written without a proposal, with what they replaced, so each can be undone. */
+export const ruleChanges = pgTable(
+  "rule_changes",
+  {
+    id: uuid("id").primaryKey().defaultRandom().$defaultFn(newId),
+    ruleId: uuid("rule_id").references(() => rules.id, { onDelete: "set null" }),
+    // Null when the change created the rule.
+    before: jsonb("before").$type<CreateRuleData>(),
+    after: jsonb("after").$type<CreateRuleData>().notNull(),
+    source: text("source").$type<RuleChangeSource>().notNull(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => appUsers.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("rule_changes_created_idx").on(table.createdAt.desc())],
+);
+
+export const ruleChangesRelations = relations(ruleChanges, ({ one }) => ({
+  author: one(appUsers, { fields: [ruleChanges.createdBy], references: [appUsers.id] }),
+}));
+
+/**
+ * What an AI connected through /mcp may do, for a role or for one user. No row means
+ * the default of MCP_ROLE_CEILING / isMcpPermissionOnByDefault.
+ */
+export const mcpPermissions = pgTable(
+  "mcp_permissions",
+  {
+    id: uuid("id").primaryKey().defaultRandom().$defaultFn(newId),
+    role: userRoleEnum("role"),
+    userId: uuid("user_id").references(() => appUsers.id, { onDelete: "cascade" }),
+    permission: text("permission").$type<McpPermission>().notNull(),
+    allowed: boolean("allowed").notNull(),
+    updatedBy: uuid("updated_by").references(() => appUsers.id, { onDelete: "set null" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check("mcp_permissions_role_or_user", sql`num_nonnulls(${table.role}, ${table.userId}) = 1`),
+    unique("mcp_permissions_role_permission_unique").on(table.role, table.permission),
+    unique("mcp_permissions_user_permission_unique").on(table.userId, table.permission),
+  ],
+);
+
+/** Personal tokens for /mcp. Only their SHA-256 is kept. */
+export const mcpTokens = pgTable(
+  "mcp_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom().$defaultFn(newId),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => appUsers.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    scopes: text("scopes").array().$type<McpPermission[]>().notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("mcp_tokens_user_idx").on(table.userId)],
 );
 
 // ***************************************************************

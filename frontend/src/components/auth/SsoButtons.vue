@@ -17,6 +17,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { OidcProvider } from '@skol-arena/shared'
 import { authClient } from '@/lib/auth-client'
@@ -37,7 +38,16 @@ const props = withDefaults(
 const emit = defineEmits<{ error: [message: string] }>()
 
 const { t } = useI18n()
+const route = useRoute()
 const pending = ref<string | null>(null)
+
+/** Back where the sign-in was asked for: an AI client's consent page, for one. Never off-site. */
+function returnPath(): string {
+  const redirect = route.query.redirect
+  return typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')
+    ? redirect
+    : '/'
+}
 
 function labelOf(provider: OidcProvider): string {
   if (provider.label) return provider.label
@@ -50,7 +60,8 @@ async function start(provider: string) {
   try {
     props.prepare?.()
     // In dev the frontend is not served by the backend: the callback needs the full URL.
-    const callbackURL = import.meta.env.MODE === 'dev' ? 'http://localhost:5173/' : '/'
+    const origin = import.meta.env.MODE === 'dev' ? 'http://localhost:5173' : ''
+    const callbackURL = `${origin}${returnPath()}`
     const { error } = await authClient.signIn.social({
       provider,
       callbackURL,

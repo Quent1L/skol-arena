@@ -49,3 +49,7 @@ export const db = new Proxy({} as AppDatabase, {
     return (getDb() as unknown as Record<string | symbol, unknown>)[prop];
   },
 });
+
+/** A transaction handed to repositories, and what they accept when one is optional. */
+export type Tx = Parameters<Parameters<AppDatabase["transaction"]>[0]>[0];
+export type DbOrTx = AppDatabase | Tx;

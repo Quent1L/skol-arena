@@ -47,11 +47,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { BreadcrumbItem } from '@nuxt/ui'
 import { useAuth } from '@/composables/useAuth'
+import { useRuleProposalService } from '@/composables/rules/rule-proposal.service'
 import { buildAdminNavItems } from './admin-nav'
 
 const { t } = useI18n()
@@ -66,7 +67,17 @@ watch(
   () => (menuOpen.value = false),
 )
 
-const navItems = computed(() => buildAdminNavItems(t, route.path, isSuperAdmin.value))
+const { pendingCount, loadPendingCount } = useRuleProposalService()
+// The layout is open to tournament admins too, the proposals are not.
+onMounted(() => {
+  if (isSuperAdmin.value) void loadPendingCount()
+})
+
+const navItems = computed(() =>
+  buildAdminNavItems(t, route.path, isSuperAdmin.value, {
+    '/admin/rules-engine': pendingCount.value,
+  }),
+)
 
 /** Ancestors from `meta.parent`, root first, then the current page. */
 const breadcrumb = computed<BreadcrumbItem[]>(() => {

@@ -35,6 +35,8 @@ import { migrateStoredRules } from "./services/rules-migration.service";
 import { initAvatarStorage } from "./storage";
 import { avatarStorageMigrationService } from "./services/avatar-storage-migration.service";
 import avatarFiles from "./routes/avatar-files.route";
+import mcp from "./routes/mcp.route";
+import { isMcpOAuthAvailable } from "./config/mcp";
 
 await runMigrations();
 // After migrations: 0085 may have been allowed to skip `unaccent`; logs a warning if so.
@@ -151,11 +153,22 @@ app.use(
 // the route file. Exempt from version negotiation in api/dispatch.ts.
 app.route("/api/avatars", avatarFiles);
 
+// AI clients. Ahead of the session middleware too: it answers to its own tokens only.
+app.route("/mcp", mcp);
+
 // i18n middleware (must be before routes to set language)
 app.use("*", i18nMiddleware);
 
 // Middleware to set user and session from BetterAuth
 app.use("*", addUserContext);
+
+// OAuth discovery for AI clients, served by Better Auth's provider. Exempt from the API
+// prefix: clients look for it at the site root. Without OAuth, a 404 rather than the SPA
+// shell, which a client would read as a malformed discovery document.
+app.get("/.well-known/*", async (c) => {
+  if (!isMcpOAuthAvailable()) return c.text("Not found", 404);
+  return auth.handler(c.req.raw);
+});
 
 // Better Auth 1.6 called back on /oauth2/callback/:id, the URL KEYCLOAK_* installs
 // registered with their IdP (config/auth.ts keeps it as their redirect_uri). 1.7 answers
