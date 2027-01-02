@@ -41,6 +41,7 @@ describe("MCP endpoint (integration)", () => {
   let admin: string;
   let alice: string;
   let bob: string;
+  let carol: string;
   let openSeason: string;
   let privateSeason: string;
 
@@ -48,6 +49,7 @@ describe("MCP endpoint (integration)", () => {
     admin = await seedPlayer(testDb, "Admin", "super_admin");
     alice = await seedPlayer(testDb, "Alice");
     bob = await seedPlayer(testDb, "Bob");
+    carol = await seedPlayer(testDb, "Carol");
     const open = await seedRankedSeason(testDb, { createdBy: admin });
     await open.play(alice, bob);
     await open.play(alice, bob);
@@ -63,6 +65,7 @@ describe("MCP endpoint (integration)", () => {
       organizationId: organization.id,
     });
     await closed.play(bob, alice);
+    await closed.play(carol, bob);
     privateSeason = closed.id;
   });
 
@@ -288,6 +291,20 @@ describe("MCP endpoint (integration)", () => {
       }
       const admins = await call(await tokenFor(admin), "get_season_stats");
       expect(JSON.stringify(admins.value)).toContain(privateSeason);
+    });
+
+    it("hides the players seen only in an organization the caller is not in", async () => {
+      await allow("player", "players:read");
+      await allow("super_admin", "players:read");
+      const token = await tokenFor(alice, READS);
+      const listed = JSON.stringify((await call(token, "list_players")).value);
+      expect(listed).toContain(bob);
+      expect(listed).not.toContain(carol);
+      const hidden = { failed: true, value: { code: ErrorCode.USER_NOT_FOUND } };
+      expect(await call(token, "get_player_stats", { playerId: carol })).toMatchObject(hidden);
+      expect(await call(token, "get_head_to_head", { playerA: alice, playerB: carol })).toMatchObject(hidden);
+
+      expect(JSON.stringify((await call(await tokenFor(admin), "list_players")).value)).toContain(carol);
     });
   });
 

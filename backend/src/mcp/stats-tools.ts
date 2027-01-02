@@ -3,6 +3,7 @@ import { userRepository } from "../repository/user.repository";
 import { playerInsightsService } from "../services/player-insights.service";
 import { rulesService } from "../services/rules.service";
 import { seasonStatsService } from "../services/season-stats.service";
+import { assertPlayerVisible, visibleOrganizationIdsFor } from "../services/visibility";
 import { ErrorCode, NotFoundError } from "../types/errors";
 import { disciplineIdInput, pickSeasons, seasonIdsInput } from "./seasons";
 import { defineTool } from "./tool";
@@ -10,8 +11,9 @@ import { defineTool } from "./tool";
 const MAX_PLAYERS = 20;
 const playerId = z.uuid().describe("A player id, from list_players or get_leaderboard.");
 
-/** The player under the only name an AI is given. */
-async function nameOf(id: string) {
+/** The player under the only name an AI is given. One the viewer may not see does not exist. */
+async function nameOf(id: string, viewerId: string) {
+  await assertPlayerVisible(id, viewerId);
   const shortName = (await userRepository.getShortNames([id])).get(id);
   if (shortName === undefined) throw new NotFoundError(ErrorCode.USER_NOT_FOUND);
   return { playerId: id, shortName };
@@ -63,8 +65,9 @@ const listPlayers = defineTool({
     "short name: ask the user which one they mean rather than guess.",
   permission: "players:read",
   input: z.object({ search: z.string().trim().max(50).default("").describe("Part of the short name.") }),
-  run: async ({ search }) => {
-    const players = await userRepository.searchByShortName(search, MAX_PLAYERS + 1);
+  run: async ({ search }, { userId }) => {
+    const visibleOrganizationIds = await visibleOrganizationIdsFor(userId);
+    const players = await userRepository.searchByShortName(search, userId, visibleOrganizationIds, MAX_PLAYERS + 1);
     return {
       players: players.slice(0, MAX_PLAYERS).map(({ id, shortName }) => ({ playerId: id, shortName })),
       more: players.length > MAX_PLAYERS,
@@ -104,7 +107,7 @@ const getPlayerStats = defineTool({
   run: async (input, { userId }) => {
     const { ids, available } = await pickSeasons(userId, input);
     const [player, profile] = await Promise.all([
-      nameOf(input.playerId),
+      nameOf(input.playerId, userId),
       playerInsightsService.getProfile(input.playerId, ids),
     ]);
     return { player, ...profile, availableSeasons: available };
@@ -122,8 +125,8 @@ const getHeadToHead = defineTool({
   run: async (input, { userId }) => {
     const { ids, available } = await pickSeasons(userId, input);
     const [playerA, playerB, record] = await Promise.all([
-      nameOf(input.playerA),
-      nameOf(input.playerB),
+      nameOf(input.playerA, userId),
+      nameOf(input.playerB, userId),
       playerInsightsService.getHeadToHead(input.playerA, input.playerB, ids),
     ]);
     return { playerA, playerB, ...record, seasonIds: ids, availableSeasons: available };

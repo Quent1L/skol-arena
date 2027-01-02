@@ -164,8 +164,13 @@ export class UserRepository {
     return rows.length > 0;
   }
 
-  /** Players whose short name matches. Never searches, nor returns, the full name. */
-  async searchByShortName(query: string, limit: number) {
+  /** Players a viewer may see whose short name matches. Never searches, nor returns, the full name. */
+  async searchByShortName(
+    query: string,
+    viewerId: string | null,
+    visibleOrganizationIds: string[] | null,
+    limit: number,
+  ) {
     return await db
       .select({ id: appUsers.id, shortName: appUsers.shortName })
       .from(appUsers)
@@ -174,6 +179,7 @@ export class UserRepository {
           foldedILike(appUsers.shortName, containsPattern(query)),
           ne(appUsers.role, "kiosk"),
           isNull(appUsers.archivedAt),
+          playerVisibilityCondition(viewerId, visibleOrganizationIds),
         ),
       )
       .orderBy(asc(appUsers.shortName), asc(appUsers.id))
